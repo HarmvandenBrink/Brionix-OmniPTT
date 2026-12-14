@@ -24,7 +24,8 @@ int64_t esp_timer_get_time(void)
     return (int64_t)ts.tv_sec * 1000000 + ts.tv_nsec / 1000;
 }
 
-static volatile bool s_ptt, s_power, s_serial, s_flt;
+static volatile bool s_power, s_serial, s_flt;
+static volatile int s_ptt;                              /* 0 = off, 1 = PTT, 2 = second PTT */
 static volatile uint8_t s_reply[4096];
 static volatile size_t s_reply_w, s_reply_r;
 static const char *const LED_NAME[LED_COUNT] = { "wifi", "radio", "rx", "tx" };
@@ -32,16 +33,19 @@ static int s_led[LED_COUNT] = { -1, -1, -1, -1 };
 static audio_rx_cb_t s_cb;
 static size_t s_tx_samples;
 
-bool  radio_ptt_get(void) { return s_ptt; }
-void  radio_ptt_set(bool on)
+int   radio_ptt_get(void) { return s_ptt; }
+void  radio_ptt_set(int which)
 {
-    if (s_serial) on = false;                           /* as on the board: the line carries data in programming mode */
-    if (on && !s_ptt) { s_tx_samples = 0; printf("EVENT ptt=1\n"); }
-    if (!on && s_ptt) printf("EVENT ptt=0 tx_samples=%u\n", (unsigned)s_tx_samples);
-    s_ptt = on;
+    /* as on the board (radio.c): the line carries data in programming mode; the second output only with the setting; never both */
+    if (s_serial || which < 0 || which > 2 || (which == 2 && !g_set.dual_ptt)) which = 0;
+    if (which != s_ptt) {
+        if (s_ptt) printf("EVENT ptt=0 tx_samples=%u\n", (unsigned)s_tx_samples);
+        if (which) { s_tx_samples = 0; printf("EVENT ptt=%d\n", which); }
+    }
+    s_ptt = which;
 }
 bool  radio_power_get(void) { return s_power; }
-void  radio_power_set(bool on) { if (!on) radio_ptt_set(false); if (on != s_power) printf("EVENT power=%d\n", on); s_power = on; }
+void  radio_power_set(bool on) { if (!on) radio_ptt_set(0); if (on != s_power) printf("EVENT power=%d\n", on); s_power = on; }
 /* simulated measurements, changed by lines on standard input: "v 5.1" supply voltage, "idle 0.07" and "tx 1.5" radio current
    while listening and while the button is held, "stuck 1" the radio transmits by itself, "flt 1" the eFuse reports a fault,
    "boot 1" as at start-up with "switch the radio on at start-up" */

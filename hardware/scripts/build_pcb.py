@@ -72,19 +72,20 @@ for i, led in enumerate(D.LEDS): silk(led[7], *at(D.LED_X0 + i * D.LED_DX, 4.05)
 silk("BOOT", *at(29.0, 4.5), 0.8)
 for i, lab in enumerate(D.TB_LABELS): silk(lab, *at(D.TB[0] + 2.54 * i, 32.0), 0.8)
 silk("USB-C PD", *at(21.9, 31.0), 0.8)
-silk("SPK", *at(54.35, 22.5), 0.8, rot=90); silk("TXD", *at(53.3, 26.0), 0.8, rot=90); silk("MIC", *at(53.45, 36.3), 0.8, rot=90)
-silk("2.5 mm", *at(56.4, 28.4), 0.8); silk("3.5 mm", *at(56.4, 30.7), 0.8)
-silk("BRIONIX", *at(29.6, 21.5), 0.9, thick=0.16); silk("OmniPTT r4", *at(29.6, 22.9), 0.8)
+# names of the plug lands (tip above, ring below): beside the land where there is room; PT2 stands above its land, MIC beside the upper end of its land
+silk("SPK", *at(54.35, 22.5), 0.8, rot=90); silk("TXD", *at(53.3, 26.0), 0.8, rot=90); silk("MIC", *at(54.5, 35.45), 0.8, rot=90)
+silk("2.5 mm", *at(56.4, 28.2), 0.8); silk("3.5 mm", *at(56.4, 29.8), 0.8); silk("PT2", *at(57.3, 31.45), 0.8)
+silk("BRIONIX", *at(29.6, 21.5), 0.9, thick=0.16); silk("OmniPTT r5", *at(29.6, 22.9), 0.8)
 # ---- bottom side
 logo(*at(31.5, 10.6), 26.0, B)
-for i, (txt, size) in enumerate((("Brionix OmniPTT  rev 4", 1.3), ("Wi-Fi remote for a K1 handheld radio", 0.9), ("ESP32-S3 + ES8311 + CH224A + TPS25947", 0.9),
+for i, (txt, size) in enumerate((("Brionix OmniPTT  rev 5", 1.3), ("Wi-Fi remote for a K1 handheld radio", 0.9), ("ESP32-S3 + ES8311 + CH224A + TPS25947", 0.9),
                                  ("Inspired by the AIOC by Simon Kueppers", 0.9), ("MIT License", 0.9), ("Supply: USB-C PD charger, 12 V", 0.9))):
     silk(txt, *at(26.5, 21.9 + 1.65 * i), size, layer=B, thick=0.25 if size > 1 else None)
-for i, lab in enumerate(D.TB_LABELS): silk(lab, *at(D.TB[0] + 2.54 * i, 33.3), 0.8, layer=B)
+for i, lab in enumerate(D.TB_LABELS[:-1]): silk(lab, *at(D.TB[0] + 2.54 * i, 33.3), 0.8, layer=B)      # the last pin's pad overlaps the land marked "3.5: PTT"
 silk("J3 I2C: GND 3V3 SDA SCL", *at(15.9, 16.6), 0.8, layer=B); silk("J4 SER: GND 3V3 TXD RXD", *at(15.9, 18.1), 0.8, layer=B)  # pin 1 first: the pin nearest to the module
 silk("J3", *at(11.6, D.J3Y), 0.8, rot=90, layer=B); silk("J4", *at(11.6, D.J4Y), 0.8, rot=90, layer=B)
 silk("2.5: GND", *at(55.0, 27.6), 0.8, layer=B); silk("3.5: PTT", *at(55.0, 30.3), 0.8, layer=B)
-tb = b.GetTitleBlock(); tb.SetTitle("Brionix OmniPTT"); tb.SetRevision("4"); tb.SetCompany("Brionix")
+tb = b.GetTitleBlock(); tb.SetTitle("Brionix OmniPTT"); tb.SetRevision("5"); tb.SetCompany("Brionix")
 b.GetDesignSettings().SetBoardThickness(MM(1.2))
 pcbnew.SaveBoard(dst, b)
 def pp(ref, num): return sorted((round(mm(p.GetPosition().x), 3), round(mm(p.GetPosition().y), 3)) for p in fps[ref].Pads() if p.GetNumber() == num)

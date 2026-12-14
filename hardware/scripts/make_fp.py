@@ -61,11 +61,12 @@ write(n, b + ")\n")
 # (Monacor PG-203P / PG-204P or Adafruit 1798 / 1800), sleeve lug on the back, tip and ring lugs on the front.
 # Geometry taken over from the AIOC by Simon Kueppers (MIT licence, see NOTICE.md); the origin is on the board edge at the upper end of the
 # plug zone, the board lies towards -x.  Board thickness 1.2 mm.  Pads: 1 speaker (2.5 mm tip), 2 data from the radio (2.5 mm ring),
-# 3 ground (2.5 mm sleeve, back), 4 3.5 mm tip (not connected), 5 microphone (3.5 mm ring), 6 PTT and data to the radio (3.5 mm sleeve, back).
+# 3 ground (2.5 mm sleeve, back), 4 second PTT (3.5 mm tip), 5 microphone (3.5 mm ring), 6 PTT and data to the radio (3.5 mm sleeve, back).
+# The courtyard ends 0.15 mm left of the lands: the screw terminal stands right next to them.
 n = "K1_Plug_Lands_AIOC"
 F = '"F.Cu" "F.Mask"'; B = '"B.Cu" "B.Mask"'
 b = head(n, "Solder lands for a 2.5 mm and a 3.5 mm jack plug on the board edge (K1 / Kenwood two-pin), geometry of the AIOC", (-9, 9.5))
 b += pad("1", -2.15, 2.25, 3.7, 4.0, F) + pad("2", -2.65, 5.75, 4.7, 2.0, F) + pad("4", -2.15, 14.0, 3.7, 4.0, F) + pad("5", -2.65, 17.475, 4.7, 1.95, F)
 b += pad("3", -4.25, 2.75, 5.5, 5.5, B) + pad("6", -4.25, 14.5, 5.5, 5.5, B)
-b += rect("F.Fab", -7.0, 0, 0, 18.5, 0.1) + rect("F.CrtYd", -5.3, -0.1, 0, 18.85)
+b += rect("F.Fab", -7.0, 0, 0, 18.5, 0.1) + rect("F.CrtYd", -5.15, -0.1, 0, 18.85)
 write(n, b + ")\n")

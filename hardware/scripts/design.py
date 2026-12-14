@@ -1,6 +1,6 @@
-"""Brionix OmniPTT rev 4 - single source of truth: parts, nets and placement.
+"""Brionix OmniPTT rev 5 - single source of truth: parts, nets and placement.
 ESP32-S3 module + ES8311 audio codec + USB-C PD supply (12 V) + eFuse for the radio supply + radio interface with K1 plug lands and a screw terminal
-+ two expansion sockets (I2C and serial) on four free pins of the module.
+(two PTT outputs: the usual one and a second one for radios with two PTT buttons) + two expansion sockets (I2C and serial) on four free pins of the module.
 Coordinates below are board coordinates in mm (origin at the top left corner of the board's bounding box, y down); the page offset OX, OY is added
 at the end.  Net names as on the schematic labels; on the PCB every net except GND gets a leading '/'."""
 OX, OY = 100.0, 100.0
@@ -15,7 +15,7 @@ USB_AX = 21.9                                            # centre line of the US
 HOLES = [(29.4, 36.4), (50.7, 3.2)]                     # the lower one sits between the USB-C socket and the terminal: the corner it used to occupy holds the expansion sockets
 EX, EY = 46.2, 26.6                                      # eFuse
 TB = (34.0, 35.7)                                        # pin 1 of the screw terminal
-TB_LABELS = ["12V", "GND", "GND", "TXD", "SPK", "PTT", "MIC"]
+TB_LABELS = ["12V", "GND", "GND", "TXD", "SPK", "MIC", "PT2", "PTT"]          # PT2: the second PTT contact; PTT (pin 8) stands on the land of the 3.5 mm plug's sleeve
 
 R0603 = ("Resistor_SMD", "R_0603_1608Metric"); C0603 = ("Capacitor_SMD", "C_0603_1608Metric"); C0805 = ("Capacitor_SMD", "C_0805_2012Metric")
 C1206 = ("Capacitor_SMD", "C_1206_3216Metric"); L0603 = ("Inductor_SMD", "L_0603_1608Metric"); L1206 = ("Inductor_SMD", "L_1206_3216Metric")
@@ -70,8 +70,8 @@ part("FB10", BEAD_HC, L1206, EX + 3.7, EY - 0.25, 0, {"1": "12V_SW", "2": "12V_O
 # output pin far below ground (doc/sim/clamp.py).  A 3 A type: it carries 10 to 20 A for some microseconds.
 part("D11", "DSS34", SOD123F, 49.25, 29.6, 270, {"1": "12V_SW", "2": "GND"}, "C2923958", "Device:D_Schottky", "3 A, 40 V Schottky in SOD-123FL")
 part("C45", "1n", C0603, 29.9, 32.0, 0, {"1": "GND", "2": "12V_OUT"}, "C1588")
-part("J2", "+12V GND GND TXD SPK PTT MIC", ("TerminalBlock_Phoenix", "TerminalBlock_Phoenix_MPT-0,5-7-2.54_1x07_P2.54mm_Horizontal"), TB[0], TB[1], 0,
-     {"1": "12V_OUT", "2": "GND", "3": "GND", "4": "K_TX", "5": "K_SPK", "6": "K_PTT", "7": "K_MIC"}, "", "Connector:Screw_Terminal_01x07", "THT, hand-soldered")
+part("J2", "+12V GND GND TXD SPK MIC PT2 PTT", ("TerminalBlock_Phoenix", "TerminalBlock_Phoenix_MPT-0,5-8-2.54_1x08_P2.54mm_Horizontal"), TB[0], TB[1], 0,
+     {"1": "12V_OUT", "2": "GND", "3": "GND", "4": "K_TX", "5": "K_SPK", "6": "K_MIC", "7": "K_PTT2", "8": "K_PTT"}, "", "Connector:Screw_Terminal_01x08", "THT, hand-soldered")
 # ---------------------------------------------------------------- 3.3 V supply: bead, buck converter
 part("FB3", BEAD_HC, L1206, 42.2, 23.4, 270, {"1": "VIN_BUCK", "2": "VBUS_F"}, "C370102")
 part("C50", "10u/50V", C1206, *buck(169.0, 108.2), 180, {"1": "VIN_BUCK", "2": "GND"}, "C13585")
@@ -91,8 +91,8 @@ part("C53", "22u/25V", C0805, *buck(159.9, 111.4), 0, {"1": "GND", "2": "+3V3"},
 part("C54", "22u/25V", C0805, *buck(159.9, 113.6), 0, {"1": "GND", "2": "+3V3"}, "C45783")
 # ---------------------------------------------------------------- ESP32-S3 module
 part("U1", "ESP32-S3-WROOM-1-N16R8", ("RF_Module", "ESP32-S3-WROOM-1"), U1_AT[0], U1_AT[1], 90,
-     {"1": "GND", "2": "+3V3", "3": "EN", "4": "EXP_TX", "5": "EXP_SCL", "6": "EXP_RX", "7": "EXP_SDA", "10": "PWR_EN", "12": "VSENSE", "13": "USB_DN", "14": "USB_DP",
-      "15": "ISENSE", "16": "EFUSE_FLT", "17": "PTT", "18": "RADIO_URX", "19": "I2S_DOUT", "20": "I2S_LRCK", "21": "I2S_DIN", "22": "I2S_BCLK", "23": "I2S_MCLK",
+     {"1": "GND", "2": "+3V3", "3": "EN", "4": "EXP_TX", "5": "EXP_SCL", "6": "EXP_RX", "7": "EXP_SDA", "9": "PTT", "10": "PWR_EN", "12": "VSENSE", "13": "USB_DN", "14": "USB_DP",
+      "15": "ISENSE", "16": "EFUSE_FLT", "17": "PTT2", "18": "RADIO_URX", "19": "I2S_DOUT", "20": "I2S_LRCK", "21": "I2S_DIN", "22": "I2S_BCLK", "23": "I2S_MCLK",
       "24": "I2C_SCL", "25": "I2C_SDA", "27": "BOOT", "31": "LED_WIFI", "32": "LED_RADIO", "33": "LED_RX", "34": "LED_TX", "40": "GND", "41": "GND"},
      "C2913202", "RF_Module:ESP32-S3-WROOM-1")
 part("R32", "10K", R0603, 9.4, 20.9, 0, {"1": "+3V3", "2": "EN"}, "C25804")
@@ -139,22 +139,43 @@ part("R40", "10K", R0603, *codec(139.2, 141.0), 0, {"1": "AF_RX", "2": "RADIO-SP
 part("R42", "10K", R0603, *codec(133.0, 145.6), 0, {"1": "TXA", "2": "AF_TX"}, "C25804")
 part("R43", "1.5K", R0603, *codec(136.0, 145.6), 0, {"1": "AF_TX", "2": "GND"}, "C22843")
 part("C13", "4.7u/16V", C0603, *codec(136.0, 147.3), 0, {"1": "AF_TX", "2": "RADIO-MIC"}, "C19666")
-# ---------------------------------------------------------------- PTT (also the data line to a K1 radio), data from the radio
-part("R27", "100K", R0603, 44.1, 7.0, 0, {"1": "GND", "2": "Q1_B"}, "C25803")
-part("R11", "1.5K", R0603, 44.1, 8.6, 0, {"1": "PTT", "2": "Q1_B"}, "C22843")
-part("Q1", "MMBT3904", ("Package_TO_SOT_SMD", "SOT-23"), 47.3, 7.8, 0, {"1": "Q1_B", "2": "GND", "3": "Q1_C"}, "C20526", "Transistor_BJT:MMBT3904")
-part("R13", "22R", R0603, 49.4, 8.0, 270, {"1": "Q1_C", "2": "RADIO-PTT1"}, "C23345")
+# ---------------------------------------------------------------- PTT (also the data line to a K1 radio), second PTT, data from the radio
+# Two stages of the same kind, as on the AIOC: 1.5 kOhm into the base, a resistor in the collector.  The 100 kOhm from base to ground keeps the
+# transistor off while the module's pin floats (reset, flashing).
+# Q1 switches the usual PTT contact (sleeve of the 3.5 mm plug); in programming mode it also carries the data to the radio.  It stands left of the filters.
+PA = (40.8, 16.95)                                        # Q1, collector upwards
+part("R13", "22R", R0603, PA[0] - 0.1, 13.85, 90, {"1": "Q1_C", "2": "RADIO-PTT1"}, "C23345")
+part("Q1", "MMBT3904", ("Package_TO_SOT_SMD", "SOT-23"), PA[0], PA[1], 90, {"1": "Q1_B", "2": "GND", "3": "Q1_C"}, "C20526", "Transistor_BJT:MMBT3904")
+part("R27", "100K", R0603, PA[0], 19.4, 180, {"1": "GND", "2": "Q1_B"}, "C25803")
+part("R11", "1.5K", R0603, 39.7, 20.75, 0, {"1": "PTT", "2": "Q1_B"}, "C22843")
+# Q2 switches the second PTT contact (tip of the 3.5 mm plug): radios with two PTT buttons key their other frequency with it.
+# Its collector resistor is 470 Ohm and not 22 Ohm: on a radio with one PTT button that contact carries a supply voltage from the radio, and
+# the stage must not be able to short it (doc/design-calculations.md, section 8.6).  A PTT line only has to be pulled low against a pull-up.
+part("R28", "100K", R0603, 44.1, 7.0, 0, {"1": "GND", "2": "Q2_B"}, "C25803")
+part("R10", "1.5K", R0603, 44.1, 8.6, 0, {"1": "PTT2", "2": "Q2_B"}, "C22843")
+part("Q2", "MMBT3904", ("Package_TO_SOT_SMD", "SOT-23"), 47.3, 7.8, 0, {"1": "Q2_B", "2": "GND", "3": "Q2_C"}, "C20526", "Transistor_BJT:MMBT3904")
+part("R12", "470R", R0603, 49.4, 8.0, 270, {"1": "Q2_C", "2": "RADIO-PTT2"}, "C23179",
+     note="limits the current when the second PTT is switched on at a radio that has none; 22R, as on the AIOC, if a radio's second PTT does not respond")
 part("R9", "4.7K", R0603, 51.8, 7.2, 0, {"1": "RADIO-TX", "2": "RADIO_URX"}, "C23162")
 # ---------------------------------------------------------------- radio connection: C-L-C filter in every line, plug lands on the edge, screw terminal
-CHAIN_X = [45.2, 47.2, 49.2, 51.2]; CHAIN_Y = (11.3, 14.2, 17.1)
-K1 = [("MIC", "RADIO-MIC", "1n"), ("PTT", "RADIO-PTT1", "100p"), ("TX", "RADIO-TX", "100p"), ("SPK", "RADIO-SPK", "1n")]
+# Five lines, each in a column of its own: capacitor, bead, capacitor.  From left to right in the order in which the lines reach the plug lands and the
+# terminal further down, so that they do not cross: PTT, microphone, second PTT, data from the radio, speaker.  The first capacitor of the PTT line
+# stands beside its transistor (C37): the microphone line passes where it would stand in the column.
+CHAIN_Y = (11.3, 14.2, 17.1)
+#     name    net of the board side  first capacitor  x     capacitor, bead, capacitor
+K1 = [("PTT", "RADIO-PTT1", "100p", 43.5, ("C37", "FB6", "C32")), ("MIC", "RADIO-MIC", "1n", 45.2, ("C36", "FB5", "C31")),
+      ("PTT2", "RADIO-PTT2", "100p", 47.2, ("C40", "FB9", "C35")), ("TX", "RADIO-TX", "100p", 49.2, ("C38", "FB7", "C33")),
+      ("SPK", "RADIO-SPK", "1n", 51.2, ("C39", "FB8", "C34"))]
+CHAIN_X = [k[3] for k in K1]
 CAPL = {"1n": "C1588", "100p": "C14858"}
-for i, (n, inner, cb) in enumerate(K1):
-    part("C%d" % (36 + i), cb, C0603, CHAIN_X[i], CHAIN_Y[0], 90, {"1": inner, "2": "GND"}, CAPL[cb])
-    part("FB%d" % (5 + i), BEAD, L0603, CHAIN_X[i], CHAIN_Y[1], 270, {"1": inner, "2": "K_" + n}, "C1002")
-    part("C%d" % (31 + i), "100p", C0603, CHAIN_X[i], CHAIN_Y[2], 270, {"1": "K_" + n, "2": "GND"}, "C14858")
+for n, inner, cb, x, (c1, fb, c2) in K1:
+    if n == "PTT": part(c1, cb, C0603, 42.2, 13.85, 270, {"1": inner, "2": "GND"}, CAPL[cb])
+    else: part(c1, cb, C0603, x, CHAIN_Y[0], 90, {"1": inner, "2": "GND"}, CAPL[cb])
+    part(fb, BEAD, L0603, x, CHAIN_Y[1], 270, {"1": inner, "2": "K_" + n}, "C1002")
+    part(c2, "100p", C0603, x, CHAIN_Y[2], 270, {"1": "K_" + n, "2": "GND"}, "C14858")
 part("J5", "K1 plugs", ("omniptt", "K1_Plug_Lands_AIOC"), K1_AT[0], K1_AT[1], 0,
-     {"1": "K_SPK", "2": "K_TX", "3": "GND", "5": "K_MIC", "6": "K_PTT"}, "", "omniptt:K1_Plugs", "2.5 mm and 3.5 mm jack plugs with solder lugs, hand-soldered; pad 4 (3.5 mm tip) open")
+     {"1": "K_SPK", "2": "K_TX", "3": "GND", "4": "K_PTT2", "5": "K_MIC", "6": "K_PTT"}, "", "omniptt:K1_Plugs",
+     "2.5 mm and 3.5 mm jack plugs with solder lugs, hand-soldered; the tip of the 3.5 mm plug (pad 4) is the second PTT contact")
 # ---------------------------------------------------------------- expansion: two top-entry sockets (1 mm pitch, JST SH pattern) on the left edge, below the module
 # The part is the HC-1.0-4PLT by HCTL: JST's own BM04B-SRSS-TB (C160390) was not in stock at JLCPCB.  It has the same pin and tab positions (its drawing
 # puts the two rows of pads 2.48 mm apart, JST 2.53 mm); the pads here are those of the JST drawing, which are a little shorter than HCTL draws them.

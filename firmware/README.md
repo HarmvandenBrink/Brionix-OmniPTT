@@ -1,14 +1,15 @@
 # OmniPTT firmware
 
-Firmware 0.4.0 for the Brionix OmniPTT board, revision 4 (ESP32-S3-WROOM-1-N16R8 with an ES8311 audio codec). It joins
+Firmware 0.5.0 for the Brionix OmniPTT board, revision 5 (ESP32-S3-WROOM-1-N16R8 with an ES8311 audio codec). It joins
 your Wi-Fi network and serves a web page over HTTPS for listening to and talking through the radio. It can also lend the
 radio's serial port to a programming program such as CHIRP.
 
 > Not run on hardware yet. It compiles without warnings with ESP-IDF 5.5.6 (binary 1.0 MB, GCC's static analyzer finds
-> nothing in its nine source files), and its web part, supervision, lights and programming mode pass the tests in
-> [`host_test`](host_test) on a PC. Audio, codec settings, HTTPS, Wi-Fi, the pins and the serial port on the chip are
-> untested. Other ESP-IDF versions were not tried. This version is for the revision 3 and revision 4 boards: the pins differ from
-> revision 2.
+> nothing in its nine source files), and its web part, supervision, lights, second PTT and programming mode pass the
+> tests in [`host_test`](host_test) on a PC. Audio, codec settings, HTTPS, Wi-Fi, the pins and the serial port on the
+> chip are untested. Other ESP-IDF versions were not tried. This version is for the revision 5 board only: its PTT is on
+> another pin than on revisions 3 and 4 (IO16 instead of IO9, which now is the second PTT). Version 0.4.0, in this
+> repository's history, is the one for those boards.
 
 ## Build and flash
 
@@ -33,7 +34,7 @@ Later versions can be uploaded from the settings page (`build/omniptt.bin`).
 | `main/main.c` | Start-up, Wi-Fi, BOOT button, main loop |
 | `main/web.c` | HTTPS server, sign-in, settings, firmware upload, WebSocket for audio and control, transmit safeguards |
 | `main/audio.c` | ES8311 over I2S (16 kHz mono): receive level, squelch gate, transmit buffer |
-| `main/radio.c` | The pins: PTT, radio power (eFuse), supply voltage and radio current measurement, lights, the radio's serial port |
+| `main/radio.c` | The pins: PTT and second PTT, radio power (eFuse), supply voltage and radio current measurement, lights, the radio's serial port |
 | `main/guard.c` | Supervision: decides from voltage, current and the eFuse's fault signal when the radio may be switched on and when it must be switched off |
 | `main/leds.c` | What the four lights show |
 | `main/prog.c` | Programming mode: the radio's serial port as a TCP port |
@@ -42,7 +43,7 @@ Later versions can be uploaded from the settings page (`build/omniptt.bin`).
 | `main/www/` | The pages, embedded in the firmware |
 | `main/omniptt.h` | Pin assignment and shared declarations |
 
-**Start-up.** The PTT and radio-power outputs are set low before anything else. Without stored Wi-Fi details or device
+**Start-up.** The two PTT outputs and the radio-power output are set low before anything else. Without stored Wi-Fi details or device
 password the board starts in setup mode: an open access point `OmniPTT-Setup-xxxx` with a setup page on `http://192.168.4.1`.
 Otherwise it joins the network, starts the codec and the HTTPS server on port 443, and announces itself as `omniptt.local`.
 
@@ -58,14 +59,23 @@ nothing, and anything else it sends closes it. After that:
 | Direction | Message |
 |---|---|
 | both | Binary frames: audio, 16 kHz mono, signed 16 bit little-endian. The board sends 20 ms frames, the page 40 ms |
-| page → board | `{"type":"ptt","on":true}` / `false`, `{"type":"power","on":true}` / `false`, `{"type":"ping"}` |
-| board → page | `{"type":"status", ...}` twice a second: `ptt`, `power`, `receiving`, `rx_level`, `vin` (supply, V), `iradio` (radio current, A), `rssi`, `tx_timeout`, `tx_enabled` (false in programming mode), `prog` (seconds of programming mode left), `error`, `warn`, `fw` |
+| page → board | `{"type":"ptt","on":true}` / `false`, `{"type":"power","on":true}` / `false`, `{"type":"ping"}`. With `"which":2` a `ptt` message keys the second PTT output |
+| board → page | `{"type":"status", ...}` twice a second: `ptt`, `ptt_which` (0, 1 or 2: the output that is on), `dual` (the radio is set to two PTT buttons), `power`, `receiving`, `rx_level`, `vin` (supply, V), `iradio` (radio current, A), `rssi`, `tx_timeout`, `tx_enabled` (false in programming mode), `prog` (seconds of programming mode left), `error`, `warn`, `fw` |
 | board → page | `{"type":"ptt_ack","ok":true}` / `false`, `{"type":"tx_stopped","reason":"..."}`, `{"type":"power_refused","reason":"..."}` |
 
 **Transmit safeguards.** Only one user transmits at a time. The transmitter is released when that user's connection ends,
 when no audio has arrived for 2 seconds, after the time limit (setting, 10 to 600 s, default 120 s), and when the radio is
 switched off. These limits run in the main loop, separately from the web server task. A watchdog restarts the chip if the
 main loop stops, and the outputs are off after any restart.
+
+**Second PTT.** Radios with two PTT buttons (Baofeng UV-82 and relatives) take their second button on the tip of the
+3.5 mm plug. The board has a second output for it (IO9, contact PT2), and the page then has two talk buttons, PTT and
+PTT 2 (space bar and the 2 key). It is used only with the setting *Radio has two PTT buttons*: on a radio with one PTT
+button that contact carries a supply voltage from the radio, and the output then stays off whatever the page sends.
+The two outputs are never on together: the one that is on is released first. While one button is held the other is
+refused; pressed within the tail of a transmission that has just been released, it takes over. Switching the setting
+off ends a transmission on the second PTT. Every safeguard above applies to both. In programming mode neither can be
+keyed.
 
 **Supply and radio current.** The radio is fed through an eFuse (TPS259470A) that the firmware switches with one pin. The
 eFuse limits the current by itself (2.5 to 3.1 A), switches off on a short circuit or a lasting overload and then pulls
@@ -136,6 +146,7 @@ What to know:
 | Receive gain | 18 dB | Input clips at about 1.2 V RMS from the radio's speaker output at this setting |
 | Transmit level | −12 dB | Adjust while listening on a second receiver |
 | Only pass audio above this level | 0 | 0 sends everything; the radio's own squelch normally does this job |
+| Radio has two PTT buttons | no | "yes" shows a second talk button and allows the second PTT output (contact PT2, tip of the 3.5 mm plug). Leave at "no" for a radio with one PTT button |
 | Radio is powered through this device | yes | "no" hides the power button and allows transmitting without it |
 | Switch the radio on at start-up | no | Waits for the supply to reach 12 V |
 | Radio current above which it counts as transmitting | 0.55 A | 0.2 to 2.5 A. Set it between the currents the page shows while listening and while transmitting |
@@ -148,10 +159,10 @@ What to know:
 
 `host_test` builds `web.c`, `settings.c`, `guard.c`, `leds.c` and `prog.c` unchanged for the PC (ESP-IDF's "linux" target)
 with a simulated radio and codec. `test_web.py` drives it the way the browser does and checks sign-in, settings, the
-ticket, audio flow in both directions, every transmit safeguard, the supply and radio-current protection with simulated
-measurements, the eFuse fault, the lights and programming mode, including a download and an upload against a simulated
-UV-5R (100 checks). `test_page.py` opens the real pages in headless Chrome with a simulated microphone and operates them
-(27 checks).
+ticket, audio flow in both directions, every transmit safeguard, the second PTT output, the supply and radio-current
+protection with simulated measurements, the eFuse fault, the lights and programming mode, including a download and an
+upload against a simulated UV-5R (110 checks). `test_page.py` opens the real pages in headless Chrome with a simulated
+microphone and operates them, with one talk button and with two (35 checks).
 
 ```sh
 cd firmware/host_test
@@ -167,11 +178,13 @@ The PC build serves plain HTTP on port 8080 and has no Wi-Fi, certificate or fir
 
 ## Known limits
 
+- The second PTT was not tried on a radio with two PTT buttons; which of the radio's buttons it stands for is taken
+  from a description of the UV-82's connector, not from a measurement.
 - Programming mode carries data only. Programs that switch the serial speed or use the control lines of a cable do not work through it.
 - The certificate is self-made and has no alternative names; browsers show a warning.
 - The session has no expiry of its own. Changing the password ends all sessions.
 - No audio compression.
-- The two expansion sockets of the revision 4 board (I2C on IO7 and IO5, serial port on IO4 and IO6) are not used: the
+- The two expansion sockets (I2C on IO7 and IO5, serial port on IO4 and IO6) are not used: the
   four pins are named in `main/omniptt.h` and stay high-impedance. Nothing for a GPS receiver, APRS or a display is in
   this firmware.
 - The module's extra memory runs with error correction (`CONFIG_SPIRAM_ECC_ENABLE`), which Espressif's datasheet requires for

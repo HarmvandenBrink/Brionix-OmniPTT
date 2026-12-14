@@ -1,4 +1,4 @@
-# Brionix OmniPTT rev 4: design calculations
+# Brionix OmniPTT rev 5: design calculations
 
 What was calculated or simulated for the board, with the numbers. Nothing here has been measured: the board has not been
 built. Part numbers refer to the [schematic](brionix-omniptt-schematic.pdf).
@@ -7,7 +7,7 @@ The numbers come from three scripts in [`sim/`](sim), so they can be reproduced:
 
 | Script | What it does | Needs |
 |---|---|---|
-| `python3 calc.py` | eFuse settings, voltage drops, measuring errors, converter, lights, serial timing, audio levels | nothing |
+| `python3 calc.py` | eFuse settings, voltage drops, measuring errors, converter, lights, serial timing, second PTT, audio levels | nothing |
 | `python3 clamp.py` | The eFuse's output pin when it opens on a short circuit, with the Schottky diode in different places | `ngspice` |
 | `python3 filters.py` | RF attenuation of the filters, audio response | `ngspice` |
 
@@ -26,6 +26,9 @@ Revision 4 changed two things, both calculated here and neither built: the 3.3 V
 AP63200 with a feedback divider and a larger inductor (section 5), and four free pins of the module go to two
 expansion sockets (section 8.5). Their data come from the data sheet of the AP63200, AP63201, AP63203 and AP63205 by Diodes
 Incorporated (DS41326, read from a copy) and from the socket maker's drawing.
+
+Revision 5 added a second PTT output for radios with two PTT buttons (section 8.6, changes in section 13). It is
+calculated here and has not been tried on such a radio.
 
 Redoing the calculations for rev 3 changed the design in six places; they are marked **changed** below and listed in
 section 11.
@@ -232,14 +235,14 @@ stays off.
 ## 6. Filters on the radio lines (simulated)
 
 Every wire to the radio passes a filter at the plug lands and the terminal: 100 pF to ground, a ferrite bead (600 Ω at
-100 MHz), and 1 nF to ground (100 pF on the PTT and serial lines, which carry data). The transmitter's own signal
+100 MHz), and 1 nF to ground (100 pF on the two PTT lines and the serial line, which carry data). The transmitter's own signal
 travels back along the cable as a common-mode current; the filters keep it out of the codec and the processor.
 
 | Line | 145 MHz | 435 MHz |
 |---|---|---|
 | Speaker | −84 dB | −90 dB |
 | Microphone | −83 dB | −89 dB |
-| PTT, serial | −59 dB | −86 dB |
+| PTT, second PTT, serial | −59 dB | −86 dB |
 | Bead and one capacitor only, for comparison | −37 dB | −50 dB |
 | 12 V output: C45 1 nF at the terminal, bead FB10, C81 1 µF | −90 dB | −72 dB |
 
@@ -280,11 +283,11 @@ covers 40 dB. The right value has to be found on the air.
 
 ### 8.1 PTT, and data to the radio
 
-IO9 → R11 (1.5 kΩ) → Q1 (MMBT3904 **changed**: one transistor from the basic list instead of half a BC847BS) → R13
+IO16 → R11 (1.5 kΩ) → Q1 (MMBT3904 **changed**: one transistor from the basic list instead of half a BC847BS) → R13
 (22 Ω) → filter → PTT line (the sleeve of the 3.5 mm plug). Base current (3.3 − 0.7) ÷ 1.5 kΩ = 1.7 mA, far more than
 the radio's PTT line needs. R27 (100 kΩ) keeps the transistor off while the processor's pin floats during a reset.
 
-On a K1 radio the PTT line is also the radio's serial data input. In programming mode the processor's UART drives IO9
+On a K1 radio the PTT line is also the radio's serial data input. In programming mode the processor's UART drives IO16
 with its output inverted, so the transistor repeats the data on the line: it pulls low, the radio's own pull-up resistor
 lets go high. That rise is the slow edge. With 300 pF on the line (two filter capacitors and a metre of cable):
 
@@ -355,6 +358,40 @@ The sockets are the HC-1.0-4PLT by HCTL, because JST's own BM04B-SRSS-TB was not
 pins and tabs where JST's are (the two rows of pads 2.48 mm apart against 2.53 mm), and asks for pads that are 0.16 mm
 (pins) and 0.7 mm (tabs) longer than those of the JST drawing, which the board has. Not tried.
 
+### 8.6 Second PTT (new on rev 5)
+
+Some handhelds have two PTT buttons, one for each of their two frequencies (Baofeng UV-82 and its relatives). On their
+K1 connector the usual PTT contact, the sleeve of the 3.5 mm plug, keys one frequency, and the tip of the same plug
+keys the other. The AIOC provides for this with a second transistor on that tip, and the board now does the same:
+
+IO9 → R10 (1.5 kΩ) → Q2 (MMBT3904) → R12 (470 Ω) → filter (C40, FB9, C35) → tip of the 3.5 mm plug and terminal
+contact PT2. R28 (100 kΩ) keeps the transistor off while the pin floats. The firmware never switches both outputs on
+together, and it uses this one only when the setting says the radio has two PTT buttons.
+
+That setting matters, because on a radio with one PTT button the same contact is not an input: it carries a supply
+voltage from the radio, meant for accessories. How stiff that supply is, is not known. This is why R12 is 470 Ω and not
+the 22 Ω of the first stage and of the AIOC:
+
+| On the contact | R12 = 470 Ω (fitted) | R12 = 22 Ω |
+|---|---|---|
+| A PTT line pulled up to 3.3 V through 10 kΩ | Pulled down to 0.24 V | 0.11 V |
+| The same through 4.7 kΩ | 0.39 V | 0.12 V |
+| The same through 2.2 kΩ | 0.66 V, a fifth of the supply | 0.13 V |
+| The same through 1 kΩ | 1.12 V, a third: may not count as pressed | 0.17 V |
+| A supply of 3.3 V, straight | 7 mA; 20 mW in R12 | 52 to 138 mA; up to 418 mW in R12, which is rated for 100 mW |
+| A supply of 5 V, straight | 10 mA; 49 mW in R12 | 52 to 173 mA; up to 661 mW in R12 and 277 mW in Q2 (rated 300 mW) |
+| A battery voltage of 8.4 V, straight | 17 mA; 143 mW in R12 | Up to 780 mW in Q2 |
+
+With 22 Ω a wrong setting could burn the stage, and it would short the radio's accessory supply. With 470 Ω it draws a
+few milliamperes and nothing more happens; only a full battery voltage straight on the contact brings R12 above its
+rating, by less than half and for the length of a transmission. The price is the pull-up the stage can handle: 2.2 kΩ or
+more. PTT inputs are usually pulled up through 10 kΩ or more, but the input of a real radio with two PTT buttons was
+not measured. If such a radio does not respond to the second PTT, R12 is the part to replace by 22 Ω.
+
+Which button of the radio the second PTT stands for was not tried either. A [page on these radios' accessory
+connector](https://www.miklor.com/COM/UV_Technical.php) says that an accessory with one button keys the lower of the
+UV-82's two frequencies; the second PTT would then be its upper button.
+
 ## 9. Heat
 
 | State | Heat on the board |
@@ -387,6 +424,7 @@ Two limits follow from it:
 - Immunity to the radio's own field (section 6 covers the wires, not the field).
 - Noise: hum and digital noise in the audio. The codec has its own filtered supply (FB12, C57, C58).
 - Programming through the K1 connector with a real radio (the firmware's part is tested against a simulated UV-5R).
+- The second PTT on a radio with two PTT buttons (section 8.6): which pull-up its input has, and which button it is.
 
 ## 11. What the recalculation changed on the board
 
@@ -411,3 +449,16 @@ The firmware followed where it had to: the message for a fault signal together w
 | J3, J4, R70 to R73, C90 to C93 | not there | Two sockets with their filters | Expansion: I2C and a serial port on four free pins (section 8.5) |
 | Lower mounting hole | Bottom left corner | Between the USB-C socket and the screw terminal | Its old place holds the sockets |
 | CC lines of the USB-C socket | Top layer through the corner | One on each layer past the socket filters | Made room for the filters |
+
+## 13. What revision 5 changed on the board
+
+| Part | Was | Is | Why |
+|---|---|---|---|
+| Q2, R10, R12, R28, C35, C40, FB9 | not there | Second PTT stage with its filter | Radios with two PTT buttons (section 8.6) |
+| Tip of the 3.5 mm plug (land 4 of J5) | open | Second PTT | The contact these radios use for it |
+| J2 | 7 contacts: 12V GND GND TXD SPK PTT MIC | 8 contacts: 12V GND GND TXD SPK MIC PT2 PTT | PT2 is the second PTT. PTT moved to the end: that pin stands at the inner edge of the land of the plug's sleeve, which is the PTT line, and its pad overlaps the land |
+| Q1, R11, R13, R27 and the PTT line's filter | Top right, among the other filters | Left of the filters; C37 beside the transistor | The five lines leave the filters in the order in which they end at the lands and the terminal, so none has to cross another |
+| Module pins | IO9: PTT | IO16: PTT, IO9: second PTT | The track from IO9 ends at the stage that now is the second one; the PTT stage has a track of its own from IO16 |
+| 12 V track to the terminal | 0.6 mm above the terminal's pads | 0.9 mm above them | Room for the microphone line to its contact |
+
+The firmware followed with version 0.5.0: the two pins, the setting, a second talk button on the page.

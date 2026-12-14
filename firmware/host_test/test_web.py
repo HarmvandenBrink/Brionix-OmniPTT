@@ -192,7 +192,7 @@ async def main(binary):
             stt = a.status
             check("status message", stt.get("ptt") is False and stt.get("power") is False and stt.get("power_control") is True and stt.get("tx_timeout") == 10
                   and abs(stt.get("vin", 0) - 12.1) < 0.05 and stt.get("iradio") == 0 and stt.get("warn") is None and stt.get("error") is None and abs(stt.get("rx_level", 0) - 0.12) < 0.001
-                  and stt.get("prog") == 0 and stt.get("tx_enabled") is True and stt.get("fw") == "0.4.0", stt)
+                  and stt.get("prog") == 0 and stt.get("tx_enabled") is True and stt.get("fw") == "0.5.0", stt)
 
             # ---- transmitting
             await a.send(type="ptt", on=True)
@@ -233,6 +233,67 @@ async def main(binary):
             ok = await b.wait(lambda: b.status.get("ptt") is False, 3.0)
             check("lost connection stops the transmitter (%.1f s)" % (time.monotonic() - t0), ok)
             check("audio from the other user was not transmitted", last_event("ptt=0") == "EVENT ptt=0 tx_samples=%d" % (sent * 640), (last_event("ptt=0"), sent))
+
+            # ---- second PTT output, for a radio with two PTT buttons; it stays off unless the setting says the radio has them
+            n_ev = lambda p: len([1 for _, e in events if e.startswith("EVENT " + p)])
+            dual = lambda v: s.post(BASE + "/api/settings", data={"dual_ptt": v}, headers={"Cookie": cookie, "Origin": ORIGIN})
+            check("status shows a radio with one PTT by default", b.status.get("dual") is False and b.status.get("ptt_which") == 0, b.status)
+            b.acks.clear(); n0 = n_ev("ptt=")
+            await b.send(type="ptt", on=True, which=2)
+            await b.wait(lambda: b.acks)
+            check("second PTT is refused while the setting is off", b.acks == [False] and n_ev("ptt=") == n0 and b.status.get("ptt") is False, b.acks)
+            await b.send(type="ptt", on=False)
+            async with dual("1") as r:
+                await r.text()
+            async with s.get(BASE + "/api/settings", headers={"Cookie": cookie}) as r:
+                j = json.loads(await r.text())
+            check("the setting for a radio with two PTT buttons is stored and shown in the status", j.get("dual_ptt") == 1 and await b.wait(lambda: b.status.get("dual") is True), (j, b.status))
+            b.acks.clear()
+            await b.send(type="ptt", on=True, which=2)
+            await b.wait(lambda: b.acks)
+            check("second PTT keys the second output and not the first", b.acks == [True] and await b.wait(lambda: b.status.get("ptt") is True and b.status.get("ptt_which") == 2)
+                  and last_event("ptt=") == "EVENT ptt=2" and last_event("led tx") == "EVENT led tx=1", (b.acks, b.status, last_event("ptt=")))
+            b.acks.clear(); n0 = n_ev("ptt=")
+            await b.send(type="ptt", on=True, which=1)                          # the other button while this one is still held
+            await b.wait(lambda: b.acks)
+            sent = await b.talk(0.6)
+            check("the other PTT is refused while one is held, and the transmission goes on", b.acks == [False] and n_ev("ptt=") == n0 and b.status.get("ptt_which") == 2 and not b.stopped, (b.acks, b.status))
+            await b.send(type="ptt", on=False)
+            check("release ends it; its audio reached the codec", await b.wait(lambda: b.status.get("ptt") is False and b.status.get("ptt_which") == 0, 1.0)
+                  and last_event("ptt=0") == "EVENT ptt=0 tx_samples=%d" % (sent * 640), (last_event("ptt=0"), sent))
+            b.acks.clear()
+            await b.send(type="ptt", on=True, which=1)
+            await b.wait(lambda: b.acks)
+            await b.talk(0.3)
+            await b.send(type="ptt", on=False)
+            await b.send(type="ptt", on=True, which=2)                          # released, and the other button pressed within the tail
+            await b.wait(lambda: len(b.acks) == 2)
+            await b.wait(lambda: b.status.get("ptt_which") == 2)
+            seq = [e.split()[1] for _, e in events if e.startswith("EVENT ptt=")][-3:]
+            check("changing to the other PTT right after release: the first output is released before the second is keyed",
+                  b.acks == [True, True] and seq == ["ptt=1", "ptt=0", "ptt=2"] and b.status.get("ptt_which") == 2, (b.acks, seq, b.status))
+            await b.send(type="ptt", on=False)
+            await b.wait(lambda: b.status.get("ptt") is False, 1.0)
+            b.acks.clear(); n0 = n_ev("ptt=")
+            await b.send(type="ptt", on=True, which=3)
+            await b.wait(lambda: b.acks)
+            check("a PTT number other than 1 or 2 is refused", b.acks == [False] and n_ev("ptt=") == n0, b.acks)
+            await b.send(type="ptt", on=False)
+            b.acks.clear(); b.stopped.clear()
+            await b.send(type="ptt", on=True, which=2)
+            await b.wait(lambda: b.acks)
+            async with dual("0") as r:
+                await r.text()
+            check("switching the setting off ends a transmission on the second PTT", await b.wait(lambda: b.stopped) and "second PTT" in b.stopped[-1][1]
+                  and await b.wait(lambda: b.status.get("ptt") is False and b.status.get("dual") is False) and last_event("ptt=").startswith("EVENT ptt=0"), (b.stopped, b.status))
+            await b.send(type="ptt", on=False)
+            b.acks.clear(); b.stopped.clear()
+            await b.send(type="ptt", on=True)
+            await b.wait(lambda: b.acks)
+            check("the usual PTT works as before, without a number in the message", b.acks == [True] and await b.wait(lambda: last_event("ptt=") == "EVENT ptt=1" and b.status.get("ptt_which") == 1), (b.acks, last_event("ptt=")))
+            await b.send(type="ptt", on=False)
+            await b.wait(lambda: b.status.get("ptt") is False, 1.0)
+            b.acks.clear(); b.stopped.clear()
 
             # ---- safeguards
             b.acks.clear()

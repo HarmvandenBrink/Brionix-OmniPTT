@@ -4,10 +4,12 @@ C31,100p,C_0603_1608Metric,C14858,
 C32,100p,C_0603_1608Metric,C14858,
 C33,100p,C_0603_1608Metric,C14858,
 C34,100p,C_0603_1608Metric,C14858,
+C35,100p,C_0603_1608Metric,C14858,
 C36,1n,C_0603_1608Metric,C1588,
 C37,100p,C_0603_1608Metric,C14858,
 C38,100p,C_0603_1608Metric,C14858,
 C39,1n,C_0603_1608Metric,C1588,
+C40,100p,C_0603_1608Metric,C14858,
 C41,10u/50V,C_1206_3216Metric,C13585,
 C45,1n,C_0603_1608Metric,C1588,
 C50,10u/50V,C_1206_3216Metric,C13585,
@@ -50,17 +52,21 @@ FB5,600R@100MHz,L_0603_1608Metric,C1002,
 FB6,600R@100MHz,L_0603_1608Metric,C1002,
 FB7,600R@100MHz,L_0603_1608Metric,C1002,
 FB8,600R@100MHz,L_0603_1608Metric,C1002,
+FB9,600R@100MHz,L_0603_1608Metric,C1002,
 FB10,600R@100MHz/2.5A,L_1206_3216Metric,C370102,
 FB12,600R@100MHz,L_0603_1608Metric,C1002,
 J1,GT-USB-7010ASV,USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal,C2988369,"16-pin USB-C socket by G-Switch; it has the pad pattern of the GCT USB4105-GF-A, whose footprint is used (KiCad's footprints for the two differ by 0.05 mm)"
-J2,+12V GND GND TXD SPK PTT MIC,"TerminalBlock_Phoenix_MPT-0,5-7-2.54_1x07_P2.54mm_Horizontal",,"through-hole, hand-soldered"
+J2,+12V GND GND TXD SPK MIC PT2 PTT,"TerminalBlock_Phoenix_MPT-0,5-8-2.54_1x08_P2.54mm_Horizontal",,"through-hole, hand-soldered"
 J3,HC-1.0-4PLT,JST_SH_BM04B-SRSS-TB_1x04-1MP_P1.00mm_Vertical,C2845372,"I2C: GND 3V3 SDA SCL (the pin order of Qwiic); 4-pin socket with 1 mm pitch, top entry, takes JST SH plugs; pin 1 towards the module"
 J4,HC-1.0-4PLT,JST_SH_BM04B-SRSS-TB_1x04-1MP_P1.00mm_Vertical,C2845372,serial: GND 3V3 TXD RXD (TXD is the module's output); same socket as J3; pin 1 towards the module
-J5,K1 plugs,K1_Plug_Lands_AIOC,,"2.5 mm and 3.5 mm jack plugs with solder lugs, hand-soldered; pad 4 (3.5 mm tip) open"
+J5,K1 plugs,K1_Plug_Lands_AIOC,,"2.5 mm and 3.5 mm jack plugs with solder lugs, hand-soldered; the tip of the 3.5 mm plug (pad 4) is the second PTT contact"
 L1,6.8uH/2.8A,L_Changjiang_FNR5040S,C167965,FNR5040S6R8MT: the value the converter's data sheet gives for 3.3 V at 500 kHz
 Q1,MMBT3904,SOT-23,C20526,
+Q2,MMBT3904,SOT-23,C20526,
 R9,4.7K,R_0603_1608Metric,C23162,
+R10,1.5K,R_0603_1608Metric,C22843,
 R11,1.5K,R_0603_1608Metric,C22843,
+R12,470R,R_0603_1608Metric,C23179,"limits the current when the second PTT is switched on at a radio that has none; 22R, as on the AIOC, if a radio's second PTT does not respond"
 R13,22R,R_0603_1608Metric,C23345,
 R14,470R,R_0603_1608Metric,C23179,
 R15,1.5K,R_0603_1608Metric,C22843,
@@ -69,6 +75,7 @@ R17,1.5K,R_0603_1608Metric,C22843,
 R19,470R,R_0603_1608Metric,C23179,
 R26,100K,R_0603_1608Metric,C25803,
 R27,100K,R_0603_1608Metric,C25803,
+R28,100K,R_0603_1608Metric,C25803,
 R32,10K,R_0603_1608Metric,C25804,
 R34,100K,R_0603_1608Metric,C25803,
 R35,10K,R_0603_1608Metric,C25804,

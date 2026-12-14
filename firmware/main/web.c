@@ -5,6 +5,7 @@
      binary frames  : audio samples, little-endian int16
      browser -> dev : {"type":"auth","ticket":"..."} as the first message (ticket from GET /api/ticket, see below)
                       {"type":"ptt","on":true|false}   {"type":"power","on":true|false}   {"type":"ping"}
+                      {"type":"ptt","on":true,"which":2} keys the second PTT output (radios with two PTT buttons; setting dual_ptt)
      dev -> browser : {"type":"status",...}   {"type":"ptt_ack","ok":bool}   {"type":"tx_stopped","reason":"..."}
                       {"type":"power_refused","reason":"..."}
    Programming mode (the radio's serial port as a TCP port, see prog.c) is switched with POST /api/prog.                    */
@@ -129,9 +130,9 @@ static void broadcast_status(void)
     wifi_ap_record_t ap;
     if (esp_wifi_sta_get_ap_info(&ap) == ESP_OK) rssi = ap.rssi;
 #endif
-    snprintf(buf, sizeof buf, "{\"type\":\"status\",\"ptt\":%s,\"power\":%s,\"power_control\":%s,\"receiving\":%s,\"rx_level\":%.3f,\"tx_enabled\":%s,"
+    snprintf(buf, sizeof buf, "{\"type\":\"status\",\"ptt\":%s,\"ptt_which\":%d,\"dual\":%s,\"power\":%s,\"power_control\":%s,\"receiving\":%s,\"rx_level\":%.3f,\"tx_enabled\":%s,"
              "\"tx_timeout\":%u,\"error\":%s,\"warn\":%s%s%s,\"vin\":%.1f,\"iradio\":%.2f,\"rssi\":%d,\"prog\":%u,\"fw\":\"%s\"}",
-             radio_ptt_get() ? "true" : "false", radio_power_get() ? "true" : "false", g_set.power_control ? "true" : "false", audio_receiving() ? "true" : "false",
+             radio_ptt_get() ? "true" : "false", radio_ptt_get(), g_set.dual_ptt ? "true" : "false", radio_power_get() ? "true" : "false", g_set.power_control ? "true" : "false", audio_receiving() ? "true" : "false",
              audio_rx_level() / 100.0, prog_active() ? "false" : "true", (unsigned)g_set.tx_timeout_s, err, warn ? "\"" : "", warn ? warn : "null", warn ? "\"" : "",
              (double)guard_volts(), (double)guard_amps(), rssi, prog_seconds_left(), FW_VERSION);
     ws_send(fds, n, HTTPD_WS_TYPE_TEXT, buf, strlen(buf));
@@ -141,7 +142,7 @@ static void broadcast_status(void)
 static void stop_tx_locked(const char *reason)
 {
     int t = s_talker;
-    radio_ptt_set(false);
+    radio_ptt_set(0);
     s_talker = -1; s_release_at = 0; s_force_status = true;
     if (reason && t >= 0) {
         char msg[96];
@@ -164,12 +165,12 @@ void web_poll(void)
         else if (now - s_tx_start > (int64_t)g_set.tx_timeout_s * 1000000) stop_tx_locked("time limit reached");
         else if (now - s_tx_last > TX_IDLE_US) stop_tx_locked("no audio received");
     } else if (radio_ptt_get()) {
-        radio_ptt_set(false);                                    /* never transmit without someone holding the button */
+        radio_ptt_set(0);                                        /* never transmit without someone holding the button */
     }
     unlock();
     if (s_force_status || now - last_status > 500000) { last_status = now; s_force_status = false; broadcast_status(); }
     if (s_restart && !s_restart_at) s_restart_at = now + 1500000;
-    if (s_restart_at && now > s_restart_at) { prog_stop(); radio_ptt_set(false); esp_restart(); }
+    if (s_restart_at && now > s_restart_at) { prog_stop(); radio_ptt_set(0); esp_restart(); }
 }
 
 /* ------------------------------------------------------------------ small HTTP helpers */
@@ -280,8 +281,8 @@ static esp_err_t h_settings_get(httpd_req_t *req)
     char buf[560], ssid[72];
     if (!authed(req)) return forbidden(req);
     json_escape(g_set.ssid, ssid, sizeof ssid);
-    snprintf(buf, sizeof buf, "{\"tx_timeout\":%u,\"rx_gain\":%u,\"tx_atten\":%u,\"squelch\":%u,\"power_control\":%d,\"power_at_boot\":%d,\"tx_guard\":%u,\"tx_current\":%.2f,\"prog_baud\":%u,\"prog_pace\":%u,\"hostname\":\"%s\",\"ssid\":\"%s\",\"fw\":\"%s\"}",
-             (unsigned)g_set.tx_timeout_s, (unsigned)g_set.rx_gain_db, (unsigned)g_set.tx_atten_db, (unsigned)g_set.squelch, g_set.power_control, g_set.power_at_boot, (unsigned)g_set.tx_guard_s, g_set.tx_current_ca / 100.0,
+    snprintf(buf, sizeof buf, "{\"tx_timeout\":%u,\"rx_gain\":%u,\"tx_atten\":%u,\"squelch\":%u,\"dual_ptt\":%d,\"power_control\":%d,\"power_at_boot\":%d,\"tx_guard\":%u,\"tx_current\":%.2f,\"prog_baud\":%u,\"prog_pace\":%u,\"hostname\":\"%s\",\"ssid\":\"%s\",\"fw\":\"%s\"}",
+             (unsigned)g_set.tx_timeout_s, (unsigned)g_set.rx_gain_db, (unsigned)g_set.tx_atten_db, (unsigned)g_set.squelch, g_set.dual_ptt, g_set.power_control, g_set.power_at_boot, (unsigned)g_set.tx_guard_s, g_set.tx_current_ca / 100.0,
              (unsigned)g_set.prog_baud, (unsigned)g_set.prog_pace_ms, g_set.hostname, ssid, FW_VERSION);
     httpd_resp_set_type(req, "application/json");
     return httpd_resp_sendstr(req, buf);
@@ -307,6 +308,13 @@ static esp_err_t h_settings_post(httpd_req_t *req)
     if (form_get(body, "rx_gain", v, sizeof v) && atoi(v) >= 0 && atoi(v) <= 30) g_set.rx_gain_db = atoi(v) / 3 * 3;
     if (form_get(body, "tx_atten", v, sizeof v) && atoi(v) >= 0 && atoi(v) <= 40) g_set.tx_atten_db = atoi(v);
     if (form_get(body, "squelch", v, sizeof v) && atoi(v) >= 0 && atoi(v) <= 100) g_set.squelch = atoi(v);
+    if (form_get(body, "dual_ptt", v, sizeof v)) {
+        g_set.dual_ptt = atoi(v) != 0;
+        lock();                                                  /* switched off while its output is on: that transmission ends here */
+        if (!g_set.dual_ptt && radio_ptt_get() == 2) stop_tx_locked("second PTT switched off in the settings");
+        unlock();
+        s_force_status = true;
+    }
     if (form_get(body, "power_control", v, sizeof v)) g_set.power_control = atoi(v) != 0;
     if (form_get(body, "power_at_boot", v, sizeof v)) g_set.power_at_boot = atoi(v) != 0;
     if (form_get(body, "tx_guard", v, sizeof v) && v[0] && atoi(v) >= 0 && atoi(v) <= 60) g_set.tx_guard_s = atoi(v);
@@ -466,16 +474,19 @@ static const char *json_val(const char *s, const char *key)
 }
 static void handle_text(int fd, const char *s)
 {
-    const char *type = json_val(s, "type"), *val = json_val(s, "on");
+    const char *type = json_val(s, "type"), *val = json_val(s, "on"), *wv = json_val(s, "which");
     bool on = val && !strncmp(val, "true", 4);
+    int which = wv ? atoi(wv) : 1;                               /* which PTT output: 1 unless the message says 2 */
     if (!type) return;
     if (!strncmp(type, "\"ptt\"", 5)) {
         lock();
         if (on) {
-            bool ok = (s_talker == -1 || s_talker == fd) && audio_ok() && (!g_set.power_control || radio_power_get()) && !prog_active();
-            if (ok && s_talker == -1) {
+            bool ok = (which == 1 || (which == 2 && g_set.dual_ptt)) && (s_talker == -1 || s_talker == fd) && audio_ok() && (!g_set.power_control || radio_power_get()) && !prog_active();
+            /* the other PTT of the user who is transmitting: only once the first one has been released (within its tail) */
+            if (ok && s_talker == fd && radio_ptt_get() != which && !s_release_at) ok = false;
+            if (ok && (s_talker == -1 || radio_ptt_get() != which)) {
                 s_talker = fd; s_release_at = 0; s_tx_start = s_tx_last = now_us();
-                radio_ptt_set(true);
+                radio_ptt_set(which);                            /* releases the other output first */
             } else if (ok) {                                     /* pressed again during the tail of its own transmission: carry on */
                 s_release_at = 0; s_tx_last = now_us();
             }

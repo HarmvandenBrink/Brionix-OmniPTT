@@ -4,8 +4,8 @@
     python3 test_page.py build/omniptt_host_test.elf [path-to-chrome [folder-for-screenshots]]
 
 Opens the real pages in headless Chrome with a simulated microphone: signs in, starts audio, switches the radio on,
-transmits with the button and with the space bar, changes a setting and opens the radio's serial port for a programming
-program.  Checks what the page shows and what the simulated radio did.  With a folder as third argument it also saves
+transmits with the button and with the space bar, changes a setting, opens the radio's serial port for a programming
+program and uses the second talk button of a radio with two PTT buttons.  Checks what the page shows and what the simulated radio did.  With a folder as third argument it also saves
 pictures of the pages there (the ones in doc/img).  Needs: pip install playwright, and Chrome or Chromium.
 Copyright (c) 2026 Brionix, MIT License."""
 import asyncio, os, re, sys, time
@@ -77,9 +77,10 @@ async def main(binary, chrome, shots=None):
             check("right password: operating page connects", True)
             await page.wait_for_function("document.getElementById('info').textContent.includes('V')", timeout=5000)
             info = await text("#info")
-            check("status line shows supply voltage and version", "12.1 V" in info and "v0.4.0" in info, info)
+            check("status line shows supply voltage and version", "12.1 V" in info and "v0.5.0" in info, info)
             check("state shows receiving, level meter moves", (await text("#state")) == "receiving" and abs(float(await page.get_attribute("#level", "value") or await page.evaluate("document.getElementById('level').value")) - 0.12) < 0.01)
             check("talk button is off until audio is started", await page.is_disabled("#ptt"))
+            check("one talk button for a radio with one PTT", await page.is_hidden("#ptt2") and (await text("#ptt")) == "Hold to talk", await text("#ptt"))
 
             await page.click("#start")
             await page.wait_for_function("document.getElementById('start').style.display === 'none'")
@@ -186,6 +187,72 @@ async def main(binary, chrome, shots=None):
             tail = await asyncio.wait_for(rd.read(4), 3.0)
             wr.close()
             check("closing it from the settings page", last_event("serial") == "EVENT serial end" and tail == b"" and not await page.is_visible("#pstop"), (last_event("serial"), tail))
+
+            # ---- a radio with two PTT buttons: the setting, then two talk buttons on the operating page
+            check("settings page shows that the radio has one PTT button", (await page.input_value("#dual_ptt")) == "0")
+            await page.select_option("#dual_ptt", "1")
+            await page.evaluate("document.getElementById('msg').textContent = ''")
+            await page.click("button[type=submit]")
+            await page.wait_for_function("document.getElementById('msg').textContent !== ''")
+            await page.goto(BASE + "/")
+            await page.wait_for_function("document.getElementById('conn').textContent === 'connected' && !document.getElementById('ptt2').hidden", timeout=8000)
+            check("with the setting on, the operating page shows two talk buttons", (await text("#ptt")) == "PTT" and (await text("#ptt2")) == "PTT 2" and "2 key" in (await text("#hint")), (await text("#ptt"), await text("#hint")))
+            await page.click("#start")
+            await page.wait_for_function("document.getElementById('start').style.display === 'none'")
+            await page.click("#power")
+            await page.wait_for_function("!document.getElementById('ptt2').disabled", timeout=5000)
+            box = await page.locator("#ptt2").bounding_box()
+            await page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+            await page.mouse.down()
+            ok = await until(lambda: last_event("ptt=") == "EVENT ptt=2")
+            await page.wait_for_function("document.getElementById('state').textContent === 'transmitting (PTT 2)'", timeout=3000)
+            check("holding the second button transmits through the second PTT output; the first button is off meanwhile",
+                  ok and "tx" in (await page.get_attribute("#ptt2", "class")) and not (await page.get_attribute("#ptt", "class")) and await page.is_disabled("#ptt"))
+            await shot("page-two-ptt")
+            await asyncio.sleep(0.8)
+            await page.mouse.up()
+            ok = await until(lambda: (last_event("ptt=") or "").startswith("EVENT ptt=0"))
+            n = int(re.search(r"tx_samples=(\d+)", last_event("ptt=0") or "tx_samples=0").group(1))
+            check("releasing it stops; its microphone audio reached the radio (%d samples)" % n, ok and 8000 <= n <= 20000, n)
+            await page.wait_for_function("!document.getElementById('ptt').disabled && !document.getElementById('ptt2').disabled", timeout=3000)
+            await page.keyboard.down("Digit2")
+            ok = await until(lambda: last_event("ptt=") == "EVENT ptt=2")
+            await asyncio.sleep(0.5)
+            await page.keyboard.up("Digit2")
+            ok2 = await until(lambda: (last_event("ptt=") or "").startswith("EVENT ptt=0"))
+            check("the 2 key transmits through the second PTT output", ok and ok2)
+            await page.wait_for_function("!document.getElementById('ptt').disabled", timeout=3000)
+            await page.keyboard.down("Space")
+            ok = await until(lambda: last_event("ptt=") == "EVENT ptt=1")
+            await page.wait_for_function("document.getElementById('state').textContent === 'transmitting (PTT)'", timeout=3000)
+            await asyncio.sleep(0.4)
+            await page.keyboard.up("Space")
+            ok2 = await until(lambda: (last_event("ptt=") or "").startswith("EVENT ptt=0"))
+            check("the space bar still transmits through the usual PTT output", ok and ok2)
+
+            # ---- the setting is switched off elsewhere while the second button is held
+            await page.wait_for_function("!document.getElementById('ptt2').disabled", timeout=3000)
+            box = await page.locator("#ptt2").bounding_box()
+            await page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+            await page.mouse.down()
+            ok = await until(lambda: last_event("ptt=") == "EVENT ptt=2")
+            await page.evaluate("fetch('/api/settings', { method: 'POST', body: new URLSearchParams({ dual_ptt: 0 }) }).then(r => r.status)")
+            ok2 = await until(lambda: (last_event("ptt=") or "").startswith("EVENT ptt=0"))
+            await page.wait_for_function("document.getElementById('msg').textContent.includes('second PTT switched off')", timeout=3000)
+            await page.mouse.up()
+            try:
+                await page.wait_for_function("document.getElementById('ptt2').hidden && !document.getElementById('ptt').disabled", timeout=3000)
+                one = (await text("#ptt")) == "Hold to talk"
+            except Exception:
+                one = False
+            box = await page.locator("#ptt").bounding_box()
+            await page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+            await page.mouse.down()
+            ok3 = await until(lambda: last_event("ptt=") == "EVENT ptt=1", 3.0)
+            await page.mouse.up()
+            ok4 = await until(lambda: (last_event("ptt=") or "").startswith("EVENT ptt=0"), 3.0)
+            check("the setting switched off while the second button is held: the transmission stops, and after the release the one button left transmits",
+                  ok and ok2 and one and ok3 and ok4, (ok, ok2, one, ok3, ok4))
             check("no script errors in the browser", not problems, problems)
             await browser.close()
     finally:

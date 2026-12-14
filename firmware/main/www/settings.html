@@ -16,6 +16,7 @@ h1{margin:0;font-size:22px} h2{margin:14px 0 0;font-size:16px;color:#9aa4af} p{c
 <label for="rx_gain">Receive gain (dB)</label><select id="rx_gain" name="rx_gain"><option>0</option><option>3</option><option>6</option><option>9</option><option>12</option><option>15</option><option>18</option><option>21</option><option>24</option><option>27</option><option>30</option></select>
 <label for="tx_atten">Transmit level: attenuation in dB (0 = loudest, 40 = quietest)</label><input id="tx_atten" name="tx_atten" type="number" min="0" max="40">
 <label for="squelch">Only pass audio above this level (0 = always)</label><input id="squelch" name="squelch" type="number" min="0" max="100">
+<label for="dual_ptt">Radio has two PTT buttons (the second one is keyed through contact PT2, the tip of the 3.5 mm plug). Leave at no for a radio with one PTT button: there that contact carries a voltage from the radio.</label><select id="dual_ptt" name="dual_ptt"><option value="0">no</option><option value="1">yes</option></select>
 <label for="power_control">Radio is powered through this device</label><select id="power_control" name="power_control"><option value="1">yes</option><option value="0">no</option></select>
 <label for="power_at_boot">Switch the radio on at start-up</label><select id="power_at_boot" name="power_at_boot"><option value="0">no</option><option value="1">yes</option></select>
 <label for="tx_current">Radio current above which it counts as transmitting (A)</label><input id="tx_current" name="tx_current" type="number" min="0.2" max="2.5" step="0.05">

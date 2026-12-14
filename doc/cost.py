@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Brionix OmniPTT rev 4: what an order of assembled boards at JLCPCB costs.
+"""Brionix OmniPTT rev 5: what an order of assembled boards at JLCPCB costs.
 
     python3 doc/cost.py            reads hardware/production/BOM-brionix-omniptt.csv and prints the tables of doc/ordering-cost.md
 
@@ -32,9 +32,9 @@ PARTS = {
     "C962342": (0.5539, E, 92002, "ES8311"), "C2687116": (0.0478, E, 131224, "USBLC6-2SC6 (UMW)"),
     "C42459160": (0.4412, E, 33289, "CH224A"), "C3662799": (1.4297, E, 1751, "TPS259470ARPWR"),
 }
-PREORDER = {}                        # parts that are not in stock and are bought ahead, with their least number of pieces: none on rev 4
+PREORDER = {}                        # parts that are not in stock and are bought ahead, with their least number of pieces: none
 MODULE = "C2913202"
-JOINTS, MODULE_JOINTS = 302, 41      # per board: 298 surface-mount pins of the 96 placed parts and the 4 legs of the USB-C socket
+JOINTS, MODULE_JOINTS = 317, 41      # per board: 313 surface-mount pins of the 103 placed parts and the 4 legs of the USB-C socket
 BOARDS5 = 4.00                       # five bare two-layer boards of this size (a price overview of 4 November 2026); not from a quote
 STANDARD = dict(setup=25.56, stencil=8.21, joint=0.0016, feeder=1.53, packing=0.50)   # feeder: per part type, basic or extended
 ECONOMIC = dict(setup=8.18, stencil=1.53, joint=0.0016, feeder=3.07, packing=0.0)     # feeder: per extended part type only

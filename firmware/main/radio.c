@@ -17,7 +17,8 @@ static const char *TAG = "radio";
 static const gpio_num_t LED_PIN[LED_COUNT] = { PIN_LED_WIFI, PIN_LED_RADIO, PIN_LED_RX, PIN_LED_TX };
 static adc_oneshot_unit_handle_t s_adc;
 static adc_cali_handle_t s_cali, s_cali_i;
-static bool s_have_cali, s_have_cali_i, s_ptt, s_power, s_serial;
+static bool s_have_cali, s_have_cali_i, s_power, s_serial;
+static int s_ptt;                             /* 0 = off, 1 = PTT, 2 = second PTT */
 static float s_izero;
 
 static int read_mv(adc_channel_t ch, bool cal, adc_cali_handle_t h, int full_mv)      /* average of 8 conversions */
@@ -42,10 +43,12 @@ void radio_init(void)
 {
     /* outputs low before they are enabled: transmitter off, radio supply off, lights off */
     gpio_set_level(PIN_PWR_EN, 0);
-    gpio_config_t out = { .pin_bit_mask = BIT64(PIN_PWR_EN) | BIT64(PIN_LED_WIFI) | BIT64(PIN_LED_RADIO) | BIT64(PIN_LED_RX) | BIT64(PIN_LED_TX), .mode = GPIO_MODE_OUTPUT };
+    gpio_set_level(PIN_PTT2, 0);
+    gpio_config_t out = { .pin_bit_mask = BIT64(PIN_PWR_EN) | BIT64(PIN_PTT2) | BIT64(PIN_LED_WIFI) | BIT64(PIN_LED_RADIO) | BIT64(PIN_LED_RX) | BIT64(PIN_LED_TX), .mode = GPIO_MODE_OUTPUT };
     ptt_pin_as_output();
     gpio_config(&out);
     gpio_set_level(PIN_PWR_EN, 0);
+    gpio_set_level(PIN_PTT2, 0);
     for (int i = 0; i < LED_COUNT; i++) gpio_set_level(LED_PIN[i], 0);
     /* FLT is an open-drain output of the eFuse; the serial input idles high when a radio is connected */
     gpio_config_t in = { .pin_bit_mask = BIT64(PIN_BOOT) | BIT64(PIN_EFUSE_FLT) | BIT64(PIN_RADIO_URX), .mode = GPIO_MODE_INPUT, .pull_up_en = GPIO_PULLUP_ENABLE };
@@ -68,19 +71,26 @@ void radio_init(void)
     ESP_LOGI(TAG, "supply %.1f V, current zero %.3f A", (double)radio_supply_volts(), (double)s_izero);
 }
 
-bool radio_ptt_get(void) { return s_ptt; }
-void radio_ptt_set(bool on)
+int radio_ptt_get(void) { return s_ptt; }
+void radio_ptt_set(int which)
 {
-    if (s_serial) on = false;                 /* the line carries data to the radio: no transmitting in programming mode */
-    s_ptt = on;
-    if (!s_serial) gpio_set_level(PIN_PTT, on);
-    gpio_set_level(PIN_LED_TX, on);
+    /* the PTT line carries data to the radio in programming mode: no transmitting then.  The second output is for radios with
+       two PTT buttons only: on other radios its contact (tip of the 3.5 mm plug) carries a supply voltage from the radio */
+    if (s_serial || which < 0 || which > 2 || (which == 2 && !g_set.dual_ptt)) which = 0;
+    if (which != s_ptt) {                     /* both released first: the two are never on together */
+        if (!s_serial) gpio_set_level(PIN_PTT, 0);
+        gpio_set_level(PIN_PTT2, 0);
+        if (which == 1) gpio_set_level(PIN_PTT, 1);
+        else if (which == 2) gpio_set_level(PIN_PTT2, 1);
+    }
+    s_ptt = which;
+    gpio_set_level(PIN_LED_TX, which != 0);
 }
 
 bool radio_power_get(void) { return s_power; }
 void radio_power_set(bool on)                 /* switching off and on again also releases the eFuse after it has tripped */
 {
-    if (!on) radio_ptt_set(false);
+    if (!on) radio_ptt_set(0);
     s_power = on;
     gpio_set_level(PIN_PWR_EN, on);
 }

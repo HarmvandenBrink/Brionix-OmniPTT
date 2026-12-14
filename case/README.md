@@ -1,4 +1,4 @@
-# Case for the OmniPTT (revision 4 board)
+# Case for the OmniPTT (revision 5 board)
 
 A tray and a lid that follow the outline of the board, held together by two screws that also clamp the board.
 Both parts print without supports.
@@ -47,7 +47,9 @@ Roughly half an hour of printing and 14 g of filament: an estimate, not a slicer
 
 ## Putting it together
 
-1. Solder the screw terminal first, and the jack plugs if you use them.
+1. Solder the jack plugs, if you use them, and the screw terminal: the plugs' tip and ring lugs on the front first,
+   then the terminal, which stands right next to those lands, then the plugs' sleeve lugs on the back (the main README
+   gives the reason at J5).
 2. Lower the board into the tray, USB-C socket into its slot. It rests on five posts.
 3. Put the lid on: the terminal comes up through its opening, the rim under the lid centres it.
 4. Two M2.5 × 12 screws through lid and board. The first time they cut their thread: turn slowly and stop when the
@@ -73,6 +75,9 @@ metal cover, so that pulling a plug out of a socket cannot lift that end further
 at its left end. The plugs of the expansion sockets go in from above and their
 cables leave through the lid. The lights are seen through plain holes, best from straight above; there are no
 ventilation slots.
+
+A board of revision 4 has a terminal with seven contacts instead of eight; the case for it is in this repository's
+history, with that revision.
 
 ## Changing it
 

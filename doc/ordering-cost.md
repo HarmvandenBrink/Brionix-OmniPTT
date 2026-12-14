@@ -1,6 +1,6 @@
 # What it costs to order the boards
 
-Revision 4, ordered from JLCPCB with the parts placed and soldered (PCBA). Calculated on 14 December 2026 by
+Revision 5, ordered from JLCPCB with the parts placed and soldered (PCBA). Calculated on 14 December 2026 by
 [`cost.py`](cost.py) from the assembly parts list in `hardware/production`, with the prices and the stock that JLCPCB's
 own parts pages showed that day. Amounts are in US dollars as JLCPCB quotes them, and in euro at the ECB rate of
 7 December 2026 (1 euro = 1.0865 dollar).
@@ -12,9 +12,9 @@ files; it can differ through stock, the board options and vouchers.
 
 | | 2 of 5 boards assembled | 5 boards assembled | 10 boards assembled |
 |---|---|---|---|
-| Order total, before shipping and VAT | $117 to $137 | **$150 to $175** | $207 to $240 |
+| Order total, before shipping and VAT | $117 to $137 | **$151 to $175** | $208 to $240 |
 | Per assembled board | $59 to $68 | $30 to $35 | $21 to $24 |
-| With 21 % VAT, in euro, before shipping | €131 to €153 | €168 to €195 | €231 to €267 |
+| With 21 % VAT, in euro, before shipping | €131 to €153 | €168 to €196 | €231 to €268 |
 
 The lower figure is without, the higher with two charges that JLCPCB may add: fixtures ($16.42) and X-ray inspection of
 the parts with pads underneath ($1.64 per board).
@@ -24,7 +24,7 @@ version of the module, checked on eight of them), and one such part decides for 
 assembly, which an earlier version of this document assumed, is not available for this board.
 
 JLCPCB makes boards in fives and assembles either two of them or all five. Five is the sensible order: more than half
-the bill is fees per order, so the three extra boards cost about $10 each.
+the bill is fees per order, so the three extra boards cost about $11 each.
 
 Shipping was not looked up; the cart shows it per carrier. How VAT is charged was not looked up either: for parcels
 into the EU up to €150 it is normally added at checkout, and above that the parcel goes through customs, where VAT, the
@@ -39,13 +39,13 @@ carrier's handling fee and possibly import duty are added.
 | Stencil | Per order | $8.21 |
 | Loading the parts | $1.53 for each of the 37 part types, basic or extended | $56.61 |
 | Packing | Per order | $0.50 |
-| Soldering | $0.0016 per joint, 302 joints per board | $2.42 |
-| Parts | $10.62 per board | $53.12 |
-| **Total** | | **$150.42** |
+| Soldering | $0.0016 per joint, 317 joints per board | $2.54 |
+| Parts | $10.66 per board | $53.31 |
+| **Total** | | **$150.73** |
 | Fixtures, if used | Two at $8.21 for up to 29 boards | $16.42 |
 | X-ray inspection, if done | $1.64 per board up to 10 boards | $8.20 |
 
-Of the $10.62 of parts per board, $5.44 is the ESP32 module, $1.43 the eFuse, $1.17 the 3.3 V converter, $0.55 the
+Of the $10.66 of parts per board, $5.44 is the ESP32 module, $1.43 the eFuse, $1.17 the 3.3 V converter, $0.55 the
 codec, $0.44 the USB-C controller and $0.23 the two expansion sockets.
 
 ## Stock at JLCPCB on 14 December 2026
@@ -57,6 +57,9 @@ class and stock were read from the page.
   adjustable version, which is on the shelf (see the table of replaced parts below).
 - The 34 part numbers carried over from revision 3 were read earlier that day; the three new ones (converter, inductor,
   socket) and the five resistor and capacitor values of which revision 4 uses more were read again in the afternoon.
+- Revision 5 added seven parts for the second PTT, all of types the board already carried: the transistor, three
+  resistor values, the 100 pF capacitor and the small bead. They are basic parts, each with more than 900,000 pieces
+  in stock that day; they were not read again.
 - **R53 is right**: C22765 is the UNI-ROYAL 0603WAF1201T5E, 1.2 kΩ, ±1 %, 0603, a basic part, 1,542,135 in stock.
 - Thin stock: the 2.5 A beads FB3 and FB10 (701 pieces), the eFuse (1,751) and the inductor L1 (2,792).
 
@@ -78,7 +81,7 @@ All parts, as JLCPCB's pages showed them:
 | Parts | Number | On JLCPCB's page | Class | In stock | Each |
 |---|---|---|---|---|---|
 | C13 (4.7u/16V) | C19666 | CL10A475KO8NNNC 4.7 uF 16 V | basic | 3,629,050 | $0.0135 |
-| C31 and 9 more (100p) | C14858 | CL10C101JB8NNNC 100 pF | basic | 5,667,333 | $0.0060 |
+| C31 and 11 more (100p) | C14858 | CL10C101JB8NNNC 100 pF | basic | 5,667,333 | $0.0060 |
 | C36 and 4 more (1n) | C1588 | CL10B102KB8NNNC 1 nF | basic | 5,540,732 | $0.0053 |
 | C41 and 1 more (10u/50V) | C13585 | CL31A106KBHNNNE 10 uF 50 V | basic | 3,788,214 | $0.0636 |
 | C51 and 6 more (100n) | C14663 | CC0603KRX7R9BB104 100 nF | basic | 35,864,469 | $0.0051 |
@@ -92,16 +95,16 @@ All parts, as JLCPCB's pages showed them:
 | D11 (DSS34) | C2923958 | DSS34 | extended | 102,467 | $0.0487 |
 | F1 (3A fast) | C14165 | 0466003.NRHF fuse 3 A | extended | 12,905 | $0.0917 |
 | FB3 and 1 more (600R@100MHz/2.5A) | C370102 | PZ3216U601-2R5TF bead 2.5 A | extended | 701 | $0.0598 |
-| FB5 and 4 more (600R@100MHz) | C1002 | GZ1608D601TF bead | basic | 928,747 | $0.0106 |
+| FB5 and 5 more (600R@100MHz) | C1002 | GZ1608D601TF bead | basic | 928,747 | $0.0106 |
 | J1 (GT-USB-7010ASV) | C2988369 | GT-USB-7010ASV | extended | 151,688 | $0.0832 |
 | J3 and 1 more (HC-1.0-4PLT) | C2845372 | HC-1.0-4PLT socket, 4 pins, 1 mm | extended | 10,749 | $0.1162 |
 | L1 (6.8uH/2.8A) | C167965 | FNR5040S6R8MT 6.8 uH | extended | 2,792 | $0.0620 |
-| Q1 (MMBT3904) | C20526 | MMBT3904 | basic | 3,468,097 | $0.0103 |
+| Q1 and 1 more (MMBT3904) | C20526 | MMBT3904 | basic | 3,468,097 | $0.0103 |
 | R9 and 1 more (4.7K) | C23162 | 0603WAF4701T5E 4.7 k | basic | 18,098,950 | $0.0016 |
-| R11 and 6 more (1.5K) | C22843 | 0603WAF1501T5E 1.5 k | basic | 2,806,507 | $0.0015 |
+| R10 and 7 more (1.5K) | C22843 | 0603WAF1501T5E 1.5 k | basic | 2,806,507 | $0.0015 |
+| R12 and 6 more (470R) | C23179 | 0603WAF4700T5E 470 ohm | basic | 4,303,205 | $0.0020 |
 | R13 and 2 more (22R) | C23345 | 0603WAF220JT5E 22 ohm | basic | 5,798,432 | $0.0014 |
-| R14 and 5 more (470R) | C23179 | 0603WAF4700T5E 470 ohm | basic | 4,303,205 | $0.0020 |
-| R26 and 3 more (100K) | C25803 | 0603WAF1003T5E 100 k | basic | 18,007,094 | $0.0020 |
+| R26 and 4 more (100K) | C25803 | 0603WAF1003T5E 100 k | basic | 18,007,094 | $0.0020 |
 | R32 and 3 more (10K) | C25804 | 0603WAF1002T5E 10 k | basic | 44,443,416 | $0.0017 |
 | R36 and 1 more (5.1K) | C23186 | 0603WAF5101T5E 5.1 k | basic | 13,857,602 | $0.0015 |
 | R50 (13K) | C22797 | 0603WAF1302T5E 13 k | basic | 591,559 | $0.0016 |
@@ -118,7 +121,7 @@ All parts, as JLCPCB's pages showed them:
 ## What can make it cheaper or dearer
 
 - **Solder the module yourself.** Without the module the board can go through Economic assembly: $85 for five boards
-  instead of $150, plus five modules bought elsewhere (about $5.50 each at JLCPCB's own price). That saves roughly $40,
+  instead of $151, plus five modules bought elsewhere (about $5.50 each at JLCPCB's own price). That saves roughly $40,
   and costs soldering 41 pads per board by hand, among them a ground pad under the module that an iron does not reach
   from above.
 - **Fixtures and X-ray** are in the higher figures above. Whether JLCPCB charges them for this board shows in the quote.
@@ -128,11 +131,11 @@ All parts, as JLCPCB's pages showed them:
 
 ## Not in this order
 
-These are soldered by hand, or bought elsewhere. Prices are rough estimates, not looked up.
+These are soldered by hand, or bought elsewhere. Prices are rough estimates and were not looked up, except the terminal's.
 
 | Item | Per device | Remark |
 |---|---|---|
-| Screw terminal, 7 pins, 2.54 mm (Phoenix Contact MPT 0,5/7-2,54, 1725708) | €2 to €3 | Through-hole, soldered by hand |
+| Screw terminal, 8 contacts, 2.54 mm (Phoenix Contact MPT 0,5/ 8-2,54, order number 1725711) | €4 to €8 | Through-hole, soldered by hand. RS sold it at £4.34 each in a pack of five on 14 December 2026 |
 | Jack plugs with solder lugs, 2.5 mm and 3.5 mm stereo | €1 to €2 the pair | Only for plugging the board straight into the radio; see the README |
 | Two screws M2.5 × 12, countersunk | cents | For the case |
 | Cables with JST SH plugs, 4 pins, 1 mm (sold as Qwiic or STEMMA QT cables) | €1 to €2 each | Only if you use the expansion sockets |
@@ -149,7 +152,7 @@ These are soldered by hand, or bought elsewhere. Prices are rough estimates, not
 3. Upload `BOM-brionix-omniptt.csv` and `CPL-brionix-omniptt.csv`. In the parts list that appears, check that every
    line is matched and in stock.
 4. In the placement preview, check the direction of every part with a marked pin 1 or polarity: the module U1, U4, U5,
-   U6, U7, U9, the five lights, D11, Q1, the USB-C socket and the two expansion sockets J3 and J4 (their four signal
+   U6, U7, U9, the five lights, D11, Q1, Q2, the USB-C socket and the two expansion sockets J3 and J4 (their four signal
    pads are on the side of the board edge). The placement file has no corrections for JLCPCB's part
    orientations yet, so expect to turn some of them in the preview.
 5. Things JLCPCB's engineers may ask about, and the answer:
@@ -167,3 +170,4 @@ These are soldered by hand, or bought elsewhere. Prices are rough estimates, not
 - Expansion socket: HCTL, drawing of the HC-1.0-xPLT series (LCSC, C2845372); JST, SH connector drawing as used in KiCad's footprint library.
 - Bare boards: a price overview by protoship.dev of 4 November 2026.
 - Euro rate: ECB reference rate for 7 December 2026 as listed by poundsterlinglive.com.
+- Screw terminal: Phoenix Contact's product page for 1725711, and RS (stock number 220-4327) for the price.

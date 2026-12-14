@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Brionix OmniPTT rev 4: printable case (tray and lid), made with CadQuery.
+"""Brionix OmniPTT rev 5: printable case (tray and lid), made with CadQuery.
 
     pip install cadquery trimesh
     python3 omniptt_case.py            writes STEP, STL and 3MF files next to this script and checks the fit
@@ -30,13 +30,13 @@ HOLD, HOLD_GAP = (9.5, 13.5, 12.5, 16.5), 0.3      # pad under the lid above the
 LEDS = [(33.4 + 3.3 * i, 1.4, n) for i, n in enumerate(("WIFI", "12V", "RX", "TX", "PWR"))]
 BOOT = (29.0, 2.2)
 USB_X, USB_W, USB_H = 21.9, 8.94, 3.16             # receptacle: centre, width, height above the board; its face is 1.3 mm outside the edge
-TERM_X0, TERM_X1, TERM_Y0, TERM_H = 32.35, 50.9, 32.6, 8.45       # screw terminal: body in x, its inner edge in y, height
-TERM_PINS = [(34.0 + 2.54 * i, n) for i, n in enumerate(("12V", "GND", "GND", "TXD", "SPK", "PTT", "MIC"))]
+TERM_X0, TERM_X1, TERM_Y0, TERM_H = 32.35, 53.45, 32.6, 8.45      # screw terminal (8 contacts): body in x, its inner edge in y, height
+TERM_PINS = [(34.0 + 2.54 * i, n) for i, n in enumerate(("12V", "GND", "GND", "TXD", "SPK", "MIC", "PT2", "PTT"))]
 PLUG_Y0, PLUG_Y1 = 18.3, 38.9                      # zone of the two jack plugs on the right edge
 # parts as boxes for the fit check: (name, x0, x1, y0, y1, height above the board; negative = below the board)
 PARTS = [("module", 0.0, 25.5, 1.3, 19.3, 3.25), ("USB-C receptacle", USB_X - 4.5, USB_X + 4.5, 32.9, 40.3, 3.3), ("screw terminal", TERM_X0, TERM_X1, TERM_Y0, 38.8, 8.6),
          ("inductor", 31.2, 36.4, 24.75, 29.95, 4.2), ("expansion sockets", 7.5, 10.8, 25.55, 38.55, 4.6), ("small parts", 6.6, 53.7, 0.3, 38.7, 2.0), ("small parts, lower right", 53.7, 58.7, 19.1, 38.7, 2.0),
-         ("terminal pins", 33.4, 49.9, 35.1, 36.3, -2.4), ("USB shell pins", USB_X - 4.9, USB_X + 4.9, 33.2, 38.8, -1.0),
+         ("terminal pins", 33.4, 52.45, 35.1, 36.3, -2.4), ("USB shell pins", USB_X - 4.9, USB_X + 4.9, 33.2, 38.8, -1.0),
          ("plug lands, back", 51.8, 58.9, 20.0, 25.9, -1.3), ("plug lands, back", 51.8, 58.9, 31.8, 37.7, -1.3)]
 
 # ---------------------------------------------------------------- the case

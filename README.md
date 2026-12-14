@@ -13,7 +13,7 @@ No Raspberry Pi and no PC: an ESP32-S3 on the board does everything over Wi-Fi.
 
 ![The board with its two jack plugs (3D render of the design)](doc/img/render-hero.jpg)
 
-> **Status: revision 4, not built yet.** The board passes the KiCad design-rule check and matches its schematic, the
+> **Status: revision 5, not built yet.** The board passes the KiCad design-rule check and matches its schematic, the
 > supply and the filters are calculated and simulated, the firmware compiles, and the firmware's web part, supervision,
 > lights and programming mode pass functional tests on a PC. Nothing has been tested on real hardware: not the audio
 > levels, not the codec, not HTTPS on the chip, not the USB-C supply, not the fit on the radio, not the behaviour next to a
@@ -28,6 +28,7 @@ of. [NOTICE.md](NOTICE.md) has the origin, the credits and the licences.
 | | |
 |---|---|
 | Listen and talk | Web page over HTTPS: live receive audio, hold-to-talk button (mouse, touch or space bar), level meter |
+| Two PTT buttons | A second PTT output for handhelds that have two PTT buttons, one for each frequency (Baofeng UV-82 and relatives), with a second talk button on the page. Off until you switch it on in the settings |
 | Audio | ES8311 codec, 16 kHz mono, 16 bit; receive gain and transmit level adjustable in the settings page |
 | Radio on/off | Switches the 12 V feed of the radio's battery eliminator through an electronic fuse (TPS259470A): slow start, current limit at 2.8 A, off at once on a short circuit, off above 16.8 V. After a fault it stays off until you switch it on again |
 | Radio supply watch | Measures the supply voltage and the current the radio draws. Switches the radio off when it transmits without the button (stuck transmitter), draws more than 2.4 A, or the supply leaves 9 to 16 V. Warns when the button is held and the radio does not transmit |
@@ -39,7 +40,7 @@ of. [NOTICE.md](NOTICE.md) has the origin, the credits and the licences.
 | Network | 2.4 GHz Wi-Fi; found as `https://omniptt.local` |
 | Updates | Firmware upload from the settings page, with automatic return to the previous version if the new one does not come up |
 | Expansion | Two small sockets for later additions: I2C in the pin order of Qwiic and STEMMA QT boards, and a serial port (for a GPS receiver, for example). The firmware does not use them yet |
-| Board | 52.7 × 39 mm (59 × 39 mm with the module's antenna, which hangs over the edge), two layers, 1.2 mm, 100 parts on one side, two M2.5 holes |
+| Board | 52.7 × 39 mm (59 × 39 mm with the module's antenna, which hangs over the edge), two layers, 1.2 mm, 107 parts on one side, two M2.5 holes |
 | Case | Printable, 63 × 43 × 12 mm, see [`case`](case) |
 
 ## How it works
@@ -50,9 +51,10 @@ of. [NOTICE.md](NOTICE.md) has the origin, the credits and the licences.
 radio's serial data output, the 3.5 mm jack the microphone input and the PTT contact, which is also the radio's serial
 data input. The board connects to those five lines, either with two jack plugs soldered to its edge (it then plugs
 straight into the radio) or with a cable on its screw terminal. A transistor pulls the PTT contact to ground to
-transmit; the speaker signal is divided down and the microphone signal attenuated so that both fit the codec. Every
-line passes a small filter (capacitor, ferrite bead, capacitor) that keeps the radio's own transmit signal out of the
-board.
+transmit; the speaker signal is divided down and the microphone signal attenuated so that both fit the codec. Radios
+with two PTT buttons take the second one on the tip of the 3.5 mm plug; a second transistor serves that contact, and
+it stays off unless the settings say the radio has it. Every line passes a small filter (capacitor, ferrite bead,
+capacitor) that keeps the radio's own transmit signal out of the board.
 
 **Audio.** The ES8311 codec samples the radio's speaker signal and plays the microphone signal, both at 16 kHz, 16 bit,
 mono. The ESP32-S3 talks to it over I2S and I2C.
@@ -87,7 +89,8 @@ now.
 The firmware's own pages, taken from its PC test build with a simulated radio ([`firmware/host_test`](firmware/host_test)).
 The bar is the receive level, the line under the power button shows the supply voltage, the current the radio draws
 and the firmware version. [The settings page](doc/img/page-settings.png) has the audio levels, the transmit time
-limit, the radio supply watch, programming mode, the network and the firmware update.
+limit, the radio supply watch, programming mode, the network and the firmware update. Set there to a radio with two
+PTT buttons, the operating page has [two talk buttons](doc/img/page-two-ptt.png).
 
 ## Pictures
 
@@ -133,8 +136,8 @@ More: [the case parts as printed](doc/img/case-print.jpg), and the drawings made
 
 ## Connections
 
-**J2, screw terminal** (seven pins, 2.54 mm; the names are printed above it. Seen from the side of the wire openings,
-pin 1 is on the left)
+**J2, screw terminal** (eight contacts, 2.54 mm; the names are printed above it. Seen from the side of the wire
+openings, pin 1 is on the left)
 
 | Pin | Name | Connect to |
 |---|---|---|
@@ -143,22 +146,36 @@ pin 1 is on the left)
 | 3 | GND | Ground of the radio cable (2.5 mm sleeve) |
 | 4 | TXD | 2.5 mm ring: serial data from the radio, used for programming |
 | 5 | SPK | 2.5 mm tip: audio from the radio |
-| 6 | PTT | 3.5 mm sleeve: pulled to ground to transmit. Also the radio's serial data input |
-| 7 | MIC | 3.5 mm ring: audio to the radio |
+| 6 | MIC | 3.5 mm ring: audio to the radio |
+| 7 | PT2 | 3.5 mm tip: the second PTT of a radio with two PTT buttons, pulled to ground to transmit on its other frequency. Leave it empty on any other radio |
+| 8 | PTT | 3.5 mm sleeve: pulled to ground to transmit. Also the radio's serial data input |
 
-The 3.5 mm tip (supply for a speaker-microphone) stays unconnected. Check a cut cable with a multimeter before
-connecting it: wire colours differ between cables.
+On a radio with one PTT button the tip of the 3.5 mm plug is not a PTT contact: it carries a supply voltage for
+accessories such as a speaker-microphone. The board leaves it alone unless you set *Radio has two PTT buttons* in the
+settings. Check a cut cable with a multimeter before connecting it: wire colours differ between cables.
 
 **J5, lands for two jack plugs** on the right edge, upper pair for the 2.5 mm plug, lower pair for the 3.5 mm plug.
-Tip and ring lugs go on the front, the sleeve lug on the back; the lines are the same as on the terminal. The spacing
-and the lands are those of the AIOC. With the plugs fitted, only pins 1 and 2 of the terminal are used. Which side of
-the board faces forward on a UV-5R, and whether anything touches, has not been tried.
+Tip and ring lugs go on the front, the sleeve lug on the back; the lines are the same as on the terminal, with the
+second PTT on the tip of the 3.5 mm plug. The spacing and the lands are those of the AIOC. With the plugs fitted, only
+pins 1 and 2 of the terminal are used. Which side of the board faces forward on a UV-5R, and whether anything touches,
+has not been tried.
+
+Pin 8 of the terminal comes through the board at the inner edge of the land for the 3.5 mm plug's sleeve, and its pad
+overlaps that land (both are the PTT line). The terminal's body stands 0.7 mm from the lands on the front. That gives
+the order of soldering:
+
+1. Cut the sleeve lugs of both plugs so that they will end about 6 mm from the board edge: that keeps them on their
+   lands, and the one of the 3.5 mm plug short of pin 8.
+2. Solder the tip and ring lugs of both plugs on the front, while the terminal is not yet in the way.
+3. Solder the terminal.
+4. Solder the two sleeve lugs on the back last: done earlier, the solder on the 3.5 mm plug's land can close the hole
+   of pin 8.
 
 **J1, USB-C**: supply for board and radio from a charger with a 12 V output, and flashing and log output from a computer.
 A computer port gives 5 V, and a charger without a 12 V output gives less than 12 V: enough for the board, and the radio
 output then stays off. There is no other supply input.
 
-**J3 and J4, expansion sockets** (new on revision 4), on the left edge below the module. Four pins, 1 mm apart, for
+**J3 and J4, expansion sockets**, on the left edge below the module. Four pins, 1 mm apart, for
 JST SH plugs, which go in from above; in the case they are reached through a window in the lid. Pin 1 is the pin
 nearest to the module.
 
@@ -195,10 +212,10 @@ Files for JLCPCB are in [`hardware/production`](hardware/production):
 |---|---|
 | `GERBER-brionix-omniptt.zip` | Board: 2 layers, **1.2 mm**, 1 oz copper, any colour |
 | `BOM-brionix-omniptt.csv` | Parts for assembly (37 part types) |
-| `CPL-brionix-omniptt.csv` | Placement (96 parts, top side) |
+| `CPL-brionix-omniptt.csv` | Placement (103 parts, top side) |
 | `parts-brionix-omniptt.csv` | Complete parts list with remarks |
 
-Five assembled boards come to $150 to $175 (€168 to €195 with VAT) before shipping; two assembled out of five to $117
+Five assembled boards come to $151 to $175 (€168 to €196 with VAT) before shipping; two assembled out of five to $117
 to $137. The ESP32 module is a part that JLCPCB places in "Standard" assembly only, which is why the cheaper "Economic"
 assembly is not possible. [What an order costs](doc/ordering-cost.md) has the calculation, the stock of every part on
 14 December 2026, the settings to choose and the points to check in JLCPCB's preview. The short list:
@@ -209,7 +226,8 @@ assembly is not possible. [What an order costs](doc/ordering-cost.md) has the ca
 3. **Look at U9 (the eFuse) and at the sockets J3 and J4 on their pads.** The eFuse's footprint was drawn from the
    datasheet's dimensions for this project; the sockets are a second maker's version of the JST part whose pads the
    board has.
-4. The screw terminal J2 and the jack plugs J5 are not in the assembly files: solder them yourself.
+4. The screw terminal J2 (eight contacts, Phoenix Contact MPT 0,5/ 8-2,54) and the jack plugs J5 are not in the
+   assembly files: solder them yourself, in the order given at J5 above.
 
 The board is generated by scripts (`hardware/scripts`, single source of truth `design.py`); `sh scripts/build.sh` in
 `hardware/` rebuilds board, schematic, checks and production files with KiCad 7, `sh scripts/drawings.sh` the
@@ -233,6 +251,12 @@ drawings. [The hardware README](hardware/README.md) describes the steps. The log
    listening and while transmitting on the power level you use, and set *Radio current above which it counts as
    transmitting* about halfway between the two (default 0.55 A). This value is what the stuck-transmitter protection and
    the "radio does not seem to transmit" warning work with.
+
+**A radio with two PTT buttons** (a Baofeng UV-82, for example): set *Radio has two PTT buttons* to yes in the
+settings. The page then has two talk buttons, PTT and PTT 2 (the space bar and the 2 key). According to a
+[description of these radios' connector](https://www.miklor.com/COM/UV_Technical.php) the usual PTT contact keys the
+lower of the radio's two frequencies, so PTT 2 should be its upper button; this was not tried. Leave the setting at
+no for a UV-5R and any other radio with one PTT button.
 
 If the page says the supply is too low for the radio, the charger has not given 12 V: use one that lists 12 V.
 
@@ -263,13 +287,13 @@ If the Wi-Fi details were wrong, the WIFI light keeps blinking fast: hold BOOT f
 | Checked | Result |
 |---|---|
 | Board against KiCad design rules | No unconnected nets, no clearance or short-circuit errors. Remaining reports are inside the USB socket's library footprint and cosmetic silkscreen and courtyard warnings (`hardware/drc-report.txt`) |
-| Board against schematic | 100 parts, 310 pads: identical |
+| Board against schematic | 107 parts, 326 pads: identical |
 | Supply, eFuse settings, 3.3 V converter, measurements, audio levels, lights, expansion lines, heat | Calculated from the datasheets, see the design calculations (`doc/sim/calc.py` repeats the numbers) |
 | RF filters on the radio lines, and the eFuse opening on a short circuit | Simulated (ngspice), see the design calculations |
 | Part numbers and stock | All 37 read in JLCPCB's parts library on 14 December 2026: name, value, class and stock. All were in stock |
 | Firmware | Compiles without warnings with ESP-IDF 5.5.6 for the ESP32-S3 (binary about 1.0 MB); GCC's static analyzer reports nothing |
-| Firmware web part, supervision, lights and programming mode | 100 checks pass on a PC build with a simulated radio, eFuse and codec, including a CHIRP-style download and upload against a simulated UV-5R (`firmware/host_test`) |
-| The pages in a real browser | 27 checks pass in headless Chrome against that PC build |
+| Firmware web part, supervision, lights, second PTT and programming mode | 110 checks pass on a PC build with a simulated radio, eFuse and codec, including a CHIRP-style download and upload against a simulated UV-5R (`firmware/host_test`) |
+| The pages in a real browser | 35 checks pass in headless Chrome against that PC build |
 | Case | Tray and lid intersected with the board and its tall parts by script: no overlap. Not printed |
 
 | Not checked | Why it matters |
@@ -277,6 +301,7 @@ If the Wi-Fi details were wrong, the WIFI light keeps blinking fast: hold BOOT f
 | Anything on real hardware | Audio levels, codec settings, HTTPS and Wi-Fi on the chip, update over the air, programming a real radio: all first-time on your bench |
 | The eFuse on a hard short circuit | When it opens, the cable's inductance pulls its output below ground. With the diode on the board the simulation gives −1.1 V for a few microseconds; the datasheet allows −0.8 V for less than a microsecond. Measure it, or avoid shorting the output on purpose |
 | The 3.3 V converter of revision 4 | Its feedback parts were chosen from values already on the parts list, and the capacitor across the upper resistor is a judgement rather than a data-sheet value. Look at the 3.3 V rail on the first board |
+| The second PTT | New on revision 5: the circuit follows the AIOC and is calculated, but no radio with two PTT buttons was at hand. Whether such a radio accepts the 470 Ω in that line (22 Ω on the AIOC; the reason is in the design calculations, section 8.6) and which of its buttons the contact stands for will show on the first one |
 | The expansion sockets | New on revision 4 and not used by the firmware. The part is a second maker's version of the JST socket; its pads and anything connected to it are untried |
 | Fit on the radio | Plug spacing and lands are the AIOC's, but no board has been on a radio, with or without the case |
 | Behaviour next to the transmitter | The filters are designed and simulated with ideal parts. A handheld at 5 W a few centimetres from an unshielded board can still upset it, and with the plugs on the board it sits right next to the radio. If it misbehaves on transmit: low power, an external antenna on the radio, or the cable instead of the plugs |
@@ -301,8 +326,8 @@ sockets (GPS, APRS, a display).
 
 ## Credits and licence
 
-The radio interface (the PTT stage, the serial lines on the PTT contact, the K1 pin assignment, and the lands for the
-two jack plugs) follows the [AIOC](https://github.com/skuep/AIOC) by Simon Küppers and its contributors. This project
+The radio interface (the two PTT stages with the second PTT on the tip of the 3.5 mm plug, the serial lines on the PTT
+contact, the K1 pin assignment, and the lands for the two jack plugs) follows the [AIOC](https://github.com/skuep/AIOC) by Simon Küppers and its contributors. This project
 began as work in a fork of the AIOC repository and became a design of its own; [NOTICE.md](NOTICE.md) tells that
 history and lists every piece of third-party material.
 

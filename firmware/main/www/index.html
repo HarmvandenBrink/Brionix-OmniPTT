@@ -12,8 +12,10 @@ h1{font-size:20px;margin:0;display:flex;justify-content:space-between;align-item
 meter{width:100%;height:14px}
 button{font-size:16px;padding:10px 14px;border-radius:8px;border:1px solid #3a424c;background:#262d36;color:inherit;cursor:pointer}
 button:disabled{opacity:.45;cursor:default}
-#ptt{font-size:26px;font-weight:600;padding:44px 0;border-radius:16px;background:#2f6fde;border-color:#2f6fde;touch-action:none}
-#ptt.tx{background:#d32f2f;border-color:#d32f2f}
+#talk{display:grid;gap:10px;grid-auto-flow:column;grid-auto-columns:1fr}
+#ptt,#ptt2{font-size:26px;font-weight:600;padding:44px 0;border-radius:16px;background:#2f6fde;border-color:#2f6fde;touch-action:none}
+#ptt.tx,#ptt2.tx{background:#d32f2f;border-color:#d32f2f}
+[hidden]{display:none}
 #msg,#warn{min-height:1.3em;color:#ffb74d;font-size:14px}
 #warn:empty,#prog:empty{display:none}
 #prog{color:#8ab4f8;font-size:14px}
@@ -24,17 +26,17 @@ small{color:#9aa4af}
 <div class="row"><span><span id="rxdot" class="dot"></span><span id="state">idle</span></span><small id="timer"></small></div>
 <div class="row"><meter id="level" min="0" max="0.3" value="0"></meter></div>
 <button id="start">Start audio</button>
-<button id="ptt" disabled>Hold to talk</button>
+<div id="talk"><button id="ptt" disabled>Hold to talk</button><button id="ptt2" disabled hidden>PTT 2</button></div>
 <div class="row" id="powerrow"><span>Radio power</span><button id="power">-</button></div>
 <div class="row"><small id="info">-</small><a href="/settings" style="color:#8ab4f8;font-size:14px">Settings</a></div>
 <div id="prog"></div>
 <div id="warn"></div>
 <div id="msg"></div>
-<small>Hold the button or the space bar to transmit. Release to listen.</small>
+<small id="hint">Hold the button or the space bar to transmit. Release to listen.</small>
 </main>
 <script>
 const RATE = 16000, $ = id => document.getElementById(id);
-let ws, ctx, playTime = 0, micNode, micStream, transmitting = false, st = {}, txStart = 0, wantPtt = false, tailUntil = 0;
+let ws, ctx, playTime = 0, micNode, micStream, transmitting = false, st = {}, txStart = 0, wantPtt = 0, txWhich = 0, tailUntil = 0;   // wantPtt: the PTT that is held, 1 or 2
 
 async function connect() {
   let ticket;
@@ -50,20 +52,28 @@ async function connect() {
   ws.onmessage = ev => {
     if (typeof ev.data !== "string") { play(ev.data); return; }
     const m = JSON.parse(ev.data);
-    if (m.type === "status") { st = m; if (!m.ptt && transmitting && Date.now() - txStart > 1500) { transmitting = false; wantPtt = false; } render(); }   // the transmitter is off: follow it
-    else if (m.type === "ptt_ack") { if (m.ok && wantPtt) { transmitting = true; txStart = Date.now(); } else { transmitting = false; if (!m.ok) $("msg").textContent = "Cannot transmit right now."; } render(); }
+    if (m.type === "status") { st = m; if (!m.ptt && transmitting && Date.now() - txStart > 1500) { transmitting = false; wantPtt = 0; } render(); }   // the transmitter is off: follow it
+    else if (m.type === "ptt_ack") { if (m.ok && wantPtt) { transmitting = true; txWhich = wantPtt; txStart = Date.now(); } else { transmitting = false; if (!m.ok) $("msg").textContent = "Cannot transmit right now."; } render(); }
     else if (m.type === "tx_stopped") { transmitting = false; $("msg").textContent = "Transmission stopped: " + m.reason; render(); }
     else if (m.type === "power_refused") $("msg").textContent = "Radio not switched on: " + m.reason + ".";
   };
 }
 function render() {
   const tx = st.ptt, mine = transmitting || Date.now() < tailUntil;      // the transmitter stays on for a moment after release
+  const off = !ctx || !st.tx_enabled || (st.power_control && !st.power) || (tx && !mine);
   $("rxdot").className = "dot" + (st.error ? " err" : tx ? " tx" : st.receiving ? " on" : "");
-  $("state").textContent = st.error ? st.error : st.prog ? "programming mode" : tx ? (mine ? "transmitting" : "someone else is transmitting") : st.receiving ? "receiving" : "idle";
+  $("state").textContent = st.error ? st.error : st.prog ? "programming mode" : tx ? (mine ? "transmitting" + (st.dual ? (st.ptt_which === 2 ? " (PTT 2)" : " (PTT)") : "") : "someone else is transmitting") : st.receiving ? "receiving" : "idle";
   $("prog").textContent = st.prog ? "The radio's serial port is open for CHIRP; transmitting is blocked (" + Math.floor(st.prog / 60) + ":" + String(st.prog % 60).padStart(2, "0") + " left). Close it in Settings." : "";
   $("level").value = st.rx_level || 0;
-  $("ptt").className = transmitting ? "tx" : "";
-  $("ptt").disabled = !ctx || !st.tx_enabled || (st.power_control && !st.power) || (tx && !mine);
+  // a radio with two PTT buttons (setting): a second talk button; while one is held the other is off.
+  // The button that is held keeps its state until it is let go: a browser may not report the release of a disabled button
+  $("ptt").className = transmitting && txWhich !== 2 ? "tx" : "";
+  $("ptt2").className = transmitting && txWhich === 2 ? "tx" : "";
+  $("ptt").disabled = wantPtt !== 1 && (off || wantPtt === 2);
+  $("ptt2").disabled = wantPtt !== 2 && (off || !st.dual || wantPtt === 1);
+  $("ptt2").hidden = !st.dual && wantPtt !== 2;
+  $("ptt").textContent = st.dual ? "PTT" : "Hold to talk";
+  $("hint").textContent = st.dual ? "Hold a button to transmit: the space bar is PTT, the 2 key is PTT 2. Release to listen." : "Hold the button or the space bar to transmit. Release to listen.";
   $("powerrow").style.display = st.power_control ? "" : "none";
   $("power").textContent = st.power ? "On - switch off" : "Off - switch on";
   $("warn").textContent = st.warn ? "Check the radio: " + st.warn + "." : "";
@@ -98,14 +108,19 @@ async function startAudio() {
   } catch (e) { $("msg").textContent = "Listening only: microphone not available (" + e.message + "). The page must be opened over HTTPS."; micNode = null; }
   render();
 }
-function startTx() { if (!micNode || wantPtt || $("ptt").disabled || !ws || ws.readyState !== 1) return; wantPtt = true; $("msg").textContent = ""; ws.send(JSON.stringify({ type: "ptt", on: true })); }
-function stopTx() { if (!wantPtt && !transmitting) return; wantPtt = false; transmitting = false; tailUntil = Date.now() + 600; if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: "ptt", on: false })); render(); }
+const talkBtn = w => $(w === 2 ? "ptt2" : "ptt");
+function startTx(w) { if (!micNode || wantPtt || talkBtn(w).disabled || !ws || ws.readyState !== 1) return; wantPtt = w; $("msg").textContent = ""; ws.send(JSON.stringify(w === 2 ? { type: "ptt", on: true, which: 2 } : { type: "ptt", on: true })); }
+function stopTx() { if (!wantPtt && !transmitting) return; wantPtt = 0; transmitting = false; tailUntil = Date.now() + 600; if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: "ptt", on: false })); render(); }
 $("start").onclick = startAudio;
-$("ptt").addEventListener("pointerdown", e => { e.preventDefault(); $("ptt").setPointerCapture(e.pointerId); startTx(); });
-for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) $("ptt").addEventListener(ev, stopTx);
-$("ptt").addEventListener("contextmenu", e => e.preventDefault());
-document.addEventListener("keydown", e => { if (e.code === "Space" && !e.repeat) { e.preventDefault(); startTx(); } });
-document.addEventListener("keyup", e => { if (e.code === "Space") stopTx(); });
+for (const w of [1, 2]) {
+  const b = talkBtn(w);
+  b.addEventListener("pointerdown", e => { e.preventDefault(); b.setPointerCapture(e.pointerId); startTx(w); });
+  for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, () => { if (wantPtt === w) stopTx(); });
+  b.addEventListener("contextmenu", e => e.preventDefault());
+}
+const keyPtt = e => e.code === "Space" ? 1 : e.code === "Digit2" || e.code === "Numpad2" ? 2 : 0;
+document.addEventListener("keydown", e => { const w = keyPtt(e); if (w && !e.repeat && (w === 1 || st.dual)) { e.preventDefault(); startTx(w); } });
+document.addEventListener("keyup", e => { const w = keyPtt(e); if (w && wantPtt === w) stopTx(); });   // also when the setting changed while the key was held
 window.addEventListener("blur", stopTx);
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopTx(); });
 $("power").onclick = () => { if (!ws || ws.readyState !== 1 || (st.power && !confirm("Switch the radio off?"))) return; $("msg").textContent = ""; ws.send(JSON.stringify({ type: "power", on: !st.power })); };

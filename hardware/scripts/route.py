@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Brionix OmniPTT rev 4: route the board.   usage: route.py <unrouted.kicad_pcb> <routed.kicad_pcb>
+"""Brionix OmniPTT rev 5: route the board.   usage: route.py <unrouted.kicad_pcb> <routed.kicad_pcb>
 The board is small and most of it is laid by hand below (coordinates in board mm, origin at the top left of the bounding box):
 USB-C breakout, module supply, buck converter, the 12 V path through the eFuse, the lanes that carry signals across the board on
 the bottom layer, and the radio lines to the plug lands and the screw terminal.  The grid router does the short local connections.
@@ -94,14 +94,19 @@ def codec_section():
     xp = D.LED_X0 + 4 * D.LED_DX - 0.825
     t("+3V3", [(41.375, 5.6), (41.375, 4.6), (xp, 4.6), (xp, D.LEDR_Y)], 0.25)                                    # power light
 def lanes_section():
-    """five signals cross the board on the bottom layer, side by side between the codec and the converter: the radio's serial data and
-    PTT (to the PTT stage, top right), FLT, the current monitor and PWR_EN (eFuse).  The top layer above them stays free for crossings."""
+    """six signals cross the board on the bottom layer, side by side between the codec and the converter: the radio's serial data and
+    the second PTT (to the stage at the top right), FLT, the current monitor and PWR_EN (eFuse), and PTT (to the stage left of the filters).
+    The top layer above them stays free for crossings."""
     t("RADIO_URX", [(25.25, 13.47), (27.75, 13.47)], 0.25); via("RADIO_URX", 27.75, 13.47)
     t("RADIO_URX", [(27.75, 13.47), (27.75, 19.0), (28.25, 19.5), (41.95, 19.5), (42.35, 19.1), (42.35, 6.45), (42.75, 6.05), (52.2, 6.05), (52.6, 6.45), (52.6, 8.4)], 0.25, BOT)
     via("RADIO_URX", 52.6, 8.4); t("RADIO_URX", [(52.6, 8.4), (52.62, 7.2)], 0.25)
-    t("PTT", [(25.25, 14.75), (27.1, 14.75)], 0.25); via("PTT", 27.1, 14.75)
-    t("PTT", [(27.1, 14.75), (27.1, 19.5), (27.55, 19.95), (43.05, 19.95), (43.05, 8.6)], 0.25, BOT); via("PTT", 43.05, 8.6)
-    t("PTT", [(43.05, 8.6), (43.275, 8.6)], 0.25)
+    t("PTT2", [(25.25, 14.75), (27.1, 14.75)], 0.25); via("PTT2", 27.1, 14.75)
+    t("PTT2", [(27.1, 14.75), (27.1, 19.5), (27.55, 19.95), (42.95, 19.95), (42.95, 9.0), (43.05, 8.6)], 0.25, BOT); via("PTT2", 43.05, 8.6)
+    t("PTT2", [(43.05, 8.6), (43.275, 8.6)], 0.25)
+    # PTT: from the module's lower row, below the other lanes, to a via under the 3.3 V converter's input capacitor, then up to the base resistor
+    t("PTT", [(17.65, 19.6), (17.65, 20.55)], 0.25); via("PTT", 17.65, 20.55)
+    t("PTT", [(17.65, 20.55), (17.65, 21.4), (18.05, 21.8), (38.3, 21.8), (38.6, 22.1)], 0.25, BOT); via("PTT", 38.6, 22.1)
+    t("PTT", [(38.6, 22.1), (38.6, 21.3), (38.875, 20.95)], 0.25)
     t("EFUSE_FLT", [(25.25, 16.02), (26.45, 16.02)], 0.25); via("EFUSE_FLT", 26.45, 16.02)
     t("EFUSE_FLT", [(26.45, 16.02), (26.45, 20.0), (26.85, 20.4), (48.05, 20.4), (48.05, 27.5), (47.75, 27.8), (47.75, 28.05)], 0.25, BOT); via("EFUSE_FLT", 47.75, 28.05)
     t("EFUSE_FLT", [(46.93, 27.7), (47.28, 28.05), (47.75, 28.05)], 0.2)
@@ -147,26 +152,46 @@ def power_section():
     for x, y in ((45.6, 21.9), (47.2, 21.9), (48.9, 21.95)): via("GND", x, y); t("GND", [(x, 22.6), (x, y)], 0.3)
     t("12V_SW", [(48.9, 24.47), (48.5, 25.7)], 0.5)
     t("12V_SW", [(48.7, 26.6), (48.7, 27.4), (49.25, 27.95)], 0.6)                                               # -> Schottky diode at the output
-    t("12V_OUT", [(51.3, 26.6), (51.3, 33.3), (30.68, 33.3)], 1.2); t("12V_OUT", [(34.0, 33.3), (34.0, 35.7)], 1.2)
-    t("12V_OUT", [(30.68, 32.0), (30.68, 33.3)], 0.5)
+    t("12V_OUT", [(51.3, 26.6), (51.3, 33.1), (30.68, 33.1)], 1.2); t("12V_OUT", [(34.0, 33.1), (34.0, 35.7)], 1.2)
+    t("12V_OUT", [(30.68, 32.0), (30.68, 33.1)], 0.5)
 def radio_section():
-    """radio lines: level-matching parts to the filters, filters to the plug lands (top layer) and to the screw terminal (bottom layer)"""
+    """radio lines.  Board side: the PTT stage left of the filters, the level-matching parts and the second PTT stage to their filters.
+    Radio side: five lines from the filters to the plug lands (top layer, side by side down the right-hand edge) and to the screw terminal
+    (bottom layer for three of them).  The lines leave the filters in the order in which they end, so none crosses another on its layer."""
     y0, y1, y2 = D.CHAIN_Y
-    for x in D.CHAIN_X:
-        t(nets_at(x, y0 + 0.78), [(x, y0 + 0.78), (x, y1 - 0.79)], 0.4); t(nets_at(x, y1 + 0.79), [(x, y1 + 0.79), (x, y2 - 0.77)], 0.4)
-        via("GND", x, 18.95); t("GND", [(x, y2 + 0.78), (x, 18.95)], 0.3)
-    ke = (y1 + 0.79 + y2 - 0.77) / 2                                                                              # where the K-side stubs are tapped
-    t("RADIO-MIC", [(38.18, 17.55), (43.9, 17.55), (43.9, 12.75), (45.2, 12.75)], 0.25)
-    t("RADIO-PTT1", [(49.2, 8.9), (48.2, 9.95), (48.2, 12.75), (47.2, 12.75)], 0.25)
-    t("RADIO-TX", [(50.75, 7.4), (50.3, 7.85), (50.3, 12.75), (49.2, 12.75)], 0.25)
-    t("RADIO-SPK", [(41.43, 11.25), (42.2, 11.25), (42.2, 6.15), (53.45, 6.15), (53.45, 12.75), (51.2, 12.75)], 0.25)
-    t("K_MIC", [(45.2, ke), (46.2, ke), (46.2, 20.9), (52.7, 20.9), (52.7, 37.75), (54.6, 37.75)], 0.25); t("K_MIC", [(52.7, 35.7), (49.24, 35.7)], 0.25)
-    t("K_PTT", [(47.2, ke), (48.2, ke), (48.2, 20.45), (53.15, 20.45), (53.15, 27.0), (53.6, 27.45), (53.6, 30.8)], 0.25); via("K_PTT", 53.6, 30.8)
-    t("K_PTT", [(53.6, 30.8), (53.6, 32.6)], 0.3, BOT); t("K_PTT", [(52.5, 33.8), (46.7, 33.8), (46.7, 35.7)], 0.25, BOT)
-    t("K_TX", [(49.2, ke), (50.2, ke), (50.2, 20.0), (53.6, 20.0), (53.6, 26.0), (54.6, 26.0)], 0.25); via("K_TX", 50.2, 19.1)
+    for n, inner, cb, x, refs in D.K1:
+        if n != "PTT": t(nets_at(x, y0 + 0.78), [(x, y0 + 0.78), (x, y1 - 0.79)], 0.4)
+        t(nets_at(x, y1 + 0.79), [(x, y1 + 0.79), (x, y2 - 0.77)], 0.4)
+        vx = x + 0.1 if n == "PTT" else x                                                                          # clear of the lane of the second PTT underneath
+        via("GND", vx, 18.8); t("GND", [(x, y2 + 0.78), (vx, 18.8)], 0.3)
+    ke = (y1 + 0.79 + y2 - 0.77) / 2                                                                              # where the radio-side stubs are tapped
+    X = {k[0]: k[3] for k in D.K1}
+    # PTT stage (Q1): base resistor from the via of the PTT lane, pull-down below the transistor, collector resistor and first filter capacitor above it
+    qx, qy = D.PA
+    t("Q1_C", [(qx, qy - 0.94), (qx, 15.1), (qx - 0.1, 14.675)], 0.25)
+    t("Q1_B", [(qx - 0.95, qy + 0.94), (qx - 0.825, 19.4), (40.525, 20.75)], 0.25)
+    t("GND", [(qx + 0.95, qy + 0.94), (qx + 0.825, 19.4)], 0.3)                                                    # emitter -> pull-down resistor
+    via("GND", qx, 18.0); t("GND", [(qx + 0.95, qy + 1.0), (qx, 18.0)], 0.3)
+    via("GND", 41.66, 15.75); t("GND", [(42.2, 14.625), (41.66, 15.75), (qx + 0.95, qy + 0.5)], 0.3)               # first filter capacitor, emitter
+    t("RADIO-PTT1", [(qx - 0.1, 13.05), (43.15, 13.05), (43.5, 13.4)], 0.25)
+    # the microphone line passes the PTT stage on its left and above it
+    t("RADIO-MIC", [(38.18, 17.55), (39.0, 17.55), (39.0, 12.2), (X["MIC"], 12.2)], 0.25)
+    via("GND", 38.0, 14.3); t("GND", [(37.2, 14.525), (38.0, 14.3)], 0.3); t("GND", [(38.22, 15.85), (38.0, 14.3)], 0.3)   # C67 and R43: their own vias would stand in its way
+    t("RADIO-PTT2", [(49.2, 8.9), (48.2, 9.95), (48.2, 12.75), (X["PTT2"], 12.75)], 0.25)
+    t("RADIO-TX", [(50.75, 7.4), (50.3, 7.85), (50.3, 12.75), (X["TX"], 12.75)], 0.25)
+    t("RADIO-SPK", [(41.43, 11.25), (42.2, 11.25), (42.2, 6.15), (53.45, 6.15), (53.45, 12.75), (X["SPK"], 12.75)], 0.25)
+    # radio side, top layer: PTT outermost (it ends in a via to its land on the back), then microphone, second PTT, data, speaker
+    t("K_PTT", [(X["PTT"], ke), (44.35, ke), (44.35, 20.9), (52.4, 20.9), (52.4, 30.25), (52.45, 30.6)], 0.25); via("K_PTT", 52.45, 30.6)
+    t("K_PTT", [(52.45, 30.6), (52.6, 32.6)], 0.3, BOT)                                                             # into the land; terminal pin 8 stands on the same land
+    t("K_MIC", [(X["MIC"], ke), (46.2, ke), (46.2, 20.45), (52.85, 20.45), (52.85, 27.45), (53.15, 27.75), (53.15, 33.55), (53.3, 33.7), (53.3, 37.75), (54.6, 37.75)], 0.25)
+    t("K_MIC", [(53.3, 34.2), (46.7, 34.2), (46.7, 35.7)], 0.25)                                                    # terminal pin 6, above the pads of pins 7 and 8
+    t("K_PTT2", [(X["PTT2"], ke), (48.2, ke), (48.2, 20.0), (53.3, 20.0), (53.3, 27.0), (53.7, 27.4), (53.7, 28.3), (53.8, 28.6), (53.8, 33.0), (55.4, 33.0)], 0.25)
+    via("K_PTT2", 53.8, 28.6)
+    t("K_PTT2", [(53.8, 28.6), (52.0, 28.6), (51.6, 29.0), (51.6, 33.35), (49.24, 33.35), (49.24, 35.7)], 0.25, BOT)   # terminal pin 7
+    t("K_TX", [(X["TX"], ke), (50.2, ke), (50.2, 19.55), (53.75, 19.55), (53.75, 26.0), (54.6, 26.0)], 0.25); via("K_TX", 50.2, 19.1)
     t("K_TX", [(50.2, 19.1), (50.4, 19.5), (50.4, 32.45), (41.62, 32.45), (41.62, 35.7)], 0.25, BOT)
-    t("K_SPK", [(51.2, ke), (52.2, ke), (52.2, 19.55), (56.0, 19.55), (56.0, 21.0)], 0.25); via("K_SPK", 52.2, 19.0)
-    t("K_SPK", [(52.2, 19.0), (51.6, 19.6), (51.6, 32.9), (44.16, 32.9), (44.16, 35.7)], 0.25, BOT)
+    t("K_SPK", [(X["SPK"], ke), (52.2, ke), (52.2, 19.1), (55.6, 19.1), (55.6, 21.0)], 0.25); via("K_SPK", 52.2, 18.4)
+    t("K_SPK", [(52.2, 18.4), (52.2, 19.3), (51.0, 20.5), (51.0, 32.9), (44.16, 32.9), (44.16, 35.7)], 0.25, BOT)
 def expansion_section():
     """expansion sockets J3 (I2C) and J4 (serial).  The four module pins go to vias just inside the module's outline, then on the bottom layer
     along the left edge, under the PD sink (all four to the left of the via at its pin 9, so that the ground plane still reaches that via) and
@@ -223,8 +248,8 @@ print("codec, bus, supply: %.0f s, failures %d" % (time.time() - t0, len(r.log))
 # everything else, short nets first
 def span(n):
     ps = nets[n]; return (max(p.a[2] for p in ps) - min(p.a[0] for p in ps)) + (max(p.a[3] for p in ps) - min(p.a[1] for p in ps))
-HAND = ["VBUS_USB", "VBUS_F", "12V_SW", "12V_OUT", "CC1", "CC2", "ILM", "DVDT", "OVLO", "PWR_EN", "EFUSE_FLT", "PTT", "RADIO_URX", "ISENSE", "EN", "BOOT", "VIN_BUCK", "BUCK_SW", "BUCK_BST",
-        "RADIO-MIC", "RADIO-PTT1", "RADIO-TX", "RADIO-SPK", "K_MIC", "K_PTT", "K_TX", "K_SPK", "LED_WIFI", "LED_RADIO", "LED_RX", "LED_TX",
+HAND = ["VBUS_USB", "VBUS_F", "12V_SW", "12V_OUT", "CC1", "CC2", "ILM", "DVDT", "OVLO", "PWR_EN", "EFUSE_FLT", "PTT", "PTT2", "RADIO_URX", "ISENSE", "EN", "BOOT", "VIN_BUCK", "BUCK_SW", "BUCK_BST",
+        "RADIO-MIC", "RADIO-PTT1", "RADIO-PTT2", "RADIO-TX", "RADIO-SPK", "K_MIC", "K_PTT", "K_PTT2", "K_TX", "K_SPK", "Q1_B", "Q1_C", "LED_WIFI", "LED_RADIO", "LED_RX", "LED_TX",
         "EXP_TX", "EXP_SCL", "EXP_RX", "EXP_SDA", "X_SDA", "X_SCL", "X_TX", "X_RX", "BUCK_FB"] + [d[0] + "_A" for d in D.LEDS]
 DONE = {N(n) for n in HAND + ["+3V3", "+3V3A", "DACVREF", "ADCVREF", "VMID", "MIC_N", "MIC_P", "CODEC_OUT", "MCLK_R", "BCLK_R", "I2S_DIN", "I2S_LRCK", "I2S_DOUT", "I2C_SCL", "I2C_SDA",
                          "I2S_MCLK", "I2S_BCLK", "USB_DN", "USB_DP", "GND"]}
@@ -233,7 +258,8 @@ for n in sorted([n for n in nets if n not in DONE and len(nets[n]) > 1], key=lam
 print("signals: %.0f s, failures %d" % (time.time() - t0, len(r.log)))
 # ground: every remaining single-layer ground pad gets a via to the ground plane
 SKIP = {("U5", "5"), ("U5", "10"), ("U5", "20"), ("U5", "21"), ("U1", "1"), ("U1", "40"), ("U1", "41"), ("C56", "1"), ("C55", "1"), ("U6", "2"), ("U4", "4"), ("C51", "2"),
-        ("U7", "2"), ("U7", "9"), ("U7", "11"), ("J5", "3"), ("J3", "1"), ("J3", "MP"), ("J4", "1"), ("J4", "MP"), ("C90", "2"), ("C91", "2"), ("C92", "1"), ("C93", "1"), ("R61", "1"), ("U9", "8"), ("R53", "2"), ("C80", "2"), ("C81", "2"), ("C63", "1")} | {(d[0], "1") for d in D.LEDS} | {("C%d" % (31 + i), "2") for i in range(4)}
+        ("U7", "2"), ("U7", "9"), ("U7", "11"), ("J5", "3"), ("J3", "1"), ("J3", "MP"), ("J4", "1"), ("J4", "MP"), ("C90", "2"), ("C91", "2"), ("C92", "1"), ("C93", "1"), ("R61", "1"), ("U9", "8"), ("R53", "2"), ("C80", "2"), ("C81", "2"), ("C63", "1"),
+        ("Q1", "2"), ("R27", "1"), ("C37", "2"), ("C67", "1"), ("R43", "2")} | {(d[0], "1") for d in D.LEDS} | {(k[4][2], "2") for k in D.K1}
 for p in nets["GND"]:
     if len(p.layers) == 1 and p.tag not in SKIP: r.drop_via("GND", *p.tag)
 st = r.stitch("GND", pitch=2.5)

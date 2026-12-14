@@ -5,18 +5,19 @@
 #include <stddef.h>
 #include "esp_err.h"
 
-#define FW_VERSION      "0.4.0"
+#define FW_VERSION      "0.5.0"
 
-/* ---- board: Brionix OmniPTT rev 4 (see hardware/scripts/design.py) ---- */
+/* ---- board: Brionix OmniPTT rev 5 (see hardware/scripts/design.py) ---- */
 #define PIN_BOOT        0      /* button to ground */
 #define PIN_ISENSE      3      /* ADC1 channel 2: current monitor of the eFuse, 0.218 V per A (182 uA per A into 1.2 kOhm) */
 #define PIN_VSENSE      8      /* ADC1 channel 7: USB-C supply voltage / 11 */
-#define PIN_PTT         9      /* high = transmit.  In programming mode: serial data to the radio, inverted (the PTT transistor inverts it back) */
+#define PIN_PTT2        9      /* high = transmit through the second PTT contact (tip of the 3.5 mm plug, terminal contact PT2) */
 #define PIN_RADIO_URX   10     /* serial data from the radio */
 #define PIN_I2S_DOUT    11     /* to codec DSDIN  */
 #define PIN_I2S_WS      12
 #define PIN_I2S_DIN     13     /* from codec ASDOUT */
 #define PIN_I2S_BCLK    14
+#define PIN_PTT         16     /* high = transmit.  In programming mode: serial data to the radio, inverted (the PTT transistor inverts it back) */
 #define PIN_PWR_EN      17     /* high = radio supply on (EN of the eFuse) */
 #define PIN_I2S_MCLK    21
 #define PIN_LED_WIFI    38
@@ -26,7 +27,7 @@
 #define PIN_EFUSE_FLT   46     /* low = the eFuse has switched the radio supply off by itself; open drain, pull-up inside the ESP32 */
 #define PIN_I2C_SCL     47
 #define PIN_I2C_SDA     48
-/* expansion sockets of rev 4 (470 Ohm in series, 100 pF to ground, no pull-ups).  This firmware leaves the four pins alone:
+/* expansion sockets (470 Ohm in series, 100 pF to ground, no pull-ups).  This firmware leaves the four pins alone:
    they stay high-impedance.  All four are ADC1 inputs as well (channels 3 to 6). */
 #define PIN_EXP_TXD     4      /* J4 pin 3: serial data out, e.g. to a GPS receiver */
 #define PIN_EXP_SCL     5      /* J3 pin 4 */
@@ -52,6 +53,7 @@ typedef struct {
     uint8_t  tx_current_ca;       /* radio current above which it is taken to be transmitting, in 0.01 A */
     uint32_t prog_baud;           /* speed of the radio's serial port in programming mode */
     uint8_t  prog_pace_ms;        /* pause between the first bytes of a programming session, in ms; 0 = none (see prog.c) */
+    bool     dual_ptt;            /* the radio has two PTT buttons: the second PTT output may be used.  Off: that output is never switched on */
 } settings_t;
 extern settings_t g_set;
 esp_err_t settings_load(void);
@@ -63,8 +65,8 @@ void      settings_session_token(char out[65]);          /* hex, changes with th
 
 /* ---- radio control ---- */
 void  radio_init(void);
-bool  radio_ptt_get(void);
-void  radio_ptt_set(bool on);
+int   radio_ptt_get(void);                               /* 0 = not transmitting, 1 = PTT, 2 = second PTT */
+void  radio_ptt_set(int which);                          /* 0 = off.  Only one of the two is ever on; 2 only with the setting dual_ptt */
 bool  radio_power_get(void);
 void  radio_power_set(bool on);
 float radio_supply_volts(void);

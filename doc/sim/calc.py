@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Brionix OmniPTT rev 4: the design calculations as a script, so that every number in ../design-calculations.md can be
+"""Brionix OmniPTT rev 5: the design calculations as a script, so that every number in ../design-calculations.md can be
 reproduced.  No simulator needed.  Sources of the part data are named in the document."""
 import math
 
@@ -84,6 +84,26 @@ for rpu in (4.7e3, 10e3, 47e3, 100e3):
     tau = rpu * cl; t50 = 0.69 * tau
     line("radio's pull-up %5.1f kOhm: line rises in" % (rpu / 1e3), "%.1f us to half; share of a bit: %.0f %% at 9600 Bd, %.0f %% at 38400 Bd" % (t50 * 1e6, 100 * t50 * 9600, 100 * t50 * 38400))
 line("longest low time of one byte (start bit and eight zeros)", "%.2f ms at 9600 Bd" % (9 / 9600 * 1e3))
+
+print("\nSecond PTT stage (Q2 MMBT3904, R10 1.5k, R28 100k, R12 470 Ohm, bead 0.5 Ohm): the tip of the 3.5 mm plug")
+ib = (3.3 - 0.7) / 1.5e3
+def second_ptt(r12):
+    """keying a line that the radio pulls up, and what happens at a radio whose tip carries a supply voltage instead"""
+    rc = r12 + 0.5
+    for vp, rp in ((3.3, 47e3), (3.3, 10e3), (3.3, 4.7e3), (3.3, 2.2e3), (3.3, 1e3), (5.0, 1e3)):
+        i = (vp - 0.1) / (rp + rc); v = 0.1 + i * rc
+        line("    line pulled up to %.1f V through %4.1f kOhm" % (vp, rp / 1e3), "%.2f mA, %.2f V left (%2.0f %% of the supply)" % (i * 1e3, v, 100 * v / vp))
+    # The transistor's gain at 50 to 200 mA is 30 (lowest in the data sheet at 100 mA) to about 100: it lets through gain x base current at most.
+    for vs, rs in ((3.3, 100), (3.3, 0), (5.0, 0), (8.4, 0)):
+        worst_r = worst_q = 0; span = []
+        for gain in (30, 60, 100):
+            i = min((vs - 0.2) / (rs + rc), gain * ib); vce = max(vs - i * (rs + rc), 0.2)
+            worst_r = max(worst_r, i * i * r12); worst_q = max(worst_q, vce * i); span.append(i * 1e3)
+        line("    supply of %.1f V through %3d Ohm on the contact" % (vs, rs), "%s mA; R12 %3.0f mW (rated 100), Q2 %3.0f mW (rated 300)%s"
+             % ("%.0f" % span[0] if span[0] == span[-1] else "%.0f to %.0f" % (min(span), max(span)), worst_r * 1e3, worst_q * 1e3, "" if worst_r <= 0.1 and worst_q <= 0.3 else "   <- overload"))
+line("base current", "%.2f mA" % (ib * 1e3))
+print("  with R12 = 470 Ohm (fitted):"); second_ptt(470)
+print("  with R12 = 22 Ohm (as in the first stage and on the AIOC), for comparison:"); second_ptt(22)
 
 print("\nAudio (as on rev 2)")
 div = (1.5e3 * 6e3 / 7.5e3) / (10e3 + 1.5e3 * 6e3 / 7.5e3)

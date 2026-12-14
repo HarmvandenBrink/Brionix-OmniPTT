@@ -9,7 +9,7 @@
 #include "mbedtls/md.h"
 #include "omniptt.h"
 
-#define SETTINGS_MAGIC 0x4B314C33u      /* "K1L3": changes whenever settings_t changes, older stored settings are then replaced by the defaults */
+#define SETTINGS_MAGIC 0x4F503035u      /* "OP05": changes whenever settings_t changes, older stored settings are then replaced by the defaults */
 #define PBKDF2_ROUNDS  10000
 static const char *TAG = "settings", *NS = "omniptt";
 settings_t g_set;
@@ -29,6 +29,7 @@ static void defaults(void)
     g_set.tx_current_ca = 55;
     g_set.prog_baud = 9600;
     g_set.prog_pace_ms = 10;
+    g_set.dual_ptt = false;
 }
 
 esp_err_t settings_save(void)

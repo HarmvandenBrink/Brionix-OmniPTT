@@ -53,7 +53,7 @@ K1_PLUGS = ["symbol", q("omniptt:K1_Plugs"), ["in_bom", "yes"], ["on_board", "ye
     ["symbol", q("K1_Plugs_0_1"), ["rectangle", ["start", "-7.62", "10.16"], ["end", "7.62", "-10.16"], ["stroke", ["width", "0.254"], ["type", "default"]], ["fill", ["type", "background"]]]],
     ["symbol", q("K1_Plugs_1_1")] + [pin(*a) for a in (
         ("passive", "2.5mm tip (speaker)", "1", -10.16, 7.62, 0), ("passive", "2.5mm ring (data out)", "2", -10.16, 5.08, 0), ("passive", "2.5mm sleeve (ground)", "3", -10.16, 2.54, 0),
-        ("passive", "3.5mm tip", "4", -10.16, -2.54, 0), ("passive", "3.5mm ring (microphone)", "5", -10.16, -5.08, 0), ("passive", "3.5mm sleeve (PTT, data in)", "6", -10.16, -7.62, 0))]]
+        ("passive", "3.5mm tip (second PTT)", "4", -10.16, -2.54, 0), ("passive", "3.5mm ring (microphone)", "5", -10.16, -5.08, 0), ("passive", "3.5mm sleeve (PTT, data in)", "6", -10.16, -7.62, 0))]]
 SYMS = {"omniptt:ES8311": ES8311, "omniptt:CH224A": CH224A, "omniptt:TPS25947": TPS25947, "omniptt:K1_Plugs": K1_PLUGS}
 def symdef(sid):
     if sid not in SYMS: lib, name = sid.split(":"); SYMS[sid] = sx.lib_symbol(lib, name)
@@ -67,9 +67,10 @@ GROUPS = [
     ("ESP32-S3 module, BOOT button, lights", ["U1", "C55", "C56", "R32", "C62", "SW2"] + [r for d in D.LEDS for r in (d[3], d[0])]),
     ("Audio codec", ["U5", "R38", "R39", "R36", "R37", "C59", "FB12", "C57", "C58", "C64", "C65", "C66", "C67", "C68", "C69"]),
     ("Audio level matching (levels: see doc/design-calculations.md)", ["R40", "R41", "C70", "R42", "R43", "C13"]),
-    ("PTT (in programming mode also the data line to the radio), data from the radio", ["R11", "R27", "Q1", "R13", "R9"]),
+    ("PTT (in programming mode also the data line to the radio), second PTT for radios with two PTT buttons, data from the radio",
+     ["R11", "R27", "Q1", "R13", "R10", "R28", "Q2", "R12", "R9"]),
     ("Radio connection: C-L-C filter in every line; lands for two jack plugs (K1) on the board edge; the same lines are on the terminal J2",
-     [r for i in range(4) for r in ("C%d" % (36 + i), "FB%d" % (5 + i), "C%d" % (31 + i))] + ["J5"]),
+     [r for k in D.K1 for r in k[4]] + ["J5"]),
     ("Expansion sockets (JST-SH, 4 pins): I2C in the pin order of Qwiic, and serial; 470 Ohm and 100 pF in every signal line",
      ["J3", "R70", "C90", "R71", "C91", "J4", "R73", "C93", "R72", "C92"]),
     ("Mounting holes", ["H1", "H2"]),
@@ -138,18 +139,20 @@ for (title, refs), (gw, gh) in zip(GROUPS, sizes):
     items.append(["text", q(title), ["at", str(x + 2.54), str(y + 4.5), "0"], ["effects", ["font", ["size", "2", "2"], "bold"], ["justify", "left", "bottom"]], ["uuid", U()]])
     rowh = max(rowh, gh); x += gw + 5.08
 print("sheet content: %.0f x %.0f mm" % (max(X0 + sum(w + 5.08 for w, h in sizes[:1]), 0), y + rowh))
-notes = ("Brionix OmniPTT rev 4 - stand-alone Wi-Fi remote for a handheld radio with K1 (Kenwood 2-pin) accessory connector.\\n"
+notes = ("Brionix OmniPTT rev 5 - stand-alone Wi-Fi remote for a handheld radio with K1 (Kenwood 2-pin) accessory connector.\\n"
          "ESP32 pins: IO11 I2S data out, IO12 I2S word clock, IO13 I2S data in, IO14 I2S bit clock, IO21 I2S master clock, IO47 I2C SCL, IO48 I2C SDA, IO10 radio serial RX,\\n"
-         "IO9 PTT (programming mode: serial TX to the radio, inverted, through the PTT transistor), IO8 supply voltage (ADC1 channel 7, 1/11), IO3 radio current (ADC1 channel 2, 0.22 V per A),\\n"
+         "IO16 PTT (programming mode: serial TX to the radio, inverted, through the PTT transistor), IO9 second PTT (tip of the 3.5 mm plug, terminal contact PT2),\\n"
+         "IO8 supply voltage (ADC1 channel 7, 1/11), IO3 radio current (ADC1 channel 2, 0.22 V per A),\\n"
          "IO46 eFuse fault (low = fault, internal pull-up), IO17 radio power (high = on), IO38 WIFI light, IO39 12V light, IO40 RX light, IO41 TX light, IO0 BOOT button, IO19/IO20 USB.\\n"
          "Expansion: IO7 SDA and IO5 SCL on J3, IO4 TXD (output) and IO6 RXD (input) on J4; all four can also be plain inputs, outputs or analogue inputs (ADC1 channels 3 to 6).\\n"
          "Supply: USB-C PD only (the CH224A asks for 12 V and cannot ask for more).  The PWR light hangs on the 3.3 V rail.\\n"
-         "Radio interface (PTT stage, serial lines on the PTT contact, K1 pin assignment, lands for the jack plugs) after the AIOC by Simon Kueppers,\\n"
+         "Radio interface (PTT stages, second PTT on the tip of the 3.5 mm plug, serial lines on the PTT contact, K1 pin assignment, lands for the jack plugs)\\n"
+         "after the AIOC by Simon Kueppers,\\n"
          "https://github.com/skuep/AIOC, MIT License, Copyright (c) 2022 Simon Kueppers; see NOTICE.md.\\n"
          "Generated from scripts/design.py; the same file generates the board. Copyright (c) 2026 Brionix, MIT License.")
 items.append(["text", q(notes), ["at", str(x + 5.08 if x + 330 < WMAX else X0), str(y + 7.62 if x + 330 < WMAX else y + rowh + 10.16), "0"], ["effects", ["font", ["size", "1.8", "1.8"]], ["justify", "left", "top"]], ["uuid", U()]])
 doc = ["kicad_sch", ["version", "20230121"], ["generator", "omniptt_build_sch"], ["uuid", ROOT], ["paper", q("A1")],
-       ["title_block", ["title", q("Brionix OmniPTT")], ["date", q("2026-12-14")], ["rev", q("4")], ["company", q("Brionix")],
+       ["title_block", ["title", q("Brionix OmniPTT")], ["date", q("2026-12-14")], ["rev", q("5")], ["company", q("Brionix")],
         ["comment", "1", q("Stand-alone Wi-Fi remote for a K1 handheld radio: ESP32-S3, ES8311, USB-C PD supply, eFuse for the radio supply")], ["comment", "2", q("MIT License")]],
        ["lib_symbols"] + list(SYMS.values())] + items + [["sheet_instances", ["path", q("/"), ["page", q("1")]]]]
 open(sys.argv[1], "w").write(sx.ser(doc) + "\n")

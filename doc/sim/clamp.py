@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Brionix OmniPTT rev 4: what the eFuse's output pin sees when it opens on a short circuit, and where the Schottky diode
+"""Brionix OmniPTT rev 5: what the eFuse's output pin sees when it opens on a short circuit, and where the Schottky diode
 D11 has to sit.  Runs ngspice (transient analysis).
 
 The eFuse is modelled as a 28 mOhm switch that opens 0.5 us after the current passes 5.6 A (its fast trip).  Behind it:

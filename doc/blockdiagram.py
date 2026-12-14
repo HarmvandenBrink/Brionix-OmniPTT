@@ -70,7 +70,7 @@ line([(1160, 136), (1160, 226)], AMBER); label(1152, 186, "supply", AMBER, "end"
 line([(770, 136), (770, 226), (646, 226), (646, 256)], INK, both=True); label(762, 216, "on/off, current, fault", GREY, "end")
 line([(674, 286), (720, 286)], INK, both=True); label(697, 276, "I2S")
 line([(870, 286), (914, 286)], INK, both=True); label(892, 276, "audio")
-line([(620, 316), (620, 366), (968, 366), (968, 316)], INK, both=True); label(790, 358, "PTT and the radio's serial port")
+line([(620, 316), (620, 366), (968, 366), (968, 316)], INK, both=True); label(790, 358, "PTT, second PTT and the radio's serial port")
 line([(1022, 286), (1100, 286)], INK, both=True); label(1068, 270, "K1 plugs"); label(1068, 308, "or cable")
 line([(540, 316), (540, 424)], INK, both=True); label(548, 376, "IO4 to IO7", GREY, "start")
 line([(446, 454), (190, 454)], GREY, both=True, dashed=True)

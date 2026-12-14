@@ -1,6 +1,6 @@
 # Hardware
 
-The board of the Brionix OmniPTT, revision 4: KiCad 7 files, the scripts that generate them and the files for
+The board of the Brionix OmniPTT, revision 5: KiCad 7 files, the scripts that generate them and the files for
 ordering. What the board does and how to connect it is in the [main README](../README.md); the numbers behind it are in
 the [design calculations](../doc/design-calculations.md).
 
@@ -33,15 +33,16 @@ and Pillow, and a changed logo needs OpenCV. `build.sh` does this, in order:
    every pad against every pin.
 5. `make_production.py` plots the Gerber and drill files and writes the BOM and the placement file.
 
-The routing comes out the same on every run. KiCad gives new internal ids to parts and tracks each time and puts the
-date in the Gerber files, so the files themselves still change.
+The routing comes out the same on every run. KiCad gives new internal ids to parts and tracks each time, stores them in
+another order and puts the date in the Gerber files, so the files themselves still change; what is on the board does
+not.
 
 Expected at the end:
 
 ```
 unconnected: 0
-compared 310 board pads, 310 schematic pins, 100 parts: 0 differences
-14 gerber/drill files, 37 BOM lines, 96 placements
+compared 326 board pads, 326 schematic pins, 107 parts: 0 differences
+14 gerber/drill files, 37 BOM lines, 103 placements
 ```
 
 The design-rule report lists library and courtyard remarks, two remarks on part outlines printed at the board edge and

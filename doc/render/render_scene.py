@@ -22,6 +22,7 @@ GLB, SHOT, QUALITY, OUT = args[0], args[1], args[2], args[3]
 MM = 0.001
 X0, Y0, X1, Y1, BT = 100.0, 100.0, 159.0, 139.0, 1.2           # bounding box of board and module, board thickness
 PLUGS = [(122.75, 2.5, 11.0, 5.0, 4.0), (134.5, 3.5, 14.0, 6.2, 5.0)]   # jack plugs on the right edge: y of the axis, shaft diameter and length, collar diameter and length
+PIN8 = (151.78, 135.7, 2.2, 1.1)                                # last pin of the screw terminal: x, y, pad diameter, hole diameter
 STL = args[4:6]
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -149,7 +150,7 @@ def near(c, ref, tol=0.035):
     return all(abs(a - b) < tol for a, b in zip(c, ref))
 
 
-GREEN = FERRITE = None
+GREEN = FERRITE = TIN = None
 for name, m in M.items():
     p = m.node_tree.nodes.get("Principled BSDF")
     if p is None:
@@ -165,7 +166,8 @@ for name, m in M.items():
         elif alpha < 0.99:
             set_principled(p, (0.010, 0.16, 0.035), 0.0, 0.42, coat=0.06, alpha=0.9)            # solder mask
         elif near(c, (0.5, 0.5, 0.5), 0.08):
-            set_principled(p, (0.80, 0.80, 0.78), 1.0, 0.25)                                    # pads: lead-free tin finish
+            TIN = m
+            set_principled(p, (0.80, 0.80, 0.78), 1.0, 0.25)                                    # pads: tin finish
         else:
             set_principled(p, (0.55, 0.52, 0.32), 0.0, 0.65)                                    # board edge
     elif near(c, (0.71, 0.50, 0.21)):
@@ -196,6 +198,19 @@ if GREEN:
         repaint(ref, GREEN, m)
 if FERRITE:
     repaint("J1", FERRITE, mat("usb_shell", (0.74, 0.74, 0.72), 1.0, 0.3))                   # the USB-C shell is stainless steel
+if TIN:
+    # On the back, the pad of the terminal's last pin overlaps the land for the sleeve of the 3.5 mm plug (both are the PTT line).  KiCad
+    # exports them as two shapes whose faces coincide there, and coinciding faces render black.  A ring just outside them (the pads' outer
+    # face is 0.04 mm below the board, the solder mask 0.05 mm) shows the one tinned surface that the board will have.
+    x, y, d, hole = PIN8
+    n = 64
+    pts = [((x + r * math.cos(2 * math.pi * i / n)) * MM, (-y + r * math.sin(2 * math.pi * i / n)) * MM, -0.045 * MM) for r in (d / 2, hole / 2) for i in range(n)]
+    me = bpy.data.meshes.new("pad_j2_8")
+    me.from_pydata(pts, [], [(i, n + i, n + (i + 1) % n, (i + 1) % n) for i in range(n)])
+    me.materials.append(TIN)
+    ring = bpy.data.objects.new("pad_j2_8", me)
+    scn.collection.objects.link(ring)
+    ring.parent = board_root
 
 
 # ------------------------------------------------------------------ studio

@@ -8,7 +8,8 @@ It was inspired by the **AIOC ("All-In-One-Cable") by Simon Küppers (skuep)**, 
 things are taken from it:
 
 - from its schematic, the radio interface: the PTT transistor stage, the serial lines that share the PTT contact of the
-  radio, and the assignment of the K1 (Kenwood two-pin) plug contacts;
+  radio, the assignment of the K1 (Kenwood two-pin) plug contacts and, since revision 5, the second PTT stage on the
+  tip of the 3.5 mm plug for radios with two PTT buttons;
 - from its board, since revision 3, the way the two jack plugs sit on the board edge: the size, position and spacing of
   their solder lands (footprint `K1_Plug_Lands_AIOC` in `hardware/omniptt.pretty`, drawn anew from those dimensions) and
   the step in the board's edge next to them.
