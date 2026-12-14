@@ -50,8 +50,10 @@ class Router:
         mask[iy0:iy1 + 1, ix0:ix1 + 1] |= (d < r - 1e-6)
     def _collect(s):
         shapes = []; b = s.b
-        for f in b.GetFootprints():
-            for p in f.Pads():
+        # footprints by reference and pads by number: KiCad stores them in an order that changes from one build to the next,
+        # and the order in which pads are met decides the order of routing
+        for f in sorted(b.GetFootprints(), key=lambda f: f.GetReference()):
+            for p in sorted(f.Pads(), key=lambda p: (p.GetNumber(), p.GetPosition().x, p.GetPosition().y)):
                 bb = p.GetBoundingBox(); rect = (mm(bb.GetX()), mm(bb.GetY()), mm(bb.GetRight()), mm(bb.GetBottom()))
                 ls = [l for l in LAYERS if p.IsOnLayer(l)]
                 if p.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH:

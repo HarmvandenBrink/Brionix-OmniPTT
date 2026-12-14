@@ -229,7 +229,7 @@ HAND = ["VBUS_USB", "VBUS_F", "12V_SW", "12V_OUT", "CC1", "CC2", "ILM", "DVDT", 
 DONE = {N(n) for n in HAND + ["+3V3", "+3V3A", "DACVREF", "ADCVREF", "VMID", "MIC_N", "MIC_P", "CODEC_OUT", "MCLK_R", "BCLK_R", "I2S_DIN", "I2S_LRCK", "I2S_DOUT", "I2C_SCL", "I2C_SDA",
                          "I2S_MCLK", "I2S_BCLK", "USB_DN", "USB_DP", "GND"]}
 WIDTH = {N("VIN_BUCK"): 0.5, N("12V_SW"): 0.5, N("12V_OUT"): 1.0, N("VBUS_F"): 0.4, N("VBUS_USB"): 0.6}
-for n in sorted([n for n in nets if n not in DONE and len(nets[n]) > 1], key=span): r.route_net(n, WIDTH.get(n, 0.25))
+for n in sorted([n for n in nets if n not in DONE and len(nets[n]) > 1], key=lambda n: (span(n), n)): r.route_net(n, WIDTH.get(n, 0.25))
 print("signals: %.0f s, failures %d" % (time.time() - t0, len(r.log)))
 # ground: every remaining single-layer ground pad gets a via to the ground plane
 SKIP = {("U5", "5"), ("U5", "10"), ("U5", "20"), ("U5", "21"), ("U1", "1"), ("U1", "40"), ("U1", "41"), ("C56", "1"), ("C55", "1"), ("U6", "2"), ("U4", "4"), ("C51", "2"),
