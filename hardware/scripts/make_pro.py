@@ -1,0 +1,15 @@
+#!/usr/bin/python3
+"""KiCad project file with the design rules of the OmniPTT board.  usage: make_pro.py <template.kicad_pro> <out.kicad_pro> [root-sheet-uuid]"""
+import json, sys, os
+p = json.load(open(sys.argv[1])); name = os.path.basename(sys.argv[2])
+ds = p["board"]["design_settings"]
+ds["rules"].update({"min_clearance": 0.2, "min_copper_edge_clearance": 0.3, "min_hole_clearance": 0.25, "min_hole_to_hole": 0.25, "min_track_width": 0.2,
+                    "min_via_diameter": 0.6, "min_through_hole_diameter": 0.3, "min_via_annular_width": 0.13})
+ds["track_widths"] = [0.0, 0.2, 0.25, 0.3, 0.5, 1.2, 1.5]; ds["via_dimensions"] = [{"diameter": 0.0, "drill": 0.0}, {"diameter": 0.6, "drill": 0.3}]
+default = dict(p["net_settings"]["classes"][0]); default.update({"clearance": 0.2, "track_width": 0.25, "via_diameter": 0.6, "via_drill": 0.3})
+p["net_settings"]["classes"] = [default]; p["net_settings"]["netclass_patterns"] = []      # one class: the 12 V tracks are laid by hand at their own widths
+p["meta"]["filename"] = name
+if len(sys.argv) > 3: p["sheets"] = [[sys.argv[3], ""]]
+for k in ("pcbnew", "schematic"):
+    if k in p and isinstance(p[k], dict) and "last_paths" in p[k]: p[k]["last_paths"] = {kk: "" for kk in p[k]["last_paths"]}
+json.dump(p, open(sys.argv[2], "w"), indent=2)

@@ -1,0 +1,3 @@
+(sym_lib_table
+  (lib (name "omniptt")(type "KiCad")(uri "${KIPRJMOD}/omniptt.kicad_sym")(options "")(descr "Brionix OmniPTT project symbols"))
+)

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OmniPTT</title><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='-70%20-20%20140%20140'%3E%3Crect%20x='-70'%20y='-20'%20width='140'%20height='140'%20rx='30'%20fill='%230b1f3a'/%3E%3Cg%20fill='none'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M0,0C-14.3,0%20-34,13.2%20-34,23.5S-14.3,47%200,47C-16,47%20-38,61.8%20-38,73.5S-16,100%200,100'%20stroke='%2300b3a4'%20stroke-width='5.5'/%3E%3Cpath%20d='M0,100V0C14.3,0%2034,13.2%2034,23.5S14.3,47%200,47C16,47%2038,61.8%2038,73.5S16,100%200,100'%20stroke='%23f5f7fa'%20stroke-width='13'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+body{font-family:system-ui,sans-serif;background:#14181d;color:#e8eaed;display:grid;place-items:center;min-height:100vh;margin:0}
+form{display:grid;gap:12px;width:min(320px,86vw)}
+input,button{font-size:18px;padding:12px;border-radius:8px;border:1px solid #3a424c;background:#1e242b;color:inherit}
+button{background:#2f6fde;border-color:#2f6fde;cursor:pointer}
+p{color:#ff8a80;min-height:1.2em;margin:0}
+.logo{height:1.15em;vertical-align:-.2em;margin-right:.4em}
+</style></head><body>
+<form method="post" action="/login">
+<h1 style="margin:0;font-size:22px"><svg class="logo" viewBox="-48 -9 96 118" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M0,0C-14.3,0 -34,13.2 -34,23.5S-14.3,47 0,47C-16,47 -38,61.8 -38,73.5S-16,100 0,100" stroke="#00b3a4" stroke-width="5.5"/><path d="M0,100V0C14.3,0 34,13.2 34,23.5S14.3,47 0,47C16,47 38,61.8 38,73.5S16,100 0,100" stroke="currentColor" stroke-width="13"/></g></svg>OmniPTT</h1>
+<label for="pw">Password</label>
+<input id="pw" name="password" type="password" autocomplete="current-password" autofocus required>
+<button type="submit">Sign in</button>
+<p id="msg"></p>
+</form>
+<script>if(location.search.includes("failed"))document.getElementById("msg").textContent="Wrong password, or too many attempts (then wait a minute).";</script>
+</body></html>

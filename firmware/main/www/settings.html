@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OmniPTT settings</title><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='-70%20-20%20140%20140'%3E%3Crect%20x='-70'%20y='-20'%20width='140'%20height='140'%20rx='30'%20fill='%230b1f3a'/%3E%3Cg%20fill='none'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M0,0C-14.3,0%20-34,13.2%20-34,23.5S-14.3,47%200,47C-16,47%20-38,61.8%20-38,73.5S-16,100%200,100'%20stroke='%2300b3a4'%20stroke-width='5.5'/%3E%3Cpath%20d='M0,100V0C14.3,0%2034,13.2%2034,23.5S14.3,47%200,47C16,47%2038,61.8%2038,73.5S16,100%200,100'%20stroke='%23f5f7fa'%20stroke-width='13'/%3E%3C/g%3E%3C/svg%3E"><style>
+body{font-family:system-ui,sans-serif;background:#14181d;color:#e8eaed;display:grid;place-items:center;min-height:100vh;margin:0}
+form{display:grid;gap:10px;width:min(360px,88vw);padding:16px 0}
+label{font-size:14px;color:#9aa4af;margin-top:6px}
+input,select,button{font-size:17px;padding:10px;border-radius:8px;border:1px solid #3a424c;background:#1e242b;color:inherit}
+button{background:#2f6fde;border-color:#2f6fde;cursor:pointer;margin-top:10px}
+h1{margin:0;font-size:22px} h2{margin:14px 0 0;font-size:16px;color:#9aa4af} p{color:#ffb74d;min-height:1.2em;margin:0;font-size:14px} a{color:#8ab4f8}
+.logo{height:1.15em;vertical-align:-.2em;margin-right:.4em}
+</style></head><body>
+<form id="f">
+<h1><svg class="logo" viewBox="-48 -9 96 118" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M0,0C-14.3,0 -34,13.2 -34,23.5S-14.3,47 0,47C-16,47 -38,61.8 -38,73.5S-16,100 0,100" stroke="#00b3a4" stroke-width="5.5"/><path d="M0,100V0C14.3,0 34,13.2 34,23.5S14.3,47 0,47C16,47 38,61.8 38,73.5S16,100 0,100" stroke="currentColor" stroke-width="13"/></g></svg>Settings</h1><a href="/">Back</a>
+<h2>Radio</h2>
+<label for="tx_timeout">Longest transmission (seconds)</label><input id="tx_timeout" name="tx_timeout" type="number" min="10" max="600">
+<label for="rx_gain">Receive gain (dB)</label><select id="rx_gain" name="rx_gain"><option>0</option><option>3</option><option>6</option><option>9</option><option>12</option><option>15</option><option>18</option><option>21</option><option>24</option><option>27</option><option>30</option></select>
+<label for="tx_atten">Transmit level: attenuation in dB (0 = loudest, 40 = quietest)</label><input id="tx_atten" name="tx_atten" type="number" min="0" max="40">
+<label for="squelch">Only pass audio above this level (0 = always)</label><input id="squelch" name="squelch" type="number" min="0" max="100">
+<label for="power_control">Radio is powered through this device</label><select id="power_control" name="power_control"><option value="1">yes</option><option value="0">no</option></select>
+<label for="power_at_boot">Switch the radio on at start-up</label><select id="power_at_boot" name="power_at_boot"><option value="0">no</option><option value="1">yes</option></select>
+<label for="tx_current">Radio current above which it counts as transmitting (A)</label><input id="tx_current" name="tx_current" type="number" min="0.2" max="2.5" step="0.05">
+<label for="tx_guard">Switch the radio off when it transmits this many seconds without the button (0 = do not watch)</label><input id="tx_guard" name="tx_guard" type="number" min="0" max="60">
+<h2>Radio programming (CHIRP)</h2>
+<label for="prog_baud">Speed of the radio's serial port (baud)</label><select id="prog_baud" name="prog_baud"><option>1200</option><option>2400</option><option>4800</option><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option>115200</option></select>
+<label for="prog_pace">Pause between the first bytes sent to the radio (ms; 10 suits the UV-5R, 0 = none)</label><input id="prog_pace" name="prog_pace" type="number" min="0" max="50">
+<label id="pstate">-</label>
+<button type="button" id="pstart">Open the serial port for 15 minutes</button>
+<button type="button" id="pstop" style="background:#262d36;border-color:#3a424c;display:none">Close it now</button>
+<p id="pmsg"></p>
+<h2>Network (changes restart the device)</h2>
+<label for="hostname">Host name</label><input id="hostname" name="hostname" maxlength="31" pattern="[A-Za-z0-9\-]+">
+<label for="ssid">Wi-Fi network name</label><input id="ssid" name="ssid" maxlength="32" autocapitalize="none">
+<label for="wifi_pass">Wi-Fi password (empty = keep)</label><input id="wifi_pass" name="wifi_pass" type="password" maxlength="64">
+<label for="password">New device password (empty = keep, at least 10 characters)</label><input id="password" name="password" type="password" maxlength="64" autocomplete="new-password">
+<button type="submit">Save</button>
+<p id="msg"></p>
+<h2>Firmware update</h2>
+<label for="file">Installed version: <span id="ver">-</span></label>
+<input id="file" type="file" accept=".bin"><button type="button" id="up">Upload firmware</button>
+<p id="umsg"></p>
+</form>
+<script>
+const $ = id => document.getElementById(id);
+fetch("/api/settings").then(r => r.json()).then(s => { for (const k in s) if ($(k)) $(k).value = s[k]; $("ver").textContent = s.fw; });
+$("f").onsubmit = async e => { e.preventDefault(); const r = await fetch("/api/settings", { method: "POST", body: new URLSearchParams(new FormData($("f"))) }); $("msg").textContent = await r.text(); };
+const mmss = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+function prog(j) {
+  $("pstate").textContent = j.active ? "Open: TCP port " + j.port + " on this device, for the computer at " + j.client + " only, " + mmss(j.seconds) + " left" + (j.connected ? "; a program is connected" : "") + ". Transmitting is blocked meanwhile." : "Closed.";
+  $("pmsg").textContent = j.error ? "Not opened: " + j.error + "." : j.active ? "Linux or macOS: socat pty,link=$HOME/omniptt-tty,raw,echo=0 tcp:" + location.hostname + ":" + j.port + ",nodelay and then enter $HOME/omniptt-tty (written out in full) as a custom port in CHIRP." : "";
+  $("pstop").style.display = j.active ? "" : "none";
+}
+const progGet = () => fetch("/api/prog").then(r => r.json()).then(prog).catch(() => {});
+const progSet = on => fetch("/api/prog", { method: "POST", body: new URLSearchParams({ on: on ? 1 : 0 }) }).then(r => r.json()).then(prog).catch(e => { $("pmsg").textContent = "Failed: " + e.message; });
+$("pstart").onclick = () => progSet(true); $("pstop").onclick = () => progSet(false);
+progGet(); setInterval(progGet, 2000);
+$("up").onclick = async () => { const f = $("file").files[0]; if (!f) return; $("umsg").textContent = "Uploading...";
+  try { const r = await fetch("/api/update", { method: "POST", body: f }); $("umsg").textContent = await r.text(); } catch (e) { $("umsg").textContent = "Upload failed: " + e.message; } };
+</script></body></html>

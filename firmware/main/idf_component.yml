@@ -1,0 +1,4 @@
+dependencies:
+  idf: ">=5.1,<6.0"
+  espressif/es8311: "^1.0.0"      # audio codec driver (Apache-2.0)
+  espressif/mdns: "^1.4.0"        # host name on the local network: <host name>.local (Apache-2.0)

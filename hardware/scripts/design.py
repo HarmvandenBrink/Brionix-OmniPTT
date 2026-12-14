@@ -1,0 +1,182 @@
+"""Brionix OmniPTT rev 4 - single source of truth: parts, nets and placement.
+ESP32-S3 module + ES8311 audio codec + USB-C PD supply (12 V) + eFuse for the radio supply + radio interface with K1 plug lands and a screw terminal
++ two expansion sockets (I2C and serial) on four free pins of the module.
+Coordinates below are board coordinates in mm (origin at the top left corner of the board's bounding box, y down); the page offset OX, OY is added
+at the end.  Net names as on the schematic labels; on the PCB every net except GND gets a leading '/'."""
+OX, OY = 100.0, 100.0
+W, H = 59.0, 39.0
+EDGE = 6.3                                               # the board starts here: the module's antenna (x 0..6) hangs free over the edge
+RECESS = (W - 5.0, 16.5)                                 # above the plug zone the right edge steps back 5 mm, as on the AIOC
+OUTLINE = [(EDGE, 0), (RECESS[0], 0), (RECESS[0], RECESS[1]), (RECESS[0] + 2.25, RECESS[1] + 2.25), (W, RECESS[1] + 2.25), (W, H), (EDGE, H)]
+BOARD = (OX, OY, OX + W, OY + H)
+U1_AT = (12.75, 10.3)                                    # ESP32-S3-WROOM-1 lying down, antenna to the left
+K1_AT = (W, 20.25)                                       # upper end of the plug zone on the right edge
+USB_AX = 21.9                                            # centre line of the USB-C receptacle on the bottom edge
+HOLES = [(29.4, 36.4), (50.7, 3.2)]                     # the lower one sits between the USB-C socket and the terminal: the corner it used to occupy holds the expansion sockets
+EX, EY = 46.2, 26.6                                      # eFuse
+TB = (34.0, 35.7)                                        # pin 1 of the screw terminal
+TB_LABELS = ["12V", "GND", "GND", "TXD", "SPK", "PTT", "MIC"]
+
+R0603 = ("Resistor_SMD", "R_0603_1608Metric"); C0603 = ("Capacitor_SMD", "C_0603_1608Metric"); C0805 = ("Capacitor_SMD", "C_0805_2012Metric")
+C1206 = ("Capacitor_SMD", "C_1206_3216Metric"); L0603 = ("Inductor_SMD", "L_0603_1608Metric"); L1206 = ("Inductor_SMD", "L_1206_3216Metric")
+LED0603 = ("LED_SMD", "LED_0603_1608Metric"); SOD123F = ("Diode_SMD", "D_SOD-123F")
+BEAD = "600R@100MHz"; BEAD_HC = "600R@100MHz/2.5A"
+RSYM = "Device:R"; CSYM = "Device:C"; LSYM = "Device:L"; FBSYM = "Device:FerriteBead"
+
+P = []
+def part(ref, value, fp, x, y, rot, nets, lcsc="", sym=None, note=""):
+    if sym is None: sym = RSYM if ref[0] == "R" else CSYM if ref[0] == "C" else FBSYM if ref.startswith("FB") else LSYM if ref[0] == "L" else None
+    P.append(dict(ref=ref, value=value, fp=fp, x=x, y=y, rot=rot % 360, nets=nets, lcsc=lcsc, sym=sym, note=note))
+
+# Three groups keep the arrangement they had on rev 2, where their tracks were laid by hand: (x, y) below are rev 2 page coordinates.
+def usb(x, y): return (USB_AX + (y - 114.0), H - (x - 100.0))          # a quarter turn counter-clockwise: the receptacle now sits on the bottom edge
+BUCK = (-130.5, -85.15)
+def buck(x, y): return (x + BUCK[0], y + BUCK[1])
+CODEC = (-98.6, -129.75)
+def codec(x, y): return (x + CODEC[0], y + CODEC[1])
+
+# ---------------------------------------------------------------- USB-C: supply (PD, 12 V), flashing, console
+part("J1", "GT-USB-7010ASV", ("Connector_USB", "USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal"), *usb(102.3, 114.0), 270 + 90,
+     {"A4": "VBUS_USB", "A9": "VBUS_USB", "B4": "VBUS_USB", "B9": "VBUS_USB", "A1": "GND", "A12": "GND", "B1": "GND", "B12": "GND", "S1": "GND",
+      "A5": "CC1", "B5": "CC2", "A6": "USB_DP", "B6": "USB_DP", "A7": "USB_DN", "B7": "USB_DN"}, "C2988369", "Connector:USB_C_Receptacle_USB2.0",
+     "16-pin USB-C socket by G-Switch; it has the pad pattern of the GCT USB4105-GF-A, whose footprint is used (KiCad's footprints for the two differ by 0.05 mm)")
+part("U6", "USBLC6-2SC6", ("Package_TO_SOT_SMD", "SOT-23-6"), *usb(111.0, 114.0), 0 + 90,
+     {"1": "USB_DN", "2": "GND", "3": "USB_DP", "4": "USB_DP", "6": "USB_DN"}, "C2687116", "Power_Protection:USBLC6-2SC6",
+     "the part of this name by UMW (in stock at JLCPCB; the one by ST, C7519, is pre-order only); same pin assignment")   # pin 5 (VBUS) open: it must not see 12 V
+part("F1", "3A fast", ("Fuse", "Fuse_1206_3216Metric"), *usb(110.7, 109.9), 0 + 90, {"1": "VBUS_USB", "2": "VBUS_F"}, "C14165", "Device:Fuse")
+# PD sink in level configuration: CFG1 = CFG2 = 0, CFG3 open (internal pull-up) asks for 12 V.
+# Receptacle CC1/CC2 go to the chip's CC2/CC1 pins: the sink does not care, and the tracks do not cross.
+part("U7", "CH224A", ("omniptt", "SSOP-10-1EP_3.9x4.9mm_P1mm_EP2.1x3.3mm"), *usb(113.5, 105.6), 180 + 90,
+     {"1": "VBUS_F", "8": "VBUS_F", "6": "CC1", "7": "CC2", "2": "GND", "9": "GND", "11": "GND"}, "C42459160", "omniptt:CH224A")
+part("C71", "1u/50V", C0603, *usb(116.6, 109.9), 180 + 90, {"1": "VBUS_F", "2": "GND"}, "C15849")
+# supply voltage to the ADC (1/11)
+part("R34", "100K", R0603, 19.7, 23.3, 90, {"1": "VBUS_F", "2": "VSENSE"}, "C25803")
+part("R35", "10K", R0603, 21.3, 23.1, 90, {"1": "GND", "2": "VSENSE"}, "C25804")
+part("C63", "100n", C0603, 20.9, 21.1, 0, {"1": "GND", "2": "VSENSE"}, "C14663")
+# ---------------------------------------------------------------- eFuse: switches, limits and measures the 12 V to the radio
+part("U9", "TPS259470ARPWR", ("omniptt", "Texas_RPW0010A_VQFN-HR-10_2x2mm"), EX, EY, 90,
+     {"1": "PWR_EN", "2": "OVLO", "4": "EFUSE_FLT", "5": "VBUS_F", "6": "12V_SW", "7": "DVDT", "8": "GND", "9": "ILM"}, "C3662799", "omniptt:TPS25947",
+     note="auto-retry version (the latch-off version TPS259470LRPWR, C3662793, has the same pins but is not in stock at JLCPCB); pin 3 (AUXOFF) and pin 10 (ITIMER) open")
+part("C41", "10u/50V", C1206, EX - 2.4, EY + 1.3, 270, {"1": "VBUS_F", "2": "GND"}, "C13585")
+part("R50", "13K", R0603, 42.2, 30.0, 270, {"1": "VBUS_F", "2": "OVLO"}, "C22797")          # 13k / 1k: both from JLCPCB's basic list, same ratio as 130k / 10k
+part("R51", "1K", R0603, 46.5, 30.1, 270, {"1": "OVLO", "2": "GND"}, "C21190")
+part("R26", "100K", R0603, 44.2, 31.0, 180, {"1": "PWR_EN", "2": "GND"}, "C25803")
+part("R47", "100K", R0603, 44.0, 23.6, 90, {"1": "ILM", "2": "ISENSE"}, "C25803")      # high value: the filter must not load the current-limit resistor
+part("R53", "1.2K", R0603, 45.6, 23.6, 90, {"1": "ILM", "2": "GND"}, "C22765", note="1 %; sets the current limit")
+part("C80", "10n", C0603, 47.2, 23.6, 90, {"1": "DVDT", "2": "GND"}, "C57112")
+part("C81", "1u/50V", C0603, 48.9, 23.7, 90, {"1": "12V_SW", "2": "GND"}, "C15849")     # 1 uF as the datasheet asks; not more: its charge rings through the bead on a short circuit
+part("FB10", BEAD_HC, L1206, EX + 3.7, EY - 0.25, 0, {"1": "12V_SW", "2": "12V_OUT"}, "C370102")
+# Schottky diode right at the eFuse's output: when the eFuse opens on a short circuit, the current in the bead and the cable goes on flowing and would pull the
+# output pin far below ground (doc/sim/clamp.py).  A 3 A type: it carries 10 to 20 A for some microseconds.
+part("D11", "DSS34", SOD123F, 49.25, 29.6, 270, {"1": "12V_SW", "2": "GND"}, "C2923958", "Device:D_Schottky", "3 A, 40 V Schottky in SOD-123FL")
+part("C45", "1n", C0603, 29.9, 32.0, 0, {"1": "GND", "2": "12V_OUT"}, "C1588")
+part("J2", "+12V GND GND TXD SPK PTT MIC", ("TerminalBlock_Phoenix", "TerminalBlock_Phoenix_MPT-0,5-7-2.54_1x07_P2.54mm_Horizontal"), TB[0], TB[1], 0,
+     {"1": "12V_OUT", "2": "GND", "3": "GND", "4": "K_TX", "5": "K_SPK", "6": "K_PTT", "7": "K_MIC"}, "", "Connector:Screw_Terminal_01x07", "THT, hand-soldered")
+# ---------------------------------------------------------------- 3.3 V supply: bead, buck converter
+part("FB3", BEAD_HC, L1206, 42.2, 23.4, 270, {"1": "VIN_BUCK", "2": "VBUS_F"}, "C370102")
+part("C50", "10u/50V", C1206, *buck(169.0, 108.2), 180, {"1": "VIN_BUCK", "2": "GND"}, "C13585")
+part("C51", "100n", C0603, *buck(169.0, 109.95), 180, {"1": "VIN_BUCK", "2": "GND"}, "C14663")
+part("U4", "AP63200WU-7", ("Package_TO_SOT_SMD", "TSOT-23-6"), *buck(169.0, 112.5), 180,
+     {"1": "BUCK_FB", "2": "VIN_BUCK", "3": "VIN_BUCK", "4": "GND", "5": "BUCK_SW", "6": "BUCK_BST"}, "C2071868", "Regulator_Switching:AP63200WU",
+     "adjustable version, 500 kHz (the fixed 3.3 V version AP63203WU-7 of rev 3 was not in stock at JLCPCB); output set by R60 and R61")
+# output voltage: 0.8 V x (1 + R60 / R61) = 3.31 V.  Both values are in the parts list already; C82 gives the loop some phase lead (zero at 34 kHz).
+FBX = (39.64, 30.225)
+part("R60", "4.7K", R0603, FBX[0], FBX[1], 270, {"1": "BUCK_FB", "2": "+3V3"}, "C23162", note="1 %; upper resistor of the feedback divider")
+part("R61", "1.5K", R0603, FBX[0] + 1.31, FBX[1], 270, {"1": "GND", "2": "BUCK_FB"}, "C22843", note="1 %; lower resistor of the feedback divider")
+part("C82", "1n", C0603, FBX[0] - 1.24, FBX[1], 270, {"1": "BUCK_FB", "2": "+3V3"}, "C1588")
+part("C52", "100n", C0603, *buck(167.7, 115.1), 270, {"1": "BUCK_BST", "2": "BUCK_SW"}, "C14663")
+part("L1", "6.8uH/2.8A", ("Inductor_SMD", "L_Changjiang_FNR5040S"), *buck(164.3, 112.5), 0, {"1": "+3V3", "2": "BUCK_SW"}, "C167965",
+     note="FNR5040S6R8MT: the value the converter's data sheet gives for 3.3 V at 500 kHz")
+part("C53", "22u/25V", C0805, *buck(159.9, 111.4), 0, {"1": "GND", "2": "+3V3"}, "C45783")
+part("C54", "22u/25V", C0805, *buck(159.9, 113.6), 0, {"1": "GND", "2": "+3V3"}, "C45783")
+# ---------------------------------------------------------------- ESP32-S3 module
+part("U1", "ESP32-S3-WROOM-1-N16R8", ("RF_Module", "ESP32-S3-WROOM-1"), U1_AT[0], U1_AT[1], 90,
+     {"1": "GND", "2": "+3V3", "3": "EN", "4": "EXP_TX", "5": "EXP_SCL", "6": "EXP_RX", "7": "EXP_SDA", "10": "PWR_EN", "12": "VSENSE", "13": "USB_DN", "14": "USB_DP",
+      "15": "ISENSE", "16": "EFUSE_FLT", "17": "PTT", "18": "RADIO_URX", "19": "I2S_DOUT", "20": "I2S_LRCK", "21": "I2S_DIN", "22": "I2S_BCLK", "23": "I2S_MCLK",
+      "24": "I2C_SCL", "25": "I2C_SDA", "27": "BOOT", "31": "LED_WIFI", "32": "LED_RADIO", "33": "LED_RX", "34": "LED_TX", "40": "GND", "41": "GND"},
+     "C2913202", "RF_Module:ESP32-S3-WROOM-1")
+part("R32", "10K", R0603, 9.4, 20.9, 0, {"1": "+3V3", "2": "EN"}, "C25804")
+part("C62", "1u/50V", C0603, 11.95, 20.8, 0, {"1": "EN", "2": "GND"}, "C15849")
+part("C56", "100n", C0603, 8.125, 22.5, 0, {"1": "GND", "2": "+3V3"}, "C14663")
+part("C55", "22u/25V", C0805, 8.35, 24.4, 0, {"1": "GND", "2": "+3V3"}, "C45783")
+part("C73", "100n", C0603, 27.6, 17.4, 0, {"1": "ISENSE", "2": "GND"}, "C14663")
+part("SW2", "B3U-1000P (BOOT)", ("Button_Switch_SMD", "SW_SPST_B3U-1000P"), 29.0, 2.2, 0, {"1": "BOOT", "2": "GND"}, "C231329", "Switch:SW_Push")
+# ---------------------------------------------------------------- lights on the top edge: WIFI, 12V (radio supply), RX, TX, PWR
+# The first four hang on outputs of the module; PWR is fed from the 3.3 V rail directly, so it also lights without firmware.
+# The green lights are InGaN (2.7 to 3.7 V at 20 mA, about 2.8 V at 1 mA): 470 Ohm from 3.3 V gives them about 1 mA.  Red and yellow (about 1.9 V) get 0.9 mA
+# through 1.5 kOhm.  PWR is on all the time and is kept dimmer.
+LEDS = [("D1", "GREEN", "C12624", "R14", "470R", "C23179", "LED_WIFI", "WIFI"), ("D3", "YELLOW", "C2287", "R17", "1.5K", "C22843", "LED_RADIO", "12V"),
+        ("D4", "GREEN", "C12624", "R19", "470R", "C23179", "LED_RX", "RX"), ("D2", "RED", "C2286", "R15", "1.5K", "C22843", "LED_TX", "TX"),
+        ("D9", "GREEN", "C12624", "R16", "1.5K", "C22843", "+3V3", "PWR")]
+LED_X0, LED_DX, LED_Y, LEDR_Y = 33.4, 3.3, 1.4, 3.0
+for i, (d, col, lc, r, rv, rl, src, name) in enumerate(LEDS):
+    part(d, col, LED0603, LED_X0 + i * LED_DX, LED_Y, 0, {"1": "GND", "2": d + "_A"}, lc, "Device:LED")
+    part(r, rv, R0603, LED_X0 + i * LED_DX, LEDR_Y, 0, {"1": src, "2": d + "_A"}, rl)
+# ---------------------------------------------------------------- audio codec (group as on rev 2)
+CX, CY = codec(132.0, 139.4)
+part("U5", "ES8311", ("Package_DFN_QFN", "QFN-20-1EP_3x3mm_P0.4mm_EP1.65x1.65mm"), CX, CY, 270,
+     {"1": "I2C_SCL", "2": "MCLK_R", "3": "+3V3", "4": "+3V3", "5": "GND", "6": "BCLK_R", "7": "I2S_DIN", "8": "I2S_LRCK", "9": "I2S_DOUT", "10": "GND",
+      "11": "+3V3A", "12": "CODEC_OUT", "14": "DACVREF", "15": "ADCVREF", "16": "VMID", "17": "MIC_N", "18": "MIC_P", "19": "I2C_SDA", "20": "GND", "21": "GND"},
+     "C962342", "omniptt:ES8311")
+part("R38", "22R", R0603, 27.9, 7.1, 0, {"1": "I2S_MCLK", "2": "MCLK_R"}, "C23345")
+part("R39", "22R", R0603, 27.9, 8.6, 0, {"1": "I2S_BCLK", "2": "BCLK_R"}, "C23345")
+part("C59", "100n", C0603, CX - 2.0, CY - 3.6, 0, {"1": "GND", "2": "+3V3"}, "C14663")
+part("R36", "5.1K", R0603, 40.55, 5.6, 180, {"1": "+3V3", "2": "I2C_SDA"}, "C23186")
+part("R37", "5.1K", R0603, 36.6, 5.8, 180, {"1": "+3V3", "2": "I2C_SCL"}, "C23186")
+part("C58", "100n", C0603, *codec(128.9, 142.6), 0, {"1": "GND", "2": "+3V3A"}, "C14663")
+part("C57", "10u/10V", C0603, *codec(128.9, 144.3), 0, {"1": "GND", "2": "+3V3A"}, "C19702")
+part("FB12", BEAD, L0603, *codec(128.9, 146.0), 0, {"1": "+3V3", "2": "+3V3A"}, "C1002")
+part("C64", "1u/50V", C0603, *codec(131.3, 143.5), 90, {"1": "TXA", "2": "CODEC_OUT"}, "C15849")
+part("C65", "1u/50V", C0603, *codec(132.8, 143.5), 90, {"1": "GND", "2": "DACVREF"}, "C15849")
+part("C66", "1u/50V", C0603, *codec(134.3, 143.5), 90, {"1": "GND", "2": "ADCVREF"}, "C15849")
+part("C67", "1u/50V", C0603, *codec(135.8, 143.5), 90, {"1": "GND", "2": "VMID"}, "C15849")
+part("C69", "1u/50V", C0603, *codec(136.2, 139.4), 0, {"1": "MIC_P", "2": "AF_RX"}, "C15849")
+part("C68", "1u/50V", C0603, *codec(136.2, 141.0), 0, {"1": "MIC_N", "2": "GND"}, "C15849")
+# ---------------------------------------------------------------- audio level matching
+part("R41", "1.5K", R0603, *codec(139.2, 139.4), 0, {"1": "AF_RX", "2": "GND"}, "C22843")
+part("C70", "1n", C0603, *codec(139.2, 137.8), 0, {"1": "AF_RX", "2": "GND"}, "C1588")
+part("R40", "10K", R0603, *codec(139.2, 141.0), 0, {"1": "AF_RX", "2": "RADIO-SPK"}, "C25804")
+part("R42", "10K", R0603, *codec(133.0, 145.6), 0, {"1": "TXA", "2": "AF_TX"}, "C25804")
+part("R43", "1.5K", R0603, *codec(136.0, 145.6), 0, {"1": "AF_TX", "2": "GND"}, "C22843")
+part("C13", "4.7u/16V", C0603, *codec(136.0, 147.3), 0, {"1": "AF_TX", "2": "RADIO-MIC"}, "C19666")
+# ---------------------------------------------------------------- PTT (also the data line to a K1 radio), data from the radio
+part("R27", "100K", R0603, 44.1, 7.0, 0, {"1": "GND", "2": "Q1_B"}, "C25803")
+part("R11", "1.5K", R0603, 44.1, 8.6, 0, {"1": "PTT", "2": "Q1_B"}, "C22843")
+part("Q1", "MMBT3904", ("Package_TO_SOT_SMD", "SOT-23"), 47.3, 7.8, 0, {"1": "Q1_B", "2": "GND", "3": "Q1_C"}, "C20526", "Transistor_BJT:MMBT3904")
+part("R13", "22R", R0603, 49.4, 8.0, 270, {"1": "Q1_C", "2": "RADIO-PTT1"}, "C23345")
+part("R9", "4.7K", R0603, 51.8, 7.2, 0, {"1": "RADIO-TX", "2": "RADIO_URX"}, "C23162")
+# ---------------------------------------------------------------- radio connection: C-L-C filter in every line, plug lands on the edge, screw terminal
+CHAIN_X = [45.2, 47.2, 49.2, 51.2]; CHAIN_Y = (11.3, 14.2, 17.1)
+K1 = [("MIC", "RADIO-MIC", "1n"), ("PTT", "RADIO-PTT1", "100p"), ("TX", "RADIO-TX", "100p"), ("SPK", "RADIO-SPK", "1n")]
+CAPL = {"1n": "C1588", "100p": "C14858"}
+for i, (n, inner, cb) in enumerate(K1):
+    part("C%d" % (36 + i), cb, C0603, CHAIN_X[i], CHAIN_Y[0], 90, {"1": inner, "2": "GND"}, CAPL[cb])
+    part("FB%d" % (5 + i), BEAD, L0603, CHAIN_X[i], CHAIN_Y[1], 270, {"1": inner, "2": "K_" + n}, "C1002")
+    part("C%d" % (31 + i), "100p", C0603, CHAIN_X[i], CHAIN_Y[2], 270, {"1": "K_" + n, "2": "GND"}, "C14858")
+part("J5", "K1 plugs", ("omniptt", "K1_Plug_Lands_AIOC"), K1_AT[0], K1_AT[1], 0,
+     {"1": "K_SPK", "2": "K_TX", "3": "GND", "5": "K_MIC", "6": "K_PTT"}, "", "omniptt:K1_Plugs", "2.5 mm and 3.5 mm jack plugs with solder lugs, hand-soldered; pad 4 (3.5 mm tip) open")
+# ---------------------------------------------------------------- expansion: two top-entry sockets (1 mm pitch, JST SH pattern) on the left edge, below the module
+# The part is the HC-1.0-4PLT by HCTL: JST's own BM04B-SRSS-TB (C160390) was not in stock at JLCPCB.  It has the same pin and tab positions (its drawing
+# puts the two rows of pads 2.48 mm apart, JST 2.53 mm); the pads here are those of the JST drawing, which are a little shorter than HCTL draws them.
+# J3 has the pin order of Qwiic / STEMMA QT (GND, 3V3, SDA, SCL); J4 the same with TXD and RXD in place of the bus lines.  Module pins IO4..IO7 (all four
+# can also be analogue inputs).  Every signal line: 470 Ohm in series and 100 pF to ground at the socket.  The 3.3 V pins hang on the module's own
+# decoupling capacitors, 4 mm away.  No pull-ups: boards made for this socket carry their own.
+JX = 8.7; J3Y, J4Y = 28.8, 35.29                          # 6.5 mm apart: the bodies are 6.3 mm long
+JSH = ("Connector_JST", "JST_SH_BM04B-SRSS-TB_1x04-1MP_P1.00mm_Vertical"); JSYM = "Connector_Generic_MountingPin:Conn_01x04_MountingPin"
+part("J3", "HC-1.0-4PLT", JSH, JX, J3Y, 270, {"1": "GND", "2": "+3V3", "3": "X_SDA", "4": "X_SCL", "MP": "GND"}, "C2845372", JSYM, "I2C: GND 3V3 SDA SCL (the pin order of Qwiic); 4-pin socket with 1 mm pitch, top entry, takes JST SH plugs; pin 1 towards the module")
+part("J4", "HC-1.0-4PLT", JSH, JX, J4Y, 270, {"1": "GND", "2": "+3V3", "3": "X_TX", "4": "X_RX", "MP": "GND"}, "C2845372", JSYM, "serial: GND 3V3 TXD RXD (TXD is the module's output); same socket as J3; pin 1 towards the module")
+XC = [11.95, 13.2, 14.45, 15.7]; XR = (31.3, 35.775)       # four columns, two rows of upright parts; the bus lines of J3 in the upper row
+part("C90", "100p", C0603, XC[0], XR[0], 270, {"1": "X_SDA", "2": "GND"}, "C14858")
+part("R70", "470R", R0603, XC[1], XR[0], 270, {"1": "X_SDA", "2": "EXP_SDA"}, "C23179")
+part("R71", "470R", R0603, XC[2], XR[0], 270, {"1": "X_SCL", "2": "EXP_SCL"}, "C23179")
+part("C91", "100p", C0603, XC[3], XR[0], 270, {"1": "X_SCL", "2": "GND"}, "C14858")
+part("C92", "100p", C0603, XC[0], XR[1], 270, {"1": "GND", "2": "X_RX"}, "C14858")
+part("R72", "470R", R0603, XC[1], XR[1], 270, {"1": "EXP_RX", "2": "X_RX"}, "C23179")
+part("R73", "470R", R0603, XC[2], XR[1], 270, {"1": "EXP_TX", "2": "X_TX"}, "C23179")
+part("C93", "100p", C0603, XC[3], XR[1], 270, {"1": "GND", "2": "X_TX"}, "C14858")
+for i, (x, y) in enumerate(HOLES): part("H%d" % (i + 1), "M2.5", ("MountingHole", "MountingHole_2.7mm_M2.5"), x, y, 0, {}, "", "Mechanical:MountingHole", "no part")
+
+for _p in P: _p["x"] += OX; _p["y"] += OY
+def pcbnet(n): return n if n == "GND" else "/" + n
+# part numbers that were not looked up: none.  All 37 were read on JLCPCB's parts pages on 14 December 2026 (name, value, class, stock)
+UNVERIFIED_LCSC = set()

@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "omniptt")(type "KiCad")(uri "${KIPRJMOD}/omniptt.pretty")(options "")(descr "Brionix OmniPTT: footprints that are not in KiCad 7's own libraries"))
+)

@@ -1,0 +1,80 @@
+# Case for the OmniPTT (revision 4 board)
+
+A tray and a lid that follow the outline of the board, held together by two screws that also clamp the board.
+Both parts print without supports.
+
+![The case, closed](../doc/img/case-closed.jpg)
+
+> **Not printed yet.** The model is checked by calculation against the board (see below). Nobody has printed it, put a
+> board in it or held it against a radio. Expect to adjust a clearance or two after the first print.
+
+| | |
+|---|---|
+| Outside | 62.7 × 43.0 × 12.2 mm; the screw terminal stands 2.1 mm above the lid. 64.4 mm long with the closed side |
+| Walls, floor, lid | 1.6 mm |
+| Room | 0.4 mm around the board, 3.0 mm under it, 4.8 mm above it |
+| Openings | USB-C on the long side, the screw terminal through the lid and the wall next to it, five 1.8 mm holes above the lights, a 2.4 mm hole above the BOOT button (press with a paper clip), one window of 4 × 13.6 mm in the lid above the two expansion sockets |
+| Lettering | Sunk 0.4 mm into the lid: the logo, the name of every light and of every terminal, I2C and SER next to the sockets |
+| Screws | Two M2.5 × 12 mm, countersunk head. They cut their own thread in the tray (holes of 2.1 mm). One sits in the upper right corner, the other between the USB-C socket and the screw terminal |
+| Plastic | 11 cm³, about 14 g |
+
+More pictures: [opened](../doc/img/case-open.jpg), [the radio side](../doc/img/case-radio-side.jpg),
+[the parts as they are printed](../doc/img/case-print.jpg).
+
+## Which file
+
+| File | For |
+|---|---|
+| `omniptt-case.3mf` | A board with the two jack plugs soldered to its edge, plugged straight into the radio. The case ends flush with that edge (0.3 mm past the board), open between floor and lid, so the plugs go in as far as they do without a case |
+| `omniptt-case-closed-side.3mf` | A board without jack plugs, wired through the screw terminal. That side is a closed wall |
+
+Each 3MF holds the tray and the lid, lying the way they are printed. The same parts are here as STL and STEP files
+(`omniptt-case-tray`, `omniptt-case-lid`, and the two `closed-side` parts).
+
+## Printing (Bambu Lab, Bambu Studio)
+
+1. Open the 3MF in Bambu Studio. It reports that the file does not come from Bambu Studio and loads the shapes only:
+   that is right. Tray and lid lie flat on the plate, the lid with its outer face down. Do not turn them over.
+2. 0.4 mm nozzle, 0.20 mm layers, no supports, no brim. Everything else as the profile has it.
+3. Material: **PETG** (or ABS or ASA). With the radio transmitting for a long time the parts inside run up to about
+   30 degrees warmer than the room ([calculation](../doc/design-calculations.md#9-heat)); PLA softens from about 55 °C,
+   which a case in the sun then reaches.
+4. The lid's face lies on the plate, so it takes the plate's finish. The lettering is two layers deep. For lettering
+   in a second colour, change filament after layer 2: the face is then in the first colour and the letters show the
+   second colour behind it.
+
+Roughly half an hour of printing and 14 g of filament: an estimate, not a slicer result.
+
+## Putting it together
+
+1. Solder the screw terminal first, and the jack plugs if you use them.
+2. Lower the board into the tray, USB-C socket into its slot. It rests on five posts.
+3. Put the lid on: the terminal comes up through its opening, the rim under the lid centres it.
+4. Two M2.5 × 12 screws through lid and board. The first time they cut their thread: turn slowly and stop when the
+   head is down. A 10 mm screw is too short to hold.
+
+## What was checked
+
+- `omniptt_case.py` builds the case from the same numbers as the board (outline, holes, positions and heights of the
+  module, USB-C socket, terminal, inductor, expansion sockets, lights and button) and intersects tray and lid with
+  those parts:
+  no overlap anywhere, and tray and lid do not overlap each other.
+- All four parts are closed solids; both 3MF files contain two objects lying on the plate.
+- Looked at in renders with the board inside, from above, from the radio side and opened.
+
+Not checked: a slicer, a print, real jack plugs (their bodies differ per make: the floor is 3.6 mm below the centre
+of the plugs, the lid 5.4 mm above it), a real USB-C cable (the pocket around the socket takes a plug body of up to
+13 × 7.2 mm), and the fit against the radio. On the radio side the case is 2 mm thicker than the bare board above the
+step in the board's edge; whether a UV-5R leaves that room is not known.
+
+Known limits: the two screws are in the upper right corner and at the middle of the lower edge, so the left end of
+the board is not screwed down. It lies on two rests, and a pad under the lid stands 0.3 to 0.6 mm above the module's
+metal cover, so that pulling a plug out of a socket cannot lift that end further than that. The lid is only centred
+at its left end. The plugs of the expansion sockets go in from above and their
+cables leave through the lid. The lights are seen through plain holes, best from straight above; there are no
+ventilation slots.
+
+## Changing it
+
+The numbers are at the top of `omniptt_case.py` (wall, clearances, heights, hole sizes). With CadQuery installed
+(`pip install cadquery trimesh`), `python3 omniptt_case.py` writes all files again and repeats the fit check.

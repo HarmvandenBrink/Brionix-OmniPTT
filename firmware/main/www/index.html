@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>OmniPTT</title><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='-70%20-20%20140%20140'%3E%3Crect%20x='-70'%20y='-20'%20width='140'%20height='140'%20rx='30'%20fill='%230b1f3a'/%3E%3Cg%20fill='none'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M0,0C-14.3,0%20-34,13.2%20-34,23.5S-14.3,47%200,47C-16,47%20-38,61.8%20-38,73.5S-16,100%200,100'%20stroke='%2300b3a4'%20stroke-width='5.5'/%3E%3Cpath%20d='M0,100V0C14.3,0%2034,13.2%2034,23.5S14.3,47%200,47C16,47%2038,61.8%2038,73.5S16,100%200,100'%20stroke='%23f5f7fa'%20stroke-width='13'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+:root{color-scheme:dark}
+body{font-family:system-ui,sans-serif;background:#14181d;color:#e8eaed;margin:0;min-height:100vh;display:grid;place-items:center;-webkit-user-select:none;user-select:none}
+main{width:min(420px,92vw);display:grid;gap:16px;padding:16px 0}
+h1{font-size:20px;margin:0;display:flex;justify-content:space-between;align-items:center}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#1e242b;border-radius:10px;padding:12px 14px}
+.dot{width:12px;height:12px;border-radius:50%;background:#555;display:inline-block;margin-right:8px}
+.dot.on{background:#3ddc84}.dot.tx{background:#ff5252}.dot.err{background:#ffb300}
+meter{width:100%;height:14px}
+button{font-size:16px;padding:10px 14px;border-radius:8px;border:1px solid #3a424c;background:#262d36;color:inherit;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+#ptt{font-size:26px;font-weight:600;padding:44px 0;border-radius:16px;background:#2f6fde;border-color:#2f6fde;touch-action:none}
+#ptt.tx{background:#d32f2f;border-color:#d32f2f}
+#msg,#warn{min-height:1.3em;color:#ffb74d;font-size:14px}
+#warn:empty,#prog:empty{display:none}
+#prog{color:#8ab4f8;font-size:14px}
+small{color:#9aa4af}
+.logo{height:1.15em;vertical-align:-.2em;margin-right:.4em}
+</style></head><body><main>
+<h1><span><svg class="logo" viewBox="-48 -9 96 118" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M0,0C-14.3,0 -34,13.2 -34,23.5S-14.3,47 0,47C-16,47 -38,61.8 -38,73.5S-16,100 0,100" stroke="#00b3a4" stroke-width="5.5"/><path d="M0,100V0C14.3,0 34,13.2 34,23.5S14.3,47 0,47C16,47 38,61.8 38,73.5S16,100 0,100" stroke="currentColor" stroke-width="13"/></g></svg>OmniPTT</span><small id="conn">connecting</small></h1>
+<div class="row"><span><span id="rxdot" class="dot"></span><span id="state">idle</span></span><small id="timer"></small></div>
+<div class="row"><meter id="level" min="0" max="0.3" value="0"></meter></div>
+<button id="start">Start audio</button>
+<button id="ptt" disabled>Hold to talk</button>
+<div class="row" id="powerrow"><span>Radio power</span><button id="power">-</button></div>
+<div class="row"><small id="info">-</small><a href="/settings" style="color:#8ab4f8;font-size:14px">Settings</a></div>
+<div id="prog"></div>
+<div id="warn"></div>
+<div id="msg"></div>
+<small>Hold the button or the space bar to transmit. Release to listen.</small>
+</main>
+<script>
+const RATE = 16000, $ = id => document.getElementById(id);
+let ws, ctx, playTime = 0, micNode, micStream, transmitting = false, st = {}, txStart = 0, wantPtt = false, tailUntil = 0;
+
+async function connect() {
+  let ticket;
+  try {                                               // a one-time ticket from the signed-in session opens the WebSocket
+    const r = await fetch("/api/ticket", { cache: "no-store" });
+    if (r.status === 403) { location.href = "/login"; return; }
+    ticket = (await r.json()).ticket;
+  } catch (e) { $("conn").textContent = "disconnected"; setTimeout(connect, 2000); return; }
+  ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
+  ws.binaryType = "arraybuffer";
+  ws.onopen = () => { ws.send(JSON.stringify({ type: "auth", ticket })); $("conn").textContent = "connected"; };
+  ws.onclose = () => { $("conn").textContent = "disconnected"; stopTx(); setTimeout(connect, 2000); };
+  ws.onmessage = ev => {
+    if (typeof ev.data !== "string") { play(ev.data); return; }
+    const m = JSON.parse(ev.data);
+    if (m.type === "status") { st = m; if (!m.ptt && transmitting && Date.now() - txStart > 1500) { transmitting = false; wantPtt = false; } render(); }   // the transmitter is off: follow it
+    else if (m.type === "ptt_ack") { if (m.ok && wantPtt) { transmitting = true; txStart = Date.now(); } else { transmitting = false; if (!m.ok) $("msg").textContent = "Cannot transmit right now."; } render(); }
+    else if (m.type === "tx_stopped") { transmitting = false; $("msg").textContent = "Transmission stopped: " + m.reason; render(); }
+    else if (m.type === "power_refused") $("msg").textContent = "Radio not switched on: " + m.reason + ".";
+  };
+}
+function render() {
+  const tx = st.ptt, mine = transmitting || Date.now() < tailUntil;      // the transmitter stays on for a moment after release
+  $("rxdot").className = "dot" + (st.error ? " err" : tx ? " tx" : st.receiving ? " on" : "");
+  $("state").textContent = st.error ? st.error : st.prog ? "programming mode" : tx ? (mine ? "transmitting" : "someone else is transmitting") : st.receiving ? "receiving" : "idle";
+  $("prog").textContent = st.prog ? "The radio's serial port is open for CHIRP; transmitting is blocked (" + Math.floor(st.prog / 60) + ":" + String(st.prog % 60).padStart(2, "0") + " left). Close it in Settings." : "";
+  $("level").value = st.rx_level || 0;
+  $("ptt").className = transmitting ? "tx" : "";
+  $("ptt").disabled = !ctx || !st.tx_enabled || (st.power_control && !st.power) || (tx && !mine);
+  $("powerrow").style.display = st.power_control ? "" : "none";
+  $("power").textContent = st.power ? "On - switch off" : "Off - switch on";
+  $("warn").textContent = st.warn ? "Check the radio: " + st.warn + "." : "";
+  $("info").textContent = (st.vin != null ? st.vin.toFixed(1) + " V" : "-") + (st.power_control && st.power && st.iradio != null ? " \u00b7 radio " + st.iradio.toFixed(2) + " A" : "") + (st.rssi ? " \u00b7 Wi-Fi " + st.rssi + " dBm" : "") + (st.fw ? " \u00b7 v" + st.fw : "");
+  $("timer").textContent = transmitting ? Math.max(0, Math.ceil(st.tx_timeout - (Date.now() - txStart) / 1000)) + " s left" : "";
+}
+function play(buf) {
+  if (!ctx || transmitting) return;
+  const pcm = new Int16Array(buf), ab = ctx.createBuffer(1, pcm.length, RATE), ch = ab.getChannelData(0);
+  for (let i = 0; i < pcm.length; i++) ch[i] = pcm[i] / 32768;
+  const src = ctx.createBufferSource(); src.buffer = ab; src.connect(ctx.destination);
+  const now = ctx.currentTime;
+  if (playTime < now + 0.02 || playTime > now + 0.6) playTime = now + 0.08;   // small jitter buffer, resync when late
+  src.start(playTime); playTime += ab.duration;
+}
+const workletSrc = `class Cap extends AudioWorkletProcessor{constructor(){super();this.b=[];this.n=0}
+process(inp){const c=inp[0][0];if(c){this.b.push(new Float32Array(c));this.n+=c.length;
+if(this.n>=640){const o=new Int16Array(this.n);let k=0;for(const a of this.b)for(let i=0;i<a.length;i++){const v=Math.max(-1,Math.min(1,a[i]));o[k++]=v*32767}
+this.port.postMessage(o.buffer,[o.buffer]);this.b=[];this.n=0}}return true}}
+registerProcessor("cap",Cap)`;
+async function startAudio() {
+  ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: RATE });
+  await ctx.resume();
+  $("start").style.display = "none"; $("msg").textContent = "";
+  if (ctx.sampleRate !== RATE) { $("msg").textContent = "This browser cannot run audio at 16 kHz; use a current version of Chrome, Edge, Firefox or Safari."; render(); return; }
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([workletSrc], { type: "application/javascript" })));
+    micNode = new AudioWorkletNode(ctx, "cap", { numberOfOutputs: 0 });
+    micNode.port.onmessage = ev => { if (transmitting && ws && ws.readyState === 1) ws.send(ev.data); };
+    ctx.createMediaStreamSource(micStream).connect(micNode);
+  } catch (e) { $("msg").textContent = "Listening only: microphone not available (" + e.message + "). The page must be opened over HTTPS."; micNode = null; }
+  render();
+}
+function startTx() { if (!micNode || wantPtt || $("ptt").disabled || !ws || ws.readyState !== 1) return; wantPtt = true; $("msg").textContent = ""; ws.send(JSON.stringify({ type: "ptt", on: true })); }
+function stopTx() { if (!wantPtt && !transmitting) return; wantPtt = false; transmitting = false; tailUntil = Date.now() + 600; if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: "ptt", on: false })); render(); }
+$("start").onclick = startAudio;
+$("ptt").addEventListener("pointerdown", e => { e.preventDefault(); $("ptt").setPointerCapture(e.pointerId); startTx(); });
+for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) $("ptt").addEventListener(ev, stopTx);
+$("ptt").addEventListener("contextmenu", e => e.preventDefault());
+document.addEventListener("keydown", e => { if (e.code === "Space" && !e.repeat) { e.preventDefault(); startTx(); } });
+document.addEventListener("keyup", e => { if (e.code === "Space") stopTx(); });
+window.addEventListener("blur", stopTx);
+document.addEventListener("visibilitychange", () => { if (document.hidden) stopTx(); });
+$("power").onclick = () => { if (!ws || ws.readyState !== 1 || (st.power && !confirm("Switch the radio off?"))) return; $("msg").textContent = ""; ws.send(JSON.stringify({ type: "power", on: !st.power })); };
+setInterval(render, 500);
+setInterval(() => { if (ws && ws.readyState === 1) ws.send('{"type":"ping"}'); }, 5000);   // keeps the connection marked as in use
+connect();
+</script></body></html>

@@ -1,0 +1,12 @@
+__pycache__/
+*.kicad_prl
+*-backups/
+fp-info-cache
+firmware/build/
+firmware/sdkconfig
+firmware/sdkconfig.old
+firmware/managed_components/
+firmware/host_test/build/
+firmware/host_test/sdkconfig
+firmware/host_test/sdkconfig.old
+*.so

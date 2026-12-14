@@ -1,0 +1,179 @@
+# OmniPTT firmware
+
+Firmware 0.4.0 for the Brionix OmniPTT board, revision 4 (ESP32-S3-WROOM-1-N16R8 with an ES8311 audio codec). It joins
+your Wi-Fi network and serves a web page over HTTPS for listening to and talking through the radio. It can also lend the
+radio's serial port to a programming program such as CHIRP.
+
+> Not run on hardware yet. It compiles without warnings with ESP-IDF 5.5.6 (binary 1.0 MB, GCC's static analyzer finds
+> nothing in its nine source files), and its web part, supervision, lights and programming mode pass the tests in
+> [`host_test`](host_test) on a PC. Audio, codec settings, HTTPS, Wi-Fi, the pins and the serial port on the chip are
+> untested. Other ESP-IDF versions were not tried. This version is for the revision 3 and revision 4 boards: the pins differ from
+> revision 2.
+
+## Build and flash
+
+You need [ESP-IDF](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/get-started/) 5.5 (5.1 to 5.4 should
+work but were not tried; not 6.x: the codec driver uses the older I2C interface). The build downloads two Espressif
+components from the component registry: the ES8311 driver and mDNS.
+
+```sh
+cd firmware
+idf.py set-target esp32s3
+idf.py build
+idf.py -p /dev/ttyACM0 flash monitor      # USB-C socket of the board; on Windows a COM port
+```
+
+The board appears as a USB serial port. If flashing does not start, hold BOOT while plugging in the cable.
+Later versions can be uploaded from the settings page (`build/omniptt.bin`).
+
+## How it works
+
+| File | Task |
+|---|---|
+| `main/main.c` | Start-up, Wi-Fi, BOOT button, main loop |
+| `main/web.c` | HTTPS server, sign-in, settings, firmware upload, WebSocket for audio and control, transmit safeguards |
+| `main/audio.c` | ES8311 over I2S (16 kHz mono): receive level, squelch gate, transmit buffer |
+| `main/radio.c` | The pins: PTT, radio power (eFuse), supply voltage and radio current measurement, lights, the radio's serial port |
+| `main/guard.c` | Supervision: decides from voltage, current and the eFuse's fault signal when the radio may be switched on and when it must be switched off |
+| `main/leds.c` | What the four lights show |
+| `main/prog.c` | Programming mode: the radio's serial port as a TCP port |
+| `main/settings.c` | Settings in flash (NVS), password hash, session token |
+| `main/tls.c` | Makes the board's own key and certificate on first start |
+| `main/www/` | The pages, embedded in the firmware |
+| `main/omniptt.h` | Pin assignment and shared declarations |
+
+**Start-up.** The PTT and radio-power outputs are set low before anything else. Without stored Wi-Fi details or device
+password the board starts in setup mode: an open access point `OmniPTT-Setup-xxxx` with a setup page on `http://192.168.4.1`.
+Otherwise it joins the network, starts the codec and the HTTPS server on port 443, and announces itself as `omniptt.local`.
+
+**Sign-in.** The password is stored as PBKDF2-HMAC-SHA256 (10 000 rounds, random salt). A correct password gives a session
+cookie (`HttpOnly`, `Secure`, `SameSite=Strict`) that the browser keeps for 30 days and that stops working when the
+password changes. Five wrong passwords block
+sign-in for a minute. Changes to settings are refused when the request comes from another web site.
+
+**WebSocket** (`/ws`). The page first fetches a one-time ticket from `/api/ticket` with its session and sends it as the first
+WebSocket message; a ticket is valid for 15 seconds and works once. A connection that has not presented a ticket receives
+nothing, and anything else it sends closes it. After that:
+
+| Direction | Message |
+|---|---|
+| both | Binary frames: audio, 16 kHz mono, signed 16 bit little-endian. The board sends 20 ms frames, the page 40 ms |
+| page → board | `{"type":"ptt","on":true}` / `false`, `{"type":"power","on":true}` / `false`, `{"type":"ping"}` |
+| board → page | `{"type":"status", ...}` twice a second: `ptt`, `power`, `receiving`, `rx_level`, `vin` (supply, V), `iradio` (radio current, A), `rssi`, `tx_timeout`, `tx_enabled` (false in programming mode), `prog` (seconds of programming mode left), `error`, `warn`, `fw` |
+| board → page | `{"type":"ptt_ack","ok":true}` / `false`, `{"type":"tx_stopped","reason":"..."}`, `{"type":"power_refused","reason":"..."}` |
+
+**Transmit safeguards.** Only one user transmits at a time. The transmitter is released when that user's connection ends,
+when no audio has arrived for 2 seconds, after the time limit (setting, 10 to 600 s, default 120 s), and when the radio is
+switched off. These limits run in the main loop, separately from the web server task. A watchdog restarts the chip if the
+main loop stops, and the outputs are off after any restart.
+
+**Supply and radio current.** The radio is fed through an eFuse (TPS259470A) that the firmware switches with one pin. The
+eFuse limits the current by itself (2.5 to 3.1 A), switches off on a short circuit or a lasting overload and then pulls
+its fault line low (left alone it would try again after 110 ms; the firmware switches it off within 40 ms and keeps it off); its monitor output gives the radio current (0.218 V per A). `guard.c` reads the supply voltage, the
+radio current and the fault line every 20 ms. The radio is not switched on below 10.5 V or above 16 V (a USB-C charger
+without a 12 V output leaves the board at 5 V), and it is switched off when the supply stays below 9 V for 0.3 s or above
+16 V for 0.1 s, when the radio draws more than 2.4 A for 0.1 s, when the eFuse reports a fault for 40 ms (overload,
+short circuit, or a supply that fell below what the radio's capacitor still holds), and when the radio draws transmit
+current for longer than the set time while nobody holds the button. The reason stays on the page
+until the radio is switched on again; switching on again also releases the eFuse. While the button is held and the radio draws less than the transmit threshold, the
+page shows a warning. With "Switch the radio on at start-up" the radio is switched on as soon as the supply has been in
+range for 0.2 s; after 5 s without 12 V the attempt ends with a message. `guard.c` uses no hardware of its own, so the
+PC test runs it unchanged.
+
+**Audio.** Received audio goes to every signed-in user, except while the board itself transmits. Transmit audio waits
+until 100 ms is queued, to ride out network jitter, and plays out for 250 ms after the button is released. The codec's
+input amplifier is set by *Receive gain* (0 to 30 dB) and its output by *Transmit level* (0 to −40 dB): the driver's
+default of 30 dB input gain is meant for a microphone capsule and would overload on the radio's speaker signal.
+
+**Firmware update.** An upload is written to the second firmware slot and started. It is kept only when it gets as far
+as a working network connection and web server; otherwise the next restart returns to the previous version.
+
+## Lights
+
+| Light | Meaning |
+|---|---|
+| PWR (green) | The board has 3.3 V. Not driven by the firmware |
+| WIFI (green) | Slow blinking: waiting for first-time setup. Fast blinking: joining the network. On: connected. On with a short gap every 2 s: connected and somebody has the operating page open |
+| 12V (yellow) | On: radio supply switched on. Fast blinking: switched off because of a fault (the page says which). Off: switched off |
+| RX (green) | The radio receives a signal (audio above the threshold) |
+| TX (red) | Transmitting |
+| RX and TX in turn | Programming mode: the radio's serial port is open |
+
+## Programming the radio with CHIRP
+
+The K1 connector also carries the radio's serial port, the one a programming cable uses. In programming mode the board is
+that cable: it opens TCP port 8023, and what arrives there goes to the radio and back.
+
+1. Switch the radio on (operating page), then open *Settings* and press **Open the serial port for 15 minutes**.
+2. On the same computer, turn the TCP port into a serial port. Linux and macOS:
+   ```sh
+   socat pty,link=$HOME/omniptt-tty,raw,echo=0 tcp:omniptt.local:8023,nodelay
+   ```
+   Windows needs a program that presents a TCP connection as a COM port; none was tried.
+3. In CHIRP choose *Download from radio*, pick *Custom...* as the port and enter the path of `omniptt-tty` in full
+   (CHIRP's own notes on [radios behind a helper program](https://chirpmyradio.com/projects/chirp/wiki/BLERadios) use
+   the same route). Vendor and model as for a cable.
+4. Press **Close it now** when done, or let the time run out.
+
+What to know:
+
+- The port is plain TCP without a password of its own. It exists only while programming mode is on, takes one connection
+  and only from the computer whose browser switched it on, and closes after the time asked for (10 s to 1 h).
+- Transmitting is blocked meanwhile: the radio's data input is its PTT line. Serial data pulls that line low for less
+  than a millisecond per byte at 9600 baud. Should a radio take that for the talk button, the supervision above switches
+  it off after the set time.
+- The speed is a setting (default 9600 baud, which the UV-5R uses). The board cannot follow a program that changes speed.
+- CHIRP wakes a UV-5R with seven bytes sent 10 ms apart. A network does not keep such gaps, so the board passes the first
+  bytes of a session on one at a time with a pause in between (setting, default 10 ms) until the radio answers; after
+  that everything goes through as it arrives. Set the pause to 0 for a radio that does not like it.
+- Not tried with a real radio. The PC test runs a download and an upload against a simulated UV-5R.
+
+## Settings
+
+| Setting | Default | Remark |
+|---|---|---|
+| Longest transmission | 120 s | 10 to 600 s |
+| Receive gain | 18 dB | Input clips at about 1.2 V RMS from the radio's speaker output at this setting |
+| Transmit level | −12 dB | Adjust while listening on a second receiver |
+| Only pass audio above this level | 0 | 0 sends everything; the radio's own squelch normally does this job |
+| Radio is powered through this device | yes | "no" hides the power button and allows transmitting without it |
+| Switch the radio on at start-up | no | Waits for the supply to reach 12 V |
+| Radio current above which it counts as transmitting | 0.55 A | 0.2 to 2.5 A. Set it between the currents the page shows while listening and while transmitting |
+| Switch the radio off when it transmits without the button | 5 s | 0 to 60 s; 0 switches this protection off (needed when the radio's own talk button is used as well) |
+| Speed of the radio's serial port | 9600 baud | 1200 to 115200; used in programming mode |
+| Pause between the first bytes sent to the radio | 10 ms | 0 to 50 ms, 0 = none; see *Programming the radio with CHIRP* |
+| Host name | omniptt | Changing network settings restarts the board |
+
+## Tests
+
+`host_test` builds `web.c`, `settings.c`, `guard.c`, `leds.c` and `prog.c` unchanged for the PC (ESP-IDF's "linux" target)
+with a simulated radio and codec. `test_web.py` drives it the way the browser does and checks sign-in, settings, the
+ticket, audio flow in both directions, every transmit safeguard, the supply and radio-current protection with simulated
+measurements, the eFuse fault, the lights and programming mode, including a download and an upload against a simulated
+UV-5R (100 checks). `test_page.py` opens the real pages in headless Chrome with a simulated microphone and operates them
+(27 checks).
+
+```sh
+cd firmware/host_test
+idf.py --preview set-target linux         # needs libbsd-dev on Debian/Ubuntu
+idf.py build
+pip install aiohttp playwright
+python3 test_web.py build/omniptt_host_test.elf
+python3 test_page.py build/omniptt_host_test.elf /usr/bin/google-chrome
+```
+
+The PC build serves plain HTTP on port 8080 and has no Wi-Fi, certificate or firmware upload; those parts, `audio.c` and
+`radio.c` are only compiled, not run.
+
+## Known limits
+
+- Programming mode carries data only. Programs that switch the serial speed or use the control lines of a cable do not work through it.
+- The certificate is self-made and has no alternative names; browsers show a warning.
+- The session has no expiry of its own. Changing the password ends all sessions.
+- No audio compression.
+- The two expansion sockets of the revision 4 board (I2C on IO7 and IO5, serial port on IO4 and IO6) are not used: the
+  four pins are named in `main/omniptt.h` and stay high-impedance. Nothing for a GPS receiver, APRS or a display is in
+  this firmware.
+- The module's extra memory runs with error correction (`CONFIG_SPIRAM_ECC_ENABLE`), which Espressif's datasheet requires for
+  use above 65 °C around the module (up to 85 °C). It costs 1/16 of the 8 MB. Whether the firmware would also manage without
+  the extra memory was not tried.

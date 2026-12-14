@@ -1,0 +1,309 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/brionix-omniptt-on-dark.svg">
+    <img src="brand/brionix-omniptt.svg" alt="Brionix OmniPTT" width="420">
+  </picture>
+</p>
+
+# Brionix OmniPTT
+
+A stand-alone board that puts a Baofeng UV-5R (or another handheld with the two-pin "K1" Kenwood connector) on your network.
+You open a web page on a laptop or phone, listen to the radio and talk through it with a push-to-talk button.
+No Raspberry Pi and no PC: an ESP32-S3 on the board does everything over Wi-Fi.
+
+![The board with its two jack plugs (3D render of the design)](doc/img/render-hero.jpg)
+
+> **Status: revision 4, not built yet.** The board passes the KiCad design-rule check and matches its schematic, the
+> supply and the filters are calculated and simulated, the firmware compiles, and the firmware's web part, supervision,
+> lights and programming mode pass functional tests on a PC. Nothing has been tested on real hardware: not the audio
+> levels, not the codec, not HTTPS on the chip, not the USB-C supply, not the fit on the radio, not the behaviour next to a
+> 5 W transmitter. Treat the first boards as prototypes.
+> See [What has and has not been verified](#what-has-and-has-not-been-verified).
+
+The radio interface follows the [AIOC by Simon Küppers](https://github.com/skuep/AIOC), the project this one grew out
+of. [NOTICE.md](NOTICE.md) has the origin, the credits and the licences.
+
+## What it does
+
+| | |
+|---|---|
+| Listen and talk | Web page over HTTPS: live receive audio, hold-to-talk button (mouse, touch or space bar), level meter |
+| Audio | ES8311 codec, 16 kHz mono, 16 bit; receive gain and transmit level adjustable in the settings page |
+| Radio on/off | Switches the 12 V feed of the radio's battery eliminator through an electronic fuse (TPS259470A): slow start, current limit at 2.8 A, off at once on a short circuit, off above 16.8 V. After a fault it stays off until you switch it on again |
+| Radio supply watch | Measures the supply voltage and the current the radio draws. Switches the radio off when it transmits without the button (stuck transmitter), draws more than 2.4 A, or the supply leaves 9 to 16 V. Warns when the button is held and the radio does not transmit |
+| Safeguards | Transmitter drops when the browser disconnects, when no audio arrives for 2 s, and after a time limit (default 120 s). After a reset or crash the PTT and radio-power outputs are off |
+| Programming | Lends the radio's serial port to CHIRP over the network, for a limited time, switched on from the settings page |
+| Access | Password, sign-in lock after five wrong attempts, up to four users at once (one can transmit at a time) |
+| Supply | A USB-C charger with a 12 V output (USB Power Delivery; the board asks for 12 V by itself). One supply feeds board and radio. 3 A fuse on the board. About 55 mA at 12 V for the board itself (calculated) |
+| Lights | Wi-Fi, radio supply, receiving, transmitting, power |
+| Network | 2.4 GHz Wi-Fi; found as `https://omniptt.local` |
+| Updates | Firmware upload from the settings page, with automatic return to the previous version if the new one does not come up |
+| Expansion | Two small sockets for later additions: I2C in the pin order of Qwiic and STEMMA QT boards, and a serial port (for a GPS receiver, for example). The firmware does not use them yet |
+| Board | 52.7 × 39 mm (59 × 39 mm with the module's antenna, which hangs over the edge), two layers, 1.2 mm, 100 parts on one side, two M2.5 holes |
+| Case | Printable, 63 × 43 × 12 mm, see [`case`](case) |
+
+## How it works
+
+![Block diagram: charger, 12 V request, eFuse and 3.3 V converter, ESP32-S3 with codec and filters, radio, browser](doc/img/block-diagram.png)
+
+**The radio side.** A handheld with a K1 connector has two jacks. The 2.5 mm jack carries the speaker audio and the
+radio's serial data output, the 3.5 mm jack the microphone input and the PTT contact, which is also the radio's serial
+data input. The board connects to those five lines, either with two jack plugs soldered to its edge (it then plugs
+straight into the radio) or with a cable on its screw terminal. A transistor pulls the PTT contact to ground to
+transmit; the speaker signal is divided down and the microphone signal attenuated so that both fit the codec. Every
+line passes a small filter (capacitor, ferrite bead, capacitor) that keeps the radio's own transmit signal out of the
+board.
+
+**Audio.** The ES8311 codec samples the radio's speaker signal and plays the microphone signal, both at 16 kHz, 16 bit,
+mono. The ESP32-S3 talks to it over I2S and I2C.
+
+**Power.** The only supply is the USB-C socket. A small chip (CH224A) asks the charger for 12 V over USB Power
+Delivery. From there the voltage goes two ways: through a buck converter to 3.3 V for the electronics, and through an
+electronic fuse to the radio's battery eliminator. The electronic fuse is the radio's on/off switch and its protection
+in one: it starts slowly, limits the current, opens on a short circuit and reports the current, which the processor
+measures together with the supply voltage. From those two numbers the firmware knows whether the radio is listening or
+transmitting, and switches it off when something is wrong.
+
+**The firmware** (ESP-IDF, C, [`firmware`](firmware)) joins your Wi-Fi network and serves one page over HTTPS. The page
+opens a WebSocket: the board sends the receive audio in 20 ms frames, the page sends the microphone audio while the
+button is held, and short JSON messages carry push-to-talk, radio power and a status line twice a second. The limits
+that keep the transmitter from sticking (connection lost, no audio, time limit) run in the main loop, apart from the
+web server, with a watchdog behind them; after any restart both outputs are off. A first-time setup page on the
+board's own Wi-Fi network takes your network name and a device password. A programming mode hands the radio's serial
+port to [CHIRP](https://chirpmyradio.com) as a network port for a limited time, so the radio can be programmed without
+a cable. [The firmware README](firmware/README.md) describes all of it, including the messages on the WebSocket.
+
+**Expansion.** Four free pins of the module go to two four-pin sockets next to the USB-C socket: J3 for I2C boards and
+J4 with a serial port. Each line has a series resistor and a small capacitor against the radio's signal. They are
+there for later additions such as a GPS receiver for APRS, a display or a sensor; the firmware leaves them alone for
+now.
+
+## The page
+
+| Listening | Transmitting | Sign-in |
+|---|---|---|
+| <img src="doc/img/page-listening.png" alt="The operating page while listening" width="260"> | <img src="doc/img/page-transmitting.png" alt="The operating page while transmitting" width="260"> | <img src="doc/img/page-sign-in.png" alt="The sign-in page" width="230"> |
+
+The firmware's own pages, taken from its PC test build with a simulated radio ([`firmware/host_test`](firmware/host_test)).
+The bar is the receive level, the line under the power button shows the supply voltage, the current the radio draws
+and the firmware version. [The settings page](doc/img/page-settings.png) has the audio levels, the transmit time
+limit, the radio supply watch, programming mode, the network and the firmware update.
+
+## Pictures
+
+All pictures are 3D renders of the design files; no board has been built yet.
+
+| | |
+|---|---|
+| ![Top](doc/img/render-top.jpg) Top | ![Bottom](doc/img/render-bottom.jpg) Bottom, with the logo |
+| ![Supply corner](doc/img/render-supply.jpg) USB-C supply, 3.3 V converter and electronic fuse | ![Radio side](doc/img/render-radio.jpg) Radio side: filters, jack plugs, screw terminal |
+| ![Expansion sockets](doc/img/render-expansion.jpg) The two expansion sockets | ![Case, closed](doc/img/case-closed.jpg) In its case |
+| ![Case, opened](doc/img/case-open.jpg) Case opened | ![Case from the radio's side](doc/img/case-radio-side.jpg) Seen from the radio's side |
+
+More: [the case parts as printed](doc/img/case-print.jpg), and the drawings made from the board file:
+[assembly](doc/img/board-assembly.png), [tracks](doc/img/board-tracks.png), [top copper](doc/img/board-top-copper.png),
+[bottom](doc/img/board-bottom.png). How the renders are made: [`doc/render`](doc/render); the block diagram is drawn by
+`doc/blockdiagram.py`.
+
+## Documents
+
+- [Schematic (PDF)](doc/brionix-omniptt-schematic.pdf)
+- [Design calculations](doc/design-calculations.md): voltages, currents, the eFuse, the converter, filters, simulations
+- [What an order costs](doc/ordering-cost.md), and how to place it
+- [Firmware](firmware/README.md): build, flash, how it works, programming with CHIRP, tests
+- [Case](case/README.md): files for printing
+- [Logo](brand): the Brionix logo as SVG and PNG, and the script that draws it
+
+## What you need
+
+1. The assembled board (see [Ordering the board](#ordering-the-board)).
+2. A UV-5R **battery eliminator** (the dummy battery with a 12 V car plug). The radio is then powered and switched by the board.
+   Cheap ones contain a small linear regulator and get very hot at high transmit power: transmit on low power, or choose one
+   with a switching converter.
+3. A connection to the radio's two jacks, one of:
+   - **two jack plugs with solder lugs**, 2.5 mm and 3.5 mm, three contacts each, soldered to the lands on the board's
+     edge. The board then plugs straight into the radio;
+   - **a cable with the K1 plugs** on the screw terminal. The easiest source is the cable of a cheap Baofeng
+     speaker-microphone or programming cable: cut it and put the wires in the terminal.
+4. A **USB-C charger with a 12 V output** and a USB-C cable. Look at the small print on the charger: it must list 12 V,
+   with 2.5 A or more if you transmit on high power (a charger of 30 W or more that lists 12 V). 12 V is an optional
+   voltage in USB Power Delivery and many chargers leave it out (5, 9, 15 and 20 V only). With such a charger the board
+   works, but it keeps the radio off and says why on the page.
+5. For flashing: a USB-C cable and a computer with ESP-IDF.
+
+## Connections
+
+**J2, screw terminal** (seven pins, 2.54 mm; the names are printed above it. Seen from the side of the wire openings,
+pin 1 is on the left)
+
+| Pin | Name | Connect to |
+|---|---|---|
+| 1 | 12V | Battery eliminator positive. This is an output: 12 V, switched and protected by the board |
+| 2 | GND | Battery eliminator negative |
+| 3 | GND | Ground of the radio cable (2.5 mm sleeve) |
+| 4 | TXD | 2.5 mm ring: serial data from the radio, used for programming |
+| 5 | SPK | 2.5 mm tip: audio from the radio |
+| 6 | PTT | 3.5 mm sleeve: pulled to ground to transmit. Also the radio's serial data input |
+| 7 | MIC | 3.5 mm ring: audio to the radio |
+
+The 3.5 mm tip (supply for a speaker-microphone) stays unconnected. Check a cut cable with a multimeter before
+connecting it: wire colours differ between cables.
+
+**J5, lands for two jack plugs** on the right edge, upper pair for the 2.5 mm plug, lower pair for the 3.5 mm plug.
+Tip and ring lugs go on the front, the sleeve lug on the back; the lines are the same as on the terminal. The spacing
+and the lands are those of the AIOC. With the plugs fitted, only pins 1 and 2 of the terminal are used. Which side of
+the board faces forward on a UV-5R, and whether anything touches, has not been tried.
+
+**J1, USB-C**: supply for board and radio from a charger with a 12 V output, and flashing and log output from a computer.
+A computer port gives 5 V, and a charger without a 12 V output gives less than 12 V: enough for the board, and the radio
+output then stays off. There is no other supply input.
+
+**J3 and J4, expansion sockets** (new on revision 4), on the left edge below the module. Four pins, 1 mm apart, for
+JST SH plugs, which go in from above; in the case they are reached through a window in the lid. Pin 1 is the pin
+nearest to the module.
+
+| Pin | J3, I2C | J4, serial |
+|---|---|---|
+| 1 | GND | GND |
+| 2 | 3.3 V | 3.3 V |
+| 3 | SDA (module pin IO7) | TXD, the board's output (IO4) |
+| 4 | SCL (IO5) | RXD, the board's input (IO6) |
+
+J3 has the pin order of Qwiic and STEMMA QT boards, so their cables fit. Every signal has 470 Ω in series and 100 pF
+to ground. There are no pull-up resistors on the board (the boards made for this socket carry their own), and the
+3.3 V pins can give about 0.15 A for both sockets together. Plug in with the power off. All four signal pins can also
+be used as plain inputs, outputs or analogue inputs. This firmware does not use the sockets yet.
+
+**Button BOOT**: hold while plugging in USB to force flashing mode. Hold for 5 seconds while running to erase all settings.
+
+**Lights** (along the top edge)
+
+| Light | Meaning |
+|---|---|
+| WIFI (green) | Slow blinking: waiting for first-time setup. Fast blinking: joining the network. On: connected. On with a short gap every 2 s: connected and somebody has the operating page open |
+| 12V (yellow) | On: radio supply switched on. Fast blinking: switched off because of a fault (the page says which). Off: switched off |
+| RX (green) | The radio receives a signal |
+| TX (red) | Transmitting |
+| RX and TX in turn | Programming mode: the radio's serial port is open |
+| PWR (green) | The board has 3.3 V |
+
+## Ordering the board
+
+Files for JLCPCB are in [`hardware/production`](hardware/production):
+
+| File | Use |
+|---|---|
+| `GERBER-brionix-omniptt.zip` | Board: 2 layers, **1.2 mm**, 1 oz copper, any colour |
+| `BOM-brionix-omniptt.csv` | Parts for assembly (37 part types) |
+| `CPL-brionix-omniptt.csv` | Placement (96 parts, top side) |
+| `parts-brionix-omniptt.csv` | Complete parts list with remarks |
+
+Five assembled boards come to $150 to $175 (€168 to €195 with VAT) before shipping; two assembled out of five to $117
+to $137. The ESP32 module is a part that JLCPCB places in "Standard" assembly only, which is why the cheaper "Economic"
+assembly is not possible. [What an order costs](doc/ordering-cost.md) has the calculation, the stock of every part on
+14 December 2026, the settings to choose and the points to check in JLCPCB's preview. The short list:
+
+1. **All 37 part types were in stock on 14 December 2026.** JLCPCB's parts list after the upload shows the stock of
+   the moment.
+2. **Check every part's direction in the placement preview.** The placement file has no JLCPCB rotation corrections yet.
+3. **Look at U9 (the eFuse) and at the sockets J3 and J4 on their pads.** The eFuse's footprint was drawn from the
+   datasheet's dimensions for this project; the sockets are a second maker's version of the JST part whose pads the
+   board has.
+4. The screw terminal J2 and the jack plugs J5 are not in the assembly files: solder them yourself.
+
+The board is generated by scripts (`hardware/scripts`, single source of truth `design.py`); `sh scripts/build.sh` in
+`hardware/` rebuilds board, schematic, checks and production files with KiCad 7, `sh scripts/drawings.sh` the
+drawings. The logo on the back of the board is made from `hardware/logo/brionix-logo.png` by `scripts/make_logo.py`.
+
+## First use
+
+1. Flash the firmware ([firmware/README.md](firmware/README.md)).
+2. Connect radio and charger. Leave the radio's own on/off knob switched on: the board switches its supply. Set the radio to
+   the channel you want, volume at about one third, VOX off, and set the radio's own time-out timer (menu TOT) as a second
+   line of defence.
+3. Power up. The WIFI light blinks slowly and the board opens the Wi-Fi network `OmniPTT-Setup-xxxx`. Join it and open
+   `http://192.168.4.1`. Enter your Wi-Fi name and password and choose a password (at least 10 characters) for the device.
+4. The board restarts and joins your network. Open `https://omniptt.local` (or the address your router shows). The browser
+   warns about the certificate, because the board made its own: accept it once.
+5. Sign in, press **Start audio**, allow the microphone, switch the radio on with the **Radio power** button, and hold the
+   large button to talk.
+6. Open **Settings** and adjust *Receive gain* until normal speech moves the level meter to about two thirds, then adjust
+   *Transmit level* while listening on a second receiver.
+7. The line under the power button shows the supply voltage and the current the radio draws. Note the current while
+   listening and while transmitting on the power level you use, and set *Radio current above which it counts as
+   transmitting* about halfway between the two (default 0.55 A). This value is what the stuck-transmitter protection and
+   the "radio does not seem to transmit" warning work with.
+
+If the page says the supply is too low for the radio, the charger has not given 12 V: use one that lists 12 V.
+
+If the 12V light blinks fast, the board has switched the radio off; the page says why. Take away the cause and switch
+the radio on again.
+
+If the Wi-Fi details were wrong, the WIFI light keeps blinking fast: hold BOOT for 5 seconds and start again.
+
+**Programming the radio with CHIRP** works through the same connection, without a programming cable: see
+[the firmware README](firmware/README.md#programming-the-radio-with-chirp).
+
+## Security
+
+- Use it inside your own network, or reach it through a VPN. Do not forward a port from the internet to it.
+- The page needs HTTPS, because browsers only allow the microphone on secure pages. The board's own certificate gives a
+  warning; a reverse proxy with a real certificate in front of it removes the warning (it must pass the `Host` header on
+  unchanged). On iPhone and iPad a self-made certificate may not be enough for the audio connection; this has not been tried.
+- First-time setup runs over an open Wi-Fi network without encryption. Do it once, close to the board.
+- The Wi-Fi password is stored in the chip's flash without encryption, as is usual on these modules. The device password is
+  stored as a salted hash.
+- Programming mode opens a plain TCP port (8023) to the radio's serial port. It exists only after a signed-in user has
+  switched it on, for the time asked for (15 minutes unless changed), and takes one connection, from the computer that
+  switched it on.
+- You are responsible for operating within your licence, including for transmissions made remotely.
+
+## What has and has not been verified
+
+| Checked | Result |
+|---|---|
+| Board against KiCad design rules | No unconnected nets, no clearance or short-circuit errors. Remaining reports are inside the USB socket's library footprint and cosmetic silkscreen and courtyard warnings (`hardware/drc-report.txt`) |
+| Board against schematic | 100 parts, 310 pads: identical |
+| Supply, eFuse settings, 3.3 V converter, measurements, audio levels, lights, expansion lines, heat | Calculated from the datasheets, see the design calculations (`doc/sim/calc.py` repeats the numbers) |
+| RF filters on the radio lines, and the eFuse opening on a short circuit | Simulated (ngspice), see the design calculations |
+| Part numbers and stock | All 37 read in JLCPCB's parts library on 14 December 2026: name, value, class and stock. All were in stock |
+| Firmware | Compiles without warnings with ESP-IDF 5.5.6 for the ESP32-S3 (binary about 1.0 MB); GCC's static analyzer reports nothing |
+| Firmware web part, supervision, lights and programming mode | 100 checks pass on a PC build with a simulated radio, eFuse and codec, including a CHIRP-style download and upload against a simulated UV-5R (`firmware/host_test`) |
+| The pages in a real browser | 27 checks pass in headless Chrome against that PC build |
+| Case | Tray and lid intersected with the board and its tall parts by script: no overlap. Not printed |
+
+| Not checked | Why it matters |
+|---|---|
+| Anything on real hardware | Audio levels, codec settings, HTTPS and Wi-Fi on the chip, update over the air, programming a real radio: all first-time on your bench |
+| The eFuse on a hard short circuit | When it opens, the cable's inductance pulls its output below ground. With the diode on the board the simulation gives −1.1 V for a few microseconds; the datasheet allows −0.8 V for less than a microsecond. Measure it, or avoid shorting the output on purpose |
+| The 3.3 V converter of revision 4 | Its feedback parts were chosen from values already on the parts list, and the capacitor across the upper resistor is a judgement rather than a data-sheet value. Look at the 3.3 V rail on the first board |
+| The expansion sockets | New on revision 4 and not used by the firmware. The part is a second maker's version of the JST socket; its pads and anything connected to it are untried |
+| Fit on the radio | Plug spacing and lands are the AIOC's, but no board has been on a radio, with or without the case |
+| Behaviour next to the transmitter | The filters are designed and simulated with ideal parts. A handheld at 5 W a few centimetres from an unshielded board can still upset it, and with the plugs on the board it sits right next to the radio. If it misbehaves on transmit: low power, an external antenna on the radio, or the cable instead of the plugs |
+| Wi-Fi antenna | The module's antenna hangs free over the board edge. Range next to the radio and in the case was not measured. The module version with an antenna connector (ESP32-S3-WROOM-1U) has the same footprint |
+| USB-C chargers | The request for 12 V is made by U7 (CH224A) as its datasheet describes; no charger has been tried. What the chip does when a charger has no 12 V is not in the datasheet: the firmware therefore measures the voltage and decides |
+| Radio current values | The thresholds are estimates from the UV-5R manual. Check them against what the page shows with your radio |
+| JLCPCB assembly | Rotations, the eFuse footprint and the sockets, see above. No quote was requested: the cost is the price list applied to the design |
+| The board in its case | One of the two screws sits between the USB-C socket and the terminal, the other in the upper right corner. The left end of the board is not screwed down: it lies on rests, and a pad under the lid just above the module keeps it from lifting when a plug is pulled out of a socket. Not printed, not tried |
+
+Not built in: audio compression (plain 16 kHz PCM, about 260 kbit/s per listener), and anything that uses the expansion
+sockets (GPS, APRS, a display).
+
+## Repository layout
+
+| Folder | Contents |
+|---|---|
+| [`hardware`](hardware) | KiCad board and schematic, the scripts that generate them, the design-rule report, production files for JLCPCB |
+| [`firmware`](firmware) | ESP-IDF project for the ESP32-S3, and the tests that run on a PC |
+| [`case`](case) | Printable case: CadQuery script, STEP, STL and 3MF files |
+| [`doc`](doc) | Schematic PDF, design calculations with their scripts, cost of an order, renders and drawings |
+| [`brand`](brand) | The logo |
+
+## Credits and licence
+
+The radio interface (the PTT stage, the serial lines on the PTT contact, the K1 pin assignment, and the lands for the
+two jack plugs) follows the [AIOC](https://github.com/skuep/AIOC) by Simon Küppers and its contributors. This project
+began as work in a fork of the AIOC repository and became a design of its own; [NOTICE.md](NOTICE.md) tells that
+history and lists every piece of third-party material.
+
+MIT, see [LICENSE](LICENSE), which carries the AIOC's copyright notice next to this project's own.

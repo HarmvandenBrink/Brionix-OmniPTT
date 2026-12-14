@@ -1,0 +1,121 @@
+/* Brionix OmniPTT firmware - shared declarations.  Copyright (c) 2026 Brionix, MIT License. */
+#pragma once
+#include <stdbool.h>
+#include <stdint.h>
+#include <stddef.h>
+#include "esp_err.h"
+
+#define FW_VERSION      "0.4.0"
+
+/* ---- board: Brionix OmniPTT rev 4 (see hardware/scripts/design.py) ---- */
+#define PIN_BOOT        0      /* button to ground */
+#define PIN_ISENSE      3      /* ADC1 channel 2: current monitor of the eFuse, 0.218 V per A (182 uA per A into 1.2 kOhm) */
+#define PIN_VSENSE      8      /* ADC1 channel 7: USB-C supply voltage / 11 */
+#define PIN_PTT         9      /* high = transmit.  In programming mode: serial data to the radio, inverted (the PTT transistor inverts it back) */
+#define PIN_RADIO_URX   10     /* serial data from the radio */
+#define PIN_I2S_DOUT    11     /* to codec DSDIN  */
+#define PIN_I2S_WS      12
+#define PIN_I2S_DIN     13     /* from codec ASDOUT */
+#define PIN_I2S_BCLK    14
+#define PIN_PWR_EN      17     /* high = radio supply on (EN of the eFuse) */
+#define PIN_I2S_MCLK    21
+#define PIN_LED_WIFI    38
+#define PIN_LED_RADIO   39     /* "12V" on the board */
+#define PIN_LED_RX      40
+#define PIN_LED_TX      41
+#define PIN_EFUSE_FLT   46     /* low = the eFuse has switched the radio supply off by itself; open drain, pull-up inside the ESP32 */
+#define PIN_I2C_SCL     47
+#define PIN_I2C_SDA     48
+/* expansion sockets of rev 4 (470 Ohm in series, 100 pF to ground, no pull-ups).  This firmware leaves the four pins alone:
+   they stay high-impedance.  All four are ADC1 inputs as well (channels 3 to 6). */
+#define PIN_EXP_TXD     4      /* J4 pin 3: serial data out, e.g. to a GPS receiver */
+#define PIN_EXP_SCL     5      /* J3 pin 4 */
+#define PIN_EXP_RXD     6      /* J4 pin 4: serial data in */
+#define PIN_EXP_SDA     7      /* J3 pin 3 */
+
+#define SAMPLE_RATE     16000
+#define FRAME_SAMPLES   320    /* 20 ms */
+
+/* ---- settings (stored in NVS) ---- */
+typedef struct {
+    uint32_t magic;               /* layout version */
+    char     ssid[33], wifi_pass[65], hostname[32];
+    uint8_t  pw_salt[16], pw_hash[32], sess_key[32];
+    bool     pw_set;
+    uint16_t tx_timeout_s;        /* longest single transmission */
+    uint8_t  rx_gain_db;          /* codec input amplifier: 0, 3 .. 30 dB */
+    uint8_t  tx_atten_db;         /* codec output attenuation: 0 (loudest) .. 40 dB */
+    uint8_t  squelch;             /* 0 = always stream; else level (0..100) above which received audio is streamed */
+    bool     power_control;       /* the radio is powered through the switched 12 V output */
+    bool     power_at_boot;       /* switch the radio on when the device starts */
+    uint8_t  tx_guard_s;          /* radio switched off when it transmits this long without the button; 0 = not watched */
+    uint8_t  tx_current_ca;       /* radio current above which it is taken to be transmitting, in 0.01 A */
+    uint32_t prog_baud;           /* speed of the radio's serial port in programming mode */
+    uint8_t  prog_pace_ms;        /* pause between the first bytes of a programming session, in ms; 0 = none (see prog.c) */
+} settings_t;
+extern settings_t g_set;
+esp_err_t settings_load(void);
+esp_err_t settings_save(void);
+void      settings_factory_reset(void);
+void      settings_set_password(const char *pw);
+bool      settings_check_password(const char *pw);
+void      settings_session_token(char out[65]);          /* hex, changes with the password */
+
+/* ---- radio control ---- */
+void  radio_init(void);
+bool  radio_ptt_get(void);
+void  radio_ptt_set(bool on);
+bool  radio_power_get(void);
+void  radio_power_set(bool on);
+float radio_supply_volts(void);
+float radio_current_amps(void);
+bool  radio_efuse_fault(void);                           /* the eFuse reports that it has switched off (overload, over-temperature) */
+bool  boot_button_pressed(void);
+enum { LED_WIFI, LED_RADIO, LED_RX, LED_TX, LED_COUNT };
+void  led_set(int led, bool on);
+/* the radio's serial port, used in programming mode only; it takes over the PTT line */
+bool   radio_serial_begin(uint32_t baud);
+void   radio_serial_end(void);
+void   radio_serial_write(const uint8_t *data, size_t len);
+size_t radio_serial_read(uint8_t *data, size_t max);     /* what has arrived so far, without waiting */
+
+/* ---- lights (leds.c) ---- */
+void  leds_update(uint32_t tick, bool setup, bool connected);   /* every 20 ms */
+
+/* ---- programming mode (prog.c): the radio's serial port as a TCP port, for CHIRP ---- */
+#define PROG_PORT       8023
+#define PROG_DEFAULT_S  900
+bool        prog_start(uint32_t client_ip, unsigned seconds, const char **why);   /* client_ip: IPv4 address in network byte order */
+void        prog_stop(void);
+bool        prog_active(void);
+bool        prog_connected(void);
+unsigned    prog_seconds_left(void);
+uint32_t    prog_client_ip(void);
+
+/* ---- supervision of supply voltage and radio current (guard.c) ---- */
+const char *guard_poll(int64_t now_us);                  /* every 20 ms; returns the reason when the radio must be switched off now */
+const char *guard_fault(void);                           /* why the radio was switched off, until it is switched on again; else NULL */
+const char *guard_warning(void);
+bool        guard_power_refused(char *why, size_t len);  /* true when the supply does not allow switching the radio on */
+void        guard_power_at_boot(void);                   /* switch the radio on as soon as the supply is in range */
+float       guard_volts(void);
+float       guard_amps(void);
+
+/* ---- audio ---- */
+esp_err_t audio_init(void);
+void      audio_apply_gains(void);
+size_t    audio_tx_write(const int16_t *pcm, size_t samples);   /* queue audio for transmission (played only while PTT is on) */
+int       audio_rx_level(void);                                  /* 0..100 */
+bool      audio_receiving(void);
+bool      audio_ok(void);
+typedef void (*audio_rx_cb_t)(const int16_t *pcm, size_t samples);
+void      audio_set_rx_callback(audio_rx_cb_t cb);
+
+/* ---- TLS certificate ---- */
+esp_err_t tls_get_cert(char **cert_pem, char **key_pem);        /* creates a key and self-signed certificate on first use */
+
+/* ---- web ---- */
+esp_err_t web_start(void);            /* https server: page, login, settings, websocket */
+esp_err_t web_start_setup(void);      /* plain http server for first-time setup (access-point mode) */
+void      web_poll(void);             /* call every 20 ms: transmit watchdogs, status broadcast */
+int       web_clients(void);
