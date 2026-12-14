@@ -5,8 +5,9 @@ Revision 5, ordered from JLCPCB with the parts placed and soldered (PCBA). Calcu
 own parts pages showed that day. Amounts are in US dollars as JLCPCB quotes them, and in euro at the ECB rate of
 7 December 2026 (1 euro = 1.0865 dollar).
 
-**No quote was requested: this is the price list applied to the design.** The real quote appears when you upload the
-files; it can differ through stock, the board options and vouchers.
+The calculation is the price list applied to the design. **JLCPCB's own quote of 14 December 2026 was $169.23 for five
+assembled boards**, inside the range calculated here; it is set beside the calculation below. A quote can differ through
+stock, the board options and vouchers.
 
 ## The answer
 
@@ -47,6 +48,32 @@ carrier's handling fee and possibly import duty are added.
 
 Of the $10.66 of parts per board, $5.44 is the ESP32 module, $1.43 the eFuse, $1.17 the 3.3 V converter, $0.55 the
 codec, $0.44 the USB-C controller and $0.23 the two expansion sockets.
+
+### The quote of 14 December 2026
+
+The files of revision 5 were uploaded to JLCPCB that day: five boards, all five assembled, 1.2 mm, OSP finish.
+
+| Item | Quote | Calculated above |
+|---|---|---|
+| Five bare boards | $4.00 | $4.00 |
+| Assembly set-up | $25.75 | $25.56 |
+| Stencil | $8.27 | $8.21 |
+| Loading the parts | $57.35 | $56.61 |
+| Parts | $57.49 | $53.31 |
+| Soldering | $3.86 | $2.54 |
+| Packing | $0.50 | $0.50 |
+| X-ray inspection | $8.25 | $8.20 |
+| Confirm parts placement | $0.45 | not in the totals |
+| Edge rails removed before delivery | $3.31 | not foreseen |
+| **Total, before shipping and import costs** | **$169.23** | $150.73 to $175.35 |
+
+- The parts cost more than calculated because JLCPCB charges a smallest quantity per part type: 820 pieces for the 515
+  that five boards carry.
+- X-ray inspection is charged, fixtures are not.
+- Standard assembly needs a board of at least 70 mm each way. JLCPCB adds edge rails for that (the board becomes
+  70.7 × 71 mm) and, as an option, removes them again before delivery.
+- Shipping to the Netherlands was offered at $25.66 to $29.34, with import costs paid on delivery. With duties and taxes
+  prepaid the whole order came to $240.30 (FedEx) or $249.02 (DHL).
 
 ## Stock at JLCPCB on 14 December 2026
 
@@ -124,7 +151,7 @@ All parts, as JLCPCB's pages showed them:
   instead of $151, plus five modules bought elsewhere (about $5.50 each at JLCPCB's own price). That saves roughly $40,
   and costs soldering 41 pads per board by hand, among them a ground pad under the module that an iron does not reach
   from above.
-- **Fixtures and X-ray** are in the higher figures above. Whether JLCPCB charges them for this board shows in the quote.
+- **Fixtures and X-ray** are in the higher figures above. The quote of 14 December 2026 charged X-ray inspection and no fixtures.
 - **Vouchers.** JLCPCB's pages advertise vouchers for new customers and monthly vouchers for assembly. Not counted.
 - **Stock moves.** The table is one day's picture. JLCPCB's list after uploading the parts file shows the stock of
   that moment.
@@ -146,15 +173,20 @@ These are soldered by hand, or bought elsewhere. Prices are rough estimates and 
 ## How to order
 
 1. On jlcpcb.com upload `GERBER-brionix-omniptt.zip`. Settings: 2 layers, quantity 5, **thickness 1.2 mm** (the lands
-   for the jack plugs follow the AIOC, which is made for that thickness, and so is the case), the rest as offered.
+   for the jack plugs follow the AIOC, which is made for that thickness, and so is the case), the rest as offered. The
+   surface finish offered in December 2026 was OSP: flat, which suits the codec and the eFuse, but bare copper, so
+   solder the terminal and the plugs within a few months. ENIG (gold) was $16.80 more and keeps longer; JLCPCB's own
+   advice is against HASL for parts with a very fine pitch.
 2. Switch on PCB assembly: top side, **Standard**, 2 or 5 pieces, "confirm parts placement" on ($0.45, not in the
-   totals above).
+   totals above). With "do not confirm automatically" ticked, nothing is assembled before you have approved JLCPCB's
+   placement drawing. JLCPCB adds edge rails; "depanel boards & edge rail before delivery" has them removed for you.
 3. Upload `BOM-brionix-omniptt.csv` and `CPL-brionix-omniptt.csv`. In the parts list that appears, check that every
    line is matched and in stock.
 4. In the placement preview, check the direction of every part with a marked pin 1 or polarity: the module U1, U4, U5,
    U6, U7, U9, the five lights, D11, Q1, Q2, the USB-C socket and the two expansion sockets J3 and J4 (their four signal
-   pads are on the side of the board edge). The placement file has no corrections for JLCPCB's part
-   orientations yet, so expect to turn some of them in the preview.
+   pads are on the side of the board edge). The placement file carries the rotations and placement points
+   that JLCPCB's drawings of these parts need (`hardware/scripts/make_production.py`); with it, all of these lay the
+   right way round on their pads in the preview of 14 December 2026.
 5. Things JLCPCB's engineers may ask about, and the answer:
    - *The module and the USB-C socket stick out over the board edge.* Intended: the antenna end of the module hangs
      free by 6.3 mm and the socket by 1.3 mm. If they need rails on the board edges for their machines, accept them.
@@ -165,6 +197,7 @@ These are soldered by hand, or bought elsewhere. Prices are rough estimates and 
 ## Sources
 
 - Part names, classes, stock and prices: JLCPCB's parts library, each part's own page, read 14 December 2026.
+- Quote, shipping prices and placement preview: JLCPCB's order pages for this board, 14 December 2026.
 - Assembly fees: JLCPCB, "PCB assembly price" help page, copy of 13 December 2026.
 - eFuse types A and L: Texas Instruments, TPS25947 datasheet (SLVSFC9).
 - Expansion socket: HCTL, drawing of the HC-1.0-xPLT series (LCSC, C2845372); JST, SH connector drawing as used in KiCad's footprint library.

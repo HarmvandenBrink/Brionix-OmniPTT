@@ -31,7 +31,10 @@ and Pillow, and a changed logo needs OpenCV. `build.sh` does this, in order:
    design-rule check; `drcsum.py` prints the count per kind of report.
 4. `build_sch.py` writes the schematic from the same part list, and `cmp_net.py` compares its netlist with the board:
    every pad against every pin.
-5. `make_production.py` plots the Gerber and drill files and writes the BOM and the placement file.
+5. `make_production.py` plots the Gerber and drill files and writes the BOM and the placement file. JLCPCB places its
+   own drawing of every part, and for some parts that drawing points another way at 0 degrees, or is placed by another
+   point, than KiCad's footprint: a table at the top of the script holds those rotations and points, as found in
+   JLCPCB's placement preview.
 
 The routing comes out the same on every run. KiCad gives new internal ids to parts and tracks each time, stores them in
 another order and puts the date in the Gerber files, so the files themselves still change; what is on the board does

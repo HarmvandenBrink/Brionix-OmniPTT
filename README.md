@@ -218,11 +218,14 @@ Files for JLCPCB are in [`hardware/production`](hardware/production):
 Five assembled boards come to $151 to $175 (€168 to €196 with VAT) before shipping; two assembled out of five to $117
 to $137. The ESP32 module is a part that JLCPCB places in "Standard" assembly only, which is why the cheaper "Economic"
 assembly is not possible. [What an order costs](doc/ordering-cost.md) has the calculation, the stock of every part on
-14 December 2026, the settings to choose and the points to check in JLCPCB's preview. The short list:
+14 December 2026, the settings to choose and the points to check in JLCPCB's preview. JLCPCB's own quote of that day
+for five assembled boards was $169.23, before shipping and import costs. The short list:
 
 1. **All 37 part types were in stock on 14 December 2026.** JLCPCB's parts list after the upload shows the stock of
    the moment.
-2. **Check every part's direction in the placement preview.** The placement file has no JLCPCB rotation corrections yet.
+2. **Check every part's direction in the placement preview.** The placement file carries the rotations and placement
+   points that JLCPCB's drawings of these parts need; every part with a pin 1 or a polarity was checked in JLCPCB's
+   preview on 14 December 2026. JLCPCB can change a drawing, so look again when you order.
 3. **Look at U9 (the eFuse) and at the sockets J3 and J4 on their pads.** The eFuse's footprint was drawn from the
    datasheet's dimensions for this project; the sockets are a second maker's version of the JST part whose pads the
    board has.
@@ -291,6 +294,7 @@ If the Wi-Fi details were wrong, the WIFI light keeps blinking fast: hold BOOT f
 | Supply, eFuse settings, 3.3 V converter, measurements, audio levels, lights, expansion lines, heat | Calculated from the datasheets, see the design calculations (`doc/sim/calc.py` repeats the numbers) |
 | RF filters on the radio lines, and the eFuse opening on a short circuit | Simulated (ngspice), see the design calculations |
 | Part numbers and stock | All 37 read in JLCPCB's parts library on 14 December 2026: name, value, class and stock. All were in stock |
+| Order files at JLCPCB | Uploaded on 14 December 2026: the board is read as 2 layers, 52.7 × 39 mm; all 37 part types are matched to the parts meant; in the placement preview every part with a pin 1 or a polarity lies the right way round on its pads |
 | Firmware | Compiles without warnings with ESP-IDF 5.5.6 for the ESP32-S3 (binary about 1.0 MB); GCC's static analyzer reports nothing |
 | Firmware web part, supervision, lights, second PTT and programming mode | 110 checks pass on a PC build with a simulated radio, eFuse and codec, including a CHIRP-style download and upload against a simulated UV-5R (`firmware/host_test`) |
 | The pages in a real browser | 35 checks pass in headless Chrome against that PC build |
@@ -308,7 +312,7 @@ If the Wi-Fi details were wrong, the WIFI light keeps blinking fast: hold BOOT f
 | Wi-Fi antenna | The module's antenna hangs free over the board edge. Range next to the radio and in the case was not measured. The module version with an antenna connector (ESP32-S3-WROOM-1U) has the same footprint |
 | USB-C chargers | The request for 12 V is made by U7 (CH224A) as its datasheet describes; no charger has been tried. What the chip does when a charger has no 12 V is not in the datasheet: the firmware therefore measures the voltage and decides |
 | Radio current values | The thresholds are estimates from the UV-5R manual. Check them against what the page shows with your radio |
-| JLCPCB assembly | Rotations, the eFuse footprint and the sockets, see above. No quote was requested: the cost is the price list applied to the design |
+| JLCPCB assembly | JLCPCB took the files and quoted the order, and its placement preview was checked part by part (14 December 2026). No board has been assembled: how the eFuse and the sockets sit on their pads, see above, shows on the first ones |
 | The board in its case | One of the two screws sits between the USB-C socket and the terminal, the other in the upper right corner. The left end of the board is not screwed down: it lies on rests, and a pad under the lid just above the module keeps it from lifting when a plug is pulled out of a socket. Not printed, not tried |
 
 Not built in: audio compression (plain 16 kHz PCM, about 260 kbit/s per listener), and anything that uses the expansion

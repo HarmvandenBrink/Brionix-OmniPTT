@@ -5,6 +5,12 @@ import sys, os, csv, re, subprocess, zipfile, collections, shutil, tempfile, pcb
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import design as D
 board, out = sys.argv[1], sys.argv[2]; os.makedirs(out, exist_ok=True); name = "brionix-omniptt"
+# JLCPCB places its own drawing of every part.  The direction that drawing has at 0 degrees, and the point of it that is placed, are not
+# always KiCad's.  For these footprints, with the parts of this board, JLCPCB's placement preview showed on 14 December 2026:
+JLC_TURN = {"SOT-23": 180, "TSOT-23-6": 180, "SOT-23-6": -90, "SSOP-10-1EP_3.9x4.9mm_P1mm_EP2.1x3.3mm": -90,            # degrees to add to KiCad's rotation
+            "QFN-20-1EP_3x3mm_P0.4mm_EP1.65x1.65mm": -90, "JST_SH_BM04B-SRSS-TB_1x04-1MP_P1.00mm_Vertical": 180}
+JLC_POINT = {"ESP32-S3-WROOM-1": "centres",                                                                           # placed at the middle of the pad centres ...
+             "USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal": "box"}                                        # ... or of the box around all pads, not at KiCad's origin
 tmp = tempfile.mkdtemp()
 subprocess.run(["kicad-cli", "pcb", "export", "gerbers", "-o", tmp + "/", "--layers", "F.Cu,B.Cu,F.Paste,B.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts", "--subtract-soldermask", board], check=True, stdout=subprocess.DEVNULL)
 subprocess.run(["kicad-cli", "pcb", "export", "drill", "-o", tmp + "/", "--format", "excellon", "--excellon-units", "mm", "--excellon-separate-th", "--generate-map", "--map-format", "gerberx2", board], check=True, stdout=subprocess.DEVNULL)
@@ -24,8 +30,14 @@ for p in sorted(D.P, key=lambda p: key(p["ref"])):
     full.append([ref, p["value"], p["fp"][1], p["lcsc"], remark])
     if hand: continue
     groups.setdefault((p["value"], p["fp"][1], p["lcsc"]), []).append(ref)
-    f = pos[ref]; rot = f.GetOrientationDegrees() % 360
-    cpl.append([ref, p["value"], p["fp"][1], "%.3f" % mm(f.GetPosition().x), "%.3f" % -mm(f.GetPosition().y), "%g" % (rot - 360 if rot > 180 else rot), "top"])
+    f = pos[ref]; rot = (f.GetOrientationDegrees() + JLC_TURN.get(p["fp"][1], 0)) % 360
+    x, y = f.GetPosition().x, f.GetPosition().y
+    if p["fp"][1] in JLC_POINT:
+        boxes = [pd.GetBoundingBox() for pd in f.Pads()]
+        pts = [(pd.GetPosition().x, pd.GetPosition().y) for pd in f.Pads()] if JLC_POINT[p["fp"][1]] == "centres" else \
+              [q for bb in boxes for q in ((bb.GetLeft(), bb.GetTop()), (bb.GetRight(), bb.GetBottom()))]
+        x = (min(q[0] for q in pts) + max(q[0] for q in pts)) / 2; y = (min(q[1] for q in pts) + max(q[1] for q in pts)) / 2
+    cpl.append([ref, p["value"], p["fp"][1], "%.3f" % mm(x), "%.3f" % -mm(y), "%g" % (rot - 360 if rot > 180 else rot), "top"])
 with open(os.path.join(out, "BOM-%s.csv" % name), "w", newline="") as fh:
     w = csv.writer(fh); w.writerow(["Comment", "Designator", "Footprint", "LCSC"])
     for (val, pkg, l), refs in groups.items(): w.writerow([val, ",".join(refs), pkg, l])
