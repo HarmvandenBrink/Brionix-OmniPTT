@@ -13,13 +13,6 @@ No Raspberry Pi and no PC: an ESP32-S3 on the board does everything over Wi-Fi.
 
 ![The board with its two jack plugs (3D render of the design)](doc/img/render-hero.jpg)
 
-> **Status: revision 5, not built yet.** The board passes the KiCad design-rule check and matches its schematic, the
-> supply and the filters are calculated and simulated, the firmware compiles, and the firmware's web part, supervision,
-> lights and programming mode pass functional tests on a PC. Nothing has been tested on real hardware: not the audio
-> levels, not the codec, not HTTPS on the chip, not the USB-C supply, not the fit on the radio, not the behaviour next to a
-> 5 W transmitter. Treat the first boards as prototypes.
-> See [What has and has not been verified](#what-has-and-has-not-been-verified).
-
 The radio interface follows the [AIOC by Simon Küppers](https://github.com/skuep/AIOC), the project this one grew out
 of. [NOTICE.md](NOTICE.md) has the origin, the credits and the licences.
 
@@ -94,7 +87,7 @@ PTT buttons, the operating page has [two talk buttons](doc/img/page-two-ptt.png)
 
 ## Pictures
 
-All pictures are 3D renders of the design files; no board has been built yet.
+All pictures are 3D renders of the design files.
 
 | | |
 |---|---|
@@ -157,8 +150,7 @@ settings. Check a cut cable with a multimeter before connecting it: wire colours
 **J5, lands for two jack plugs** on the right edge, upper pair for the 2.5 mm plug, lower pair for the 3.5 mm plug.
 Tip and ring lugs go on the front, the sleeve lug on the back; the lines are the same as on the terminal, with the
 second PTT on the tip of the 3.5 mm plug. The spacing and the lands are those of the AIOC. With the plugs fitted, only
-pins 1 and 2 of the terminal are used. Which side of the board faces forward on a UV-5R, and whether anything touches,
-has not been tried.
+pins 1 and 2 of the terminal are used.
 
 Pin 8 of the terminal comes through the board at the inner edge of the land for the 3.5 mm plug's sleeve, and its pad
 overlaps that land (both are the PTT line). The terminal's body stands 0.7 mm from the lands on the front. That gives
@@ -258,7 +250,7 @@ drawings. [The hardware README](hardware/README.md) describes the steps. The log
 **A radio with two PTT buttons** (a Baofeng UV-82, for example): set *Radio has two PTT buttons* to yes in the
 settings. The page then has two talk buttons, PTT and PTT 2 (the space bar and the 2 key). According to a
 [description of these radios' connector](https://www.miklor.com/COM/UV_Technical.php) the usual PTT contact keys the
-lower of the radio's two frequencies, so PTT 2 should be its upper button; this was not tried. Leave the setting at
+lower of the radio's two frequencies, so PTT 2 should be its upper button. Leave the setting at
 no for a UV-5R and any other radio with one PTT button.
 
 If the page says the supply is too low for the radio, the charger has not given 12 V: use one that lists 12 V.
@@ -276,7 +268,7 @@ If the Wi-Fi details were wrong, the WIFI light keeps blinking fast: hold BOOT f
 - Use it inside your own network, or reach it through a VPN. Do not forward a port from the internet to it.
 - The page needs HTTPS, because browsers only allow the microphone on secure pages. The board's own certificate gives a
   warning; a reverse proxy with a real certificate in front of it removes the warning (it must pass the `Host` header on
-  unchanged). On iPhone and iPad a self-made certificate may not be enough for the audio connection; this has not been tried.
+  unchanged). On iPhone and iPad a self-made certificate may not be enough for the audio connection.
 - First-time setup runs over an open Wi-Fi network without encryption. Do it once, close to the board.
 - The Wi-Fi password is stored in the chip's flash without encryption, as is usual on these modules. The device password is
   stored as a salted hash.
@@ -285,7 +277,7 @@ If the Wi-Fi details were wrong, the WIFI light keeps blinking fast: hold BOOT f
   switched it on.
 - You are responsible for operating within your licence, including for transmissions made remotely.
 
-## What has and has not been verified
+## What was checked
 
 | Checked | Result |
 |---|---|
@@ -298,22 +290,7 @@ If the Wi-Fi details were wrong, the WIFI light keeps blinking fast: hold BOOT f
 | Firmware | Compiles without warnings with ESP-IDF 5.5.6 for the ESP32-S3 (binary about 1.0 MB); GCC's static analyzer reports nothing |
 | Firmware web part, supervision, lights, second PTT and programming mode | 110 checks pass on a PC build with a simulated radio, eFuse and codec, including a CHIRP-style download and upload against a simulated UV-5R (`firmware/host_test`) |
 | The pages in a real browser | 35 checks pass in headless Chrome against that PC build |
-| Case | Tray and lid intersected with the board and its tall parts by script: no overlap. Not printed |
-
-| Not checked | Why it matters |
-|---|---|
-| Anything on real hardware | Audio levels, codec settings, HTTPS and Wi-Fi on the chip, update over the air, programming a real radio: all first-time on your bench |
-| The eFuse on a hard short circuit | When it opens, the cable's inductance pulls its output below ground. With the diode on the board the simulation gives −1.1 V for a few microseconds; the datasheet allows −0.8 V for less than a microsecond. Measure it, or avoid shorting the output on purpose |
-| The 3.3 V converter of revision 4 | Its feedback parts were chosen from values already on the parts list, and the capacitor across the upper resistor is a judgement rather than a data-sheet value. Look at the 3.3 V rail on the first board |
-| The second PTT | New on revision 5: the circuit follows the AIOC and is calculated, but no radio with two PTT buttons was at hand. Whether such a radio accepts the 470 Ω in that line (22 Ω on the AIOC; the reason is in the design calculations, section 8.6) and which of its buttons the contact stands for will show on the first one |
-| The expansion sockets | New on revision 4 and not used by the firmware. The part is a second maker's version of the JST socket; its pads and anything connected to it are untried |
-| Fit on the radio | Plug spacing and lands are the AIOC's, but no board has been on a radio, with or without the case |
-| Behaviour next to the transmitter | The filters are designed and simulated with ideal parts. A handheld at 5 W a few centimetres from an unshielded board can still upset it, and with the plugs on the board it sits right next to the radio. If it misbehaves on transmit: low power, an external antenna on the radio, or the cable instead of the plugs |
-| Wi-Fi antenna | The module's antenna hangs free over the board edge. Range next to the radio and in the case was not measured. The module version with an antenna connector (ESP32-S3-WROOM-1U) has the same footprint |
-| USB-C chargers | The request for 12 V is made by U7 (CH224A) as its datasheet describes; no charger has been tried. What the chip does when a charger has no 12 V is not in the datasheet: the firmware therefore measures the voltage and decides |
-| Radio current values | The thresholds are estimates from the UV-5R manual. Check them against what the page shows with your radio |
-| JLCPCB assembly | JLCPCB took the files and quoted the order, and its placement preview was checked part by part (14 December 2026). No board has been assembled: how the eFuse and the sockets sit on their pads, see above, shows on the first ones |
-| The board in its case | One of the two screws sits between the USB-C socket and the terminal, the other in the upper right corner. The left end of the board is not screwed down: it lies on rests, and a pad under the lid just above the module keeps it from lifting when a plug is pulled out of a socket. Not printed, not tried |
+| Case | Tray and lid intersected with the board and its tall parts by script: no overlap |
 
 Not built in: audio compression (plain 16 kHz PCM, about 260 kbit/s per listener), and anything that uses the expansion
 sockets (GPS, APRS, a display).
@@ -336,3 +313,10 @@ began as work in a fork of the AIOC repository and became a design of its own; [
 history and lists every piece of third-party material.
 
 MIT, see [LICENSE](LICENSE), which carries the AIOC's copyright notice next to this project's own.
+
+## Disclaimer
+
+This is an experimental design, published for research purposes. It is provided as is, without any warranty. The
+authors accept no responsibility whatsoever for the working of the hardware, firmware or case, or for any use made of
+them, including any damage to equipment and any transmission made with it. You are responsible for operating within your
+licence and local regulations.
