@@ -30,6 +30,7 @@ static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data)
     else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
         ip_event_got_ip_t *e = data;
         s_connected = true;
+        tls_set_ip(e->ip_info.ip.addr);
         ESP_LOGI(TAG, "connected: https://" IPSTR "/  or https://%s.local/", IP2STR(&e->ip_info.ip), g_set.hostname);
     }
 }
@@ -97,6 +98,13 @@ void app_main(void)
         ESP_ERROR_CHECK(web_start_setup());
     } else {
         wifi_station();
+        /* a new certificate should carry the device's address: wait for it, 15 s at most (first start, or another host name) */
+        if (tls_missing())
+            for (int i = 0; i < 750 && !s_connected; i++) {
+                vTaskDelay(pdMS_TO_TICKS(20));
+                if (s_want_connect && i % 150 == 0) { s_want_connect = false; esp_wifi_connect(); }
+                leds_update(i, false, false);
+            }
         if (audio_init() != ESP_OK) ESP_LOGE(TAG, "audio codec did not start: no audio");
         web_ok = web_start() == ESP_OK;
         if (!web_ok) ESP_LOGE(TAG, "web server did not start");

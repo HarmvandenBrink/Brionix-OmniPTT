@@ -1,10 +1,11 @@
-/* Brionix OmniPTT - host test harness: the real web.c and settings.c with a simulated radio and codec.
+/* Brionix OmniPTT - host test harness: the real web.c, settings.c and tls.c with a simulated radio and codec.
    Copyright (c) 2026 Brionix, MIT License.
 
    Listens on http://127.0.0.1:8080 .  Prints one line per simulated hardware event ("EVENT ..."), which test_web.py reads.
    On its serial port (programming mode test) the simulated radio answers every byte it receives with the same byte, inverted;
    after "uv5r 1" on standard input it behaves like a Baofeng UV-5R being programmed (see uv5r_byte below). */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <signal.h>
 #include <fcntl.h>
@@ -32,6 +33,15 @@ static const char *const LED_NAME[LED_COUNT] = { "wifi", "radio", "rx", "tx" };
 static int s_led[LED_COUNT] = { -1, -1, -1, -1 };
 static audio_rx_cb_t s_cb;
 static size_t s_tx_samples;
+/* transmit audio as audio.c treats it: a queue of half a second that starts to play once a tenth of a second is in it.  Counted
+   are samples that did not fit and the times the queue ran dry in the middle of a transmission.  Can be recorded ("rec file"). */
+static struct { double fill; int64_t at; bool playing, dry; unsigned lost, gaps; FILE *rec; } s_q;
+static void queue_step(void)
+{
+    int64_t now = esp_timer_get_time();
+    if (s_q.playing && (s_q.fill -= (double)(now - s_q.at) * SAMPLE_RATE / 1e6) <= 0) { s_q.fill = 0; s_q.playing = false; s_q.dry = true; }
+    s_q.at = now;
+}
 
 int   radio_ptt_get(void) { return s_ptt; }
 void  radio_ptt_set(int which)
@@ -39,8 +49,8 @@ void  radio_ptt_set(int which)
     /* as on the board (radio.c): the line carries data in programming mode; the second output only with the setting; never both */
     if (s_serial || which < 0 || which > 2 || (which == 2 && !g_set.dual_ptt)) which = 0;
     if (which != s_ptt) {
-        if (s_ptt) printf("EVENT ptt=0 tx_samples=%u\n", (unsigned)s_tx_samples);
-        if (which) { s_tx_samples = 0; printf("EVENT ptt=%d\n", which); }
+        if (s_ptt) printf("EVENT queue lost=%u gaps=%u\nEVENT ptt=0 tx_samples=%u\n", s_q.lost, s_q.gaps, (unsigned)s_tx_samples);
+        if (which) { s_tx_samples = 0; s_q.fill = 0; s_q.playing = s_q.dry = false; s_q.lost = s_q.gaps = 0; printf("EVENT ptt=%d\n", which); }
     }
     s_ptt = which;
 }
@@ -114,9 +124,29 @@ void  radio_serial_write(const uint8_t *d, size_t n)
     last = now;
 }
 size_t radio_serial_read(uint8_t *d, size_t max) { size_t n = 0; while (n < max && s_reply_r != s_reply_w) d[n++] = s_reply[s_reply_r++ % sizeof s_reply]; return n; }
+static volatile bool s_busy = true;                     /* "busy 0": the radio receives nothing */
+static FILE *volatile s_play;                           /* "play file n": received audio from a file (16 kHz, 16 bit, mono), n times as fast as real time */
+#define MAX_SPEED 8
+static volatile int s_speed = 1;
+static bool file_command(const char *line)
+{
+    char key[8], path[200];
+    int n = 1;
+    if (sscanf(line, "%7s %199s %d", key, path, &n) < 2) return false;
+    if (!strcmp(key, "play")) { s_speed = n < 1 ? 1 : n > MAX_SPEED ? MAX_SPEED : n; s_play = fopen(path, "rb"); }
+    else if (!strcmp(key, "rec")) { if (s_q.rec) fclose(s_q.rec); s_q.rec = !strcmp(path, "-") ? NULL : fopen(path, "wb"); }
+    else if (!strcmp(key, "cert")) {                    /* certificate and key as the board would use them */
+        char *cert, *priv;
+        FILE *f = fopen(path, "wb");
+        if (f && tls_get_cert(&cert, &priv) == ESP_OK) { fputs(cert, f); fputs(priv, f); free(cert); free(priv); }
+        if (f) fclose(f);
+    } else return false;
+    printf("EVENT file %s\n", key);
+    return true;
+}
 static void commands(void *arg)                         /* standard input is polled: a task that waits inside read() would keep the others from running */
 {
-    static char line[64];
+    static char line[256];
     char key[16], c;
     size_t n = 0;
     float val;
@@ -127,9 +157,9 @@ static void commands(void *arg)                         /* standard input is pol
         while (read(STDIN_FILENO, &c, 1) == 1) {
             if (c != '\n') { if (n < sizeof line - 1) line[n++] = c; continue; }
             line[n] = 0; n = 0;
-            if (sscanf(line, "%15s %f", key, &val) != 2) continue;
+            if (file_command(line) || sscanf(line, "%15s %f", key, &val) != 2) continue;
             if (!strcmp(key, "v")) s_volts = val; else if (!strcmp(key, "idle")) s_idle = val; else if (!strcmp(key, "tx")) s_tx = val; else if (!strcmp(key, "stuck")) s_stuck = val != 0;
-            else if (!strcmp(key, "flt")) s_flt = val != 0; else if (!strcmp(key, "uv5r")) s_uv5r = val != 0;
+            else if (!strcmp(key, "flt")) s_flt = val != 0; else if (!strcmp(key, "uv5r")) s_uv5r = val != 0; else if (!strcmp(key, "busy")) s_busy = val != 0;
             else if (!strcmp(key, "boot")) guard_power_at_boot();
             printf("EVENT sim %s=%.2f\n", key, (double)val);
         }
@@ -137,19 +167,38 @@ static void commands(void *arg)                         /* standard input is pol
 }
 
 void   audio_apply_gains(void) { printf("EVENT gains rx_gain=%u tx_atten=%u\n", (unsigned)g_set.rx_gain_db, (unsigned)g_set.tx_atten_db); }
-size_t audio_tx_write(const int16_t *pcm, size_t samples) { (void)pcm; s_tx_samples += samples; return samples; }
+size_t audio_tx_write(const int16_t *pcm, size_t samples)
+{
+    size_t room;
+    queue_step();
+    if (s_q.dry) { s_q.gaps++; s_q.dry = false; }
+    room = (size_t)(SAMPLE_RATE / 2 - s_q.fill);
+    if (samples > room) { s_q.lost += samples - room; samples = room; }
+    s_q.fill += samples;
+    if (s_q.fill >= SAMPLE_RATE / 10) s_q.playing = true;
+    if (s_q.rec) { fwrite(pcm, 2, samples, s_q.rec); fflush(s_q.rec); }
+    s_tx_samples += samples;
+    return samples;
+}
 int    audio_rx_level(void) { return 12; }
-bool   audio_receiving(void) { return !s_ptt; }
+bool   audio_receiving(void) { return s_busy && !s_ptt; }
 bool   audio_ok(void) { return true; }
 void   audio_set_rx_callback(audio_rx_cb_t cb) { s_cb = cb; }
 
 static void fake_radio(void *arg)                       /* 50 frames of "received audio" per second, as the codec task does */
 {
-    static int16_t frame[FRAME_SAMPLES];
+    static int16_t frame[MAX_SPEED * FRAME_SAMPLES];
     uint16_t n = 0;
     (void)arg;
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(20));
+        if (s_play) {
+            size_t want = (size_t)s_speed * FRAME_SAMPLES, got = fread(frame, 2, want, s_play);
+            memset(frame + got, 0, sizeof frame - 2 * got);
+            if (got < want) { fclose(s_play); s_play = NULL; printf("EVENT file played\n"); }
+            if (s_cb && !s_ptt) s_cb(frame, want);           /* faster than real time: longer frames, not more of them */
+            continue;
+        }
         for (int i = 0; i < FRAME_SAMPLES; i++) frame[i] = (int16_t)(n++ * 37);
         if (s_cb && !s_ptt) s_cb(frame, FRAME_SAMPLES);
     }

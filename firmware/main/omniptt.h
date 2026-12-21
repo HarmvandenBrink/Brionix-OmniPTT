@@ -5,7 +5,7 @@
 #include <stddef.h>
 #include "esp_err.h"
 
-#define FW_VERSION      "0.5.0"
+#define FW_VERSION      "0.6.0"
 
 /* ---- board: Brionix OmniPTT rev 5 (see hardware/scripts/design.py) ---- */
 #define PIN_BOOT        0      /* button to ground */
@@ -113,8 +113,15 @@ bool      audio_ok(void);
 typedef void (*audio_rx_cb_t)(const int16_t *pcm, size_t samples);
 void      audio_set_rx_callback(audio_rx_cb_t cb);
 
-/* ---- TLS certificate ---- */
-esp_err_t tls_get_cert(char **cert_pem, char **key_pem);        /* creates a key and self-signed certificate on first use */
+/* ---- TLS certificate (tls.c) ---- */
+esp_err_t      tls_get_cert(char **cert_pem, char **key_pem);   /* creates key and certificates on first use and when the host name has changed */
+bool           tls_missing(void);                               /* true when tls_get_cert() is going to make a new one */
+void           tls_set_ip(uint32_t ip);                         /* address to put in a new certificate, network byte order */
+void           tls_set_time(int64_t now);                       /* date for the next certificate, seconds since 1970 */
+esp_err_t      tls_forget(void);                                /* the next start makes a new certificate */
+const uint8_t *tls_get_ca(size_t *len);                         /* the authority's certificate (DER), for phones */
+const char    *tls_names(void);
+const char    *tls_until(void);                                 /* YYYY-MM-DD */
 
 /* ---- web ---- */
 esp_err_t web_start(void);            /* https server: page, login, settings, websocket */

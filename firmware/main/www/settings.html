@@ -35,6 +35,14 @@ h1{margin:0;font-size:22px} h2{margin:14px 0 0;font-size:16px;color:#9aa4af} p{c
 <label for="password">New device password (empty = keep, at least 10 characters)</label><input id="password" name="password" type="password" maxlength="64" autocomplete="new-password">
 <button type="submit">Save</button>
 <p id="msg"></p>
+<h2>Certificate (for phones)</h2>
+<label id="cstate">-</label>
+<a href="/omniptt-ca.cer">Download the certificate for a phone</a>
+<details style="font-size:14px;color:#9aa4af"><summary>How to install it</summary>
+<p style="color:inherit"><b>iPhone, iPad:</b> open the download with Safari and allow it. In the Settings app tap <i>Profile Downloaded</i> and install it. Then go to General, About, Certificate Trust Settings and switch it on there. Open <span id="caddr"></span> again.</p>
+<p style="color:inherit"><b>Android:</b> not needed for Chrome, which carries on after the warning. To lose the warning: Settings, Security, Install a certificate, CA certificate.</p></details>
+<button type="button" id="cnew" style="background:#262d36;border-color:#3a424c">Make a new certificate</button>
+<p id="cmsg"></p>
 <h2>Firmware update</h2>
 <label for="file">Installed version: <span id="ver">-</span></label>
 <input id="file" type="file" accept=".bin"><button type="button" id="up">Upload firmware</button>
@@ -42,8 +50,16 @@ h1{margin:0;font-size:22px} h2{margin:14px 0 0;font-size:16px;color:#9aa4af} p{c
 </form>
 <script>
 const $ = id => document.getElementById(id);
-fetch("/api/settings").then(r => r.json()).then(s => { for (const k in s) if ($(k)) $(k).value = s[k]; $("ver").textContent = s.fw; });
-$("f").onsubmit = async e => { e.preventDefault(); const r = await fetch("/api/settings", { method: "POST", body: new URLSearchParams(new FormData($("f"))) }); $("msg").textContent = await r.text(); };
+fetch("/api/settings").then(r => r.json()).then(s => { for (const k in s) if ($(k)) $(k).value = s[k]; $("ver").textContent = s.fw; cert(s); });
+const now = () => Math.floor(Date.now() / 1000);
+function cert(s) {
+  const left = Math.floor((new Date(s.cert_until) - Date.now()) / 864e5);
+  $("cstate").textContent = "For " + s.cert_names + "; valid until " + s.cert_until + ".";
+  $("caddr").textContent = "https://" + s.hostname + ".local";
+  $("cmsg").textContent = left < 0 ? "The certificate has expired: make a new one." : left < 30 ? "The certificate expires in " + left + " days: make a new one." : "";
+}
+$("cnew").onclick = async () => { if (!confirm("The device restarts, and phones have to install the new certificate. Go on?")) return; const r = await fetch("/api/cert", { method: "POST", body: new URLSearchParams({ now: now() }) }); $("cmsg").textContent = await r.text(); };
+$("f").onsubmit = async e => { e.preventDefault(); const r = await fetch("/api/settings", { method: "POST", body: new URLSearchParams([...new FormData($("f")), ["now", now()]]) }); $("msg").textContent = await r.text(); };
 const mmss = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 function prog(j) {
   $("pstate").textContent = j.active ? "Open: TCP port " + j.port + " on this device, for the computer at " + j.client + " only, " + mmss(j.seconds) + " left" + (j.connected ? "; a program is connected" : "") + ". Transmitting is blocked meanwhile." : "Closed.";

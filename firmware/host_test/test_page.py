@@ -77,7 +77,7 @@ async def main(binary, chrome, shots=None):
             check("right password: operating page connects", True)
             await page.wait_for_function("document.getElementById('info').textContent.includes('V')", timeout=5000)
             info = await text("#info")
-            check("status line shows supply voltage and version", "12.1 V" in info and "v0.5.0" in info, info)
+            check("status line shows supply voltage and version", "12.1 V" in info and "v0.6.0" in info, info)
             check("state shows receiving, level meter moves", (await text("#state")) == "receiving" and abs(float(await page.get_attribute("#level", "value") or await page.evaluate("document.getElementById('level').value")) - 0.12) < 0.01)
             check("talk button is off until audio is started", await page.is_disabled("#ptt"))
             check("one talk button for a radio with one PTT", await page.is_hidden("#ptt2") and (await text("#ptt")) == "Hold to talk", await text("#ptt"))

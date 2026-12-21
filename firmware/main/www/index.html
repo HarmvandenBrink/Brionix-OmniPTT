@@ -15,9 +15,22 @@ button:disabled{opacity:.45;cursor:default}
 #talk{display:grid;gap:10px;grid-auto-flow:column;grid-auto-columns:1fr}
 #ptt,#ptt2{font-size:26px;font-weight:600;padding:44px 0;border-radius:16px;background:#2f6fde;border-color:#2f6fde;touch-action:none}
 #ptt.tx,#ptt2.tx{background:#d32f2f;border-color:#d32f2f}
-[hidden]{display:none}
-#msg,#warn{min-height:1.3em;color:#ffb74d;font-size:14px}
-#warn:empty,#prog:empty{display:none}
+[hidden]{display:none!important}
+#msg,#warn{color:#ffb74d;font-size:14px}
+#msg:empty,#warn:empty,#prog:empty{display:none}
+input,select{font-size:16px;padding:9px;border-radius:8px;border:1px solid #3a424c;background:#14181d;color:inherit;min-width:0;width:100%;box-sizing:border-box;-webkit-user-select:text;user-select:text}
+input[type=checkbox]{width:auto;margin:0 8px 0 0}input[type=range]{padding:0}
+nav,.two{display:grid;gap:8px;grid-auto-flow:column;grid-auto-columns:1fr;align-items:center}
+nav button{padding:8px 0}nav .sel{background:#e8eaed;color:#14181d}
+section{display:grid;gap:12px}
+.card{display:grid;gap:10px;background:#1e242b;border-radius:10px;padding:12px 14px}
+.card label{display:grid;gap:4px;font-size:14px;color:#9aa4af}.card label.tick{display:flex;align-items:center}
+canvas{width:100%;border-radius:8px;background:#000;display:block}
+#heard,#gallery{display:grid;gap:8px;-webkit-user-select:text;user-select:text}
+#gallery{grid-template-columns:1fr 1fr}#gallery img{width:100%;border-radius:8px;display:block}#gallery div{font-size:13px;color:#9aa4af}
+.pkt{background:#1e242b;border-radius:10px;padding:9px 12px;font-size:14px;overflow-wrap:anywhere}.pkt.me{background:#1b3a2b}
+.pkt b{font-size:15px}.pkt small{float:right}a{color:#8ab4f8}
+progress{width:100%;accent-color:#d32f2f}
 #prog{color:#8ab4f8;font-size:14px}
 small{color:#9aa4af}
 .logo{height:1.15em;vertical-align:-.2em;margin-right:.4em}
@@ -26,17 +39,46 @@ small{color:#9aa4af}
 <div class="row"><span><span id="rxdot" class="dot"></span><span id="state">idle</span></span><small id="timer"></small></div>
 <div class="row"><meter id="level" min="0" max="0.3" value="0"></meter></div>
 <button id="start">Start audio</button>
-<div id="talk"><button id="ptt" disabled>Hold to talk</button><button id="ptt2" disabled hidden>PTT 2</button></div>
-<div class="row" id="powerrow"><span>Radio power</span><button id="power">-</button></div>
-<div class="row"><small id="info">-</small><a href="/settings" style="color:#8ab4f8;font-size:14px">Settings</a></div>
+<nav id="tabs"><button data-tab="voice" class="sel">Voice</button><button data-tab="aprs">APRS</button><button data-tab="sstv">Pictures</button></nav>
 <div id="prog"></div>
 <div id="warn"></div>
 <div id="msg"></div>
+<div class="card" id="sending" hidden><div class="two" style="grid-template-columns:1fr auto"><span id="sendtext"></span><button id="stop">Stop</button></div><progress id="sendbar" max="1" value="0"></progress></div>
+<section id="voice">
+<div id="talk"><button id="ptt" disabled>Hold to talk</button><button id="ptt2" disabled hidden>PTT 2</button></div>
+</section>
+<section id="aprs" hidden>
+<div class="card">
+<div class="two"><label>My call sign<input id="call" maxlength="9" placeholder="PA3XYZ-7" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false"></label>
+<label>Shown as<select id="symbol"><option value="/[">Person</option><option value="/&gt;">Car</option><option value="/-">House</option><option value="/b">Bicycle</option><option value="/Y">Boat</option><option value="/;">Camping</option></select></label></div>
+<label>Text with my position<input id="comment" maxlength="43" autocomplete="off"></label>
+<button id="sendpos">Send my position</button>
+<div class="two" style="grid-template-columns:2fr 3fr"><label>Message to<input id="to" maxlength="9" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false"></label><label>Text<input id="text" maxlength="67" autocomplete="off"></label></div>
+<button id="sendmsg">Send message</button>
+<label class="tick"><input type="checkbox" id="autoack">Confirm messages to me automatically (this transmits)</label>
+</div>
+<div id="heard"><small id="noaprs">Nothing heard yet. In Europe APRS is on 144.800 MHz FM.</small></div>
+</section>
+<section id="sstv" hidden>
+<div class="card"><canvas id="rxpic" width="320" height="256"></canvas><small id="rxinfo">Waiting for a picture. Martin, Scottie, Robot and PD modes start by themselves.</small></div>
+<div id="gallery"></div>
+<div class="card">
+<label>Send a picture<input id="photo" type="file" accept="image/*"></label>
+<div class="two"><label>Mode<select id="mode"></select></label><label>Text on it<input id="caption" maxlength="24" autocomplete="off"></label></div>
+<canvas id="txpic" width="320" height="256" hidden></canvas>
+<button id="sendpic" disabled>Send picture</button>
+</div>
+</section>
+<div class="card" id="levelrow" hidden><label><span>Loudness of the data tones: <span id="levelval"></span> %</span><input id="tones" type="range" min="5" max="100" step="5"></label></div>
+<div class="row" id="powerrow"><span>Radio power</span><button id="power">-</button></div>
+<div class="row"><small id="info">-</small><a href="/settings" style="color:#8ab4f8;font-size:14px">Settings</a></div>
 <small id="hint">Hold the button or the space bar to transmit. Release to listen.</small>
 </main>
+<script src="/modem.js"></script>
 <script>
 const RATE = 16000, $ = id => document.getElementById(id);
 let ws, ctx, playTime = 0, micNode, micStream, transmitting = false, st = {}, txStart = 0, wantPtt = 0, txWhich = 0, tailUntil = 0;   // wantPtt: the PTT that is held, 1 or 2
+let tab = "voice", data = null, lastAudio = 0;        // data: the packet or picture that is being sent
 
 async function connect() {
   let ticket;
@@ -50,35 +92,38 @@ async function connect() {
   ws.onopen = () => { ws.send(JSON.stringify({ type: "auth", ticket })); $("conn").textContent = "connected"; };
   ws.onclose = () => { $("conn").textContent = "disconnected"; stopTx(); setTimeout(connect, 2000); };
   ws.onmessage = ev => {
-    if (typeof ev.data !== "string") { play(ev.data); return; }
+    if (typeof ev.data !== "string") { play(ev.data); decode(ev.data); return; }
     const m = JSON.parse(ev.data);
-    if (m.type === "status") { st = m; if (!m.ptt && transmitting && Date.now() - txStart > 1500) { transmitting = false; wantPtt = 0; } render(); }   // the transmitter is off: follow it
-    else if (m.type === "ptt_ack") { if (m.ok && wantPtt) { transmitting = true; txWhich = wantPtt; txStart = Date.now(); } else { transmitting = false; if (!m.ok) $("msg").textContent = "Cannot transmit right now."; } render(); }
-    else if (m.type === "tx_stopped") { transmitting = false; $("msg").textContent = "Transmission stopped: " + m.reason; render(); }
+    if (m.type === "status") { st = m; if (!m.ptt && transmitting && Date.now() - txStart > 1500) { transmitting = false; wantPtt = 0; endData("Transmission stopped."); } render(); }   // the transmitter is off: follow it
+    else if (m.type === "ptt_ack") { if (m.ok && wantPtt) { if (!transmitting && data) data.t0 = performance.now(); transmitting = true; txWhich = wantPtt; txStart = Date.now(); } else { transmitting = false; if (!m.ok) { $("msg").textContent = "Cannot transmit right now."; if (data) { wantPtt = 0; endData(); } } } render(); }
+    else if (m.type === "tx_stopped") { transmitting = false; if (data) { wantPtt = 0; endData(); } $("msg").textContent = "Transmission stopped: " + m.reason; render(); }
     else if (m.type === "power_refused") $("msg").textContent = "Radio not switched on: " + m.reason + ".";
   };
 }
 function render() {
   const tx = st.ptt, mine = transmitting || Date.now() < tailUntil;      // the transmitter stays on for a moment after release
-  const off = !ctx || !st.tx_enabled || (st.power_control && !st.power) || (tx && !mine);
+  const blocked = !st.tx_enabled || (st.power_control && !st.power) || (tx && !mine), off = !ctx || blocked || !!data;
   $("rxdot").className = "dot" + (st.error ? " err" : tx ? " tx" : st.receiving ? " on" : "");
-  $("state").textContent = st.error ? st.error : st.prog ? "programming mode" : tx ? (mine ? "transmitting" + (st.dual ? (st.ptt_which === 2 ? " (PTT 2)" : " (PTT)") : "") : "someone else is transmitting") : st.receiving ? "receiving" : "idle";
+  $("state").textContent = st.error ? st.error : st.prog ? "programming mode" : tx ? (mine ? "transmitting" + (data ? " " + data.label : st.dual ? (st.ptt_which === 2 ? " (PTT 2)" : " (PTT)") : "") : "someone else is transmitting") : st.receiving ? "receiving" : "idle";
   $("prog").textContent = st.prog ? "The radio's serial port is open for CHIRP; transmitting is blocked (" + Math.floor(st.prog / 60) + ":" + String(st.prog % 60).padStart(2, "0") + " left). Close it in Settings." : "";
   $("level").value = st.rx_level || 0;
   // a radio with two PTT buttons (setting): a second talk button; while one is held the other is off.
   // The button that is held keeps its state until it is let go: a browser may not report the release of a disabled button
-  $("ptt").className = transmitting && txWhich !== 2 ? "tx" : "";
+  $("ptt").className = transmitting && !data && txWhich !== 2 ? "tx" : "";
   $("ptt2").className = transmitting && txWhich === 2 ? "tx" : "";
-  $("ptt").disabled = wantPtt !== 1 && (off || wantPtt === 2);
+  $("ptt").disabled = (wantPtt !== 1 || !!data) && (off || wantPtt === 2);
   $("ptt2").disabled = wantPtt !== 2 && (off || !st.dual || wantPtt === 1);
   $("ptt2").hidden = !st.dual && wantPtt !== 2;
   $("ptt").textContent = st.dual ? "PTT" : "Hold to talk";
+  $("hint").hidden = tab !== "voice";
+  $("sendpos").disabled = $("sendmsg").disabled = blocked || !!data || wantPtt > 0;
+  $("sendpic").disabled = blocked || !!data || wantPtt > 0 || !photo;
   $("hint").textContent = st.dual ? "Hold a button to transmit: the space bar is PTT, the 2 key is PTT 2. Release to listen." : "Hold the button or the space bar to transmit. Release to listen.";
   $("powerrow").style.display = st.power_control ? "" : "none";
   $("power").textContent = st.power ? "On - switch off" : "Off - switch on";
   $("warn").textContent = st.warn ? "Check the radio: " + st.warn + "." : "";
   $("info").textContent = (st.vin != null ? st.vin.toFixed(1) + " V" : "-") + (st.power_control && st.power && st.iradio != null ? " \u00b7 radio " + st.iradio.toFixed(2) + " A" : "") + (st.rssi ? " \u00b7 Wi-Fi " + st.rssi + " dBm" : "") + (st.fw ? " \u00b7 v" + st.fw : "");
-  $("timer").textContent = transmitting ? Math.max(0, Math.ceil(st.tx_timeout - (Date.now() - txStart) / 1000)) + " s left" : "";
+  $("timer").textContent = transmitting && !data ? Math.max(0, Math.ceil(st.tx_timeout - (Date.now() - txStart) / 1000)) + " s left" : "";
 }
 function play(buf) {
   if (!ctx || transmitting) return;
@@ -95,6 +140,7 @@ if(this.n>=640){const o=new Int16Array(this.n);let k=0;for(const a of this.b)for
 this.port.postMessage(o.buffer,[o.buffer]);this.b=[];this.n=0}}return true}}
 registerProcessor("cap",Cap)`;
 async function startAudio() {
+  keepAwake();
   ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: RATE });
   await ctx.resume();
   $("start").style.display = "none"; $("msg").textContent = "";
@@ -103,28 +149,183 @@ async function startAudio() {
     micStream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([workletSrc], { type: "application/javascript" })));
     micNode = new AudioWorkletNode(ctx, "cap", { numberOfOutputs: 0 });
-    micNode.port.onmessage = ev => { if (transmitting && ws && ws.readyState === 1) ws.send(ev.data); };
+    micNode.port.onmessage = ev => { if (transmitting && !data && ws && ws.readyState === 1) ws.send(ev.data); };
     ctx.createMediaStreamSource(micStream).connect(micNode);
   } catch (e) { $("msg").textContent = "Listening only: microphone not available (" + e.message + "). The page must be opened over HTTPS."; micNode = null; }
   render();
 }
 const talkBtn = w => $(w === 2 ? "ptt2" : "ptt");
 function startTx(w) { if (!micNode || wantPtt || talkBtn(w).disabled || !ws || ws.readyState !== 1) return; wantPtt = w; $("msg").textContent = ""; ws.send(JSON.stringify(w === 2 ? { type: "ptt", on: true, which: 2 } : { type: "ptt", on: true })); }
-function stopTx() { if (!wantPtt && !transmitting) return; wantPtt = 0; transmitting = false; tailUntil = Date.now() + 600; if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: "ptt", on: false })); render(); }
+function stopTx() { if (!wantPtt && !transmitting) return; if (data) endData("Stopped."); wantPtt = 0; transmitting = false; tailUntil = Date.now() + 600; if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: "ptt", on: false })); render(); }
 $("start").onclick = startAudio;
 for (const w of [1, 2]) {
   const b = talkBtn(w);
   b.addEventListener("pointerdown", e => { e.preventDefault(); b.setPointerCapture(e.pointerId); startTx(w); });
-  for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, () => { if (wantPtt === w) stopTx(); });
+  for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, () => { if (wantPtt === w && !data) stopTx(); });
   b.addEventListener("contextmenu", e => e.preventDefault());
 }
-const keyPtt = e => e.code === "Space" ? 1 : e.code === "Digit2" || e.code === "Numpad2" ? 2 : 0;
+const keyPtt = e => tab !== "voice" || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) ? 0 : e.code === "Space" ? 1 : e.code === "Digit2" || e.code === "Numpad2" ? 2 : 0;
 document.addEventListener("keydown", e => { const w = keyPtt(e); if (w && !e.repeat && (w === 1 || st.dual)) { e.preventDefault(); startTx(w); } });
-document.addEventListener("keyup", e => { const w = keyPtt(e); if (w && wantPtt === w) stopTx(); });   // also when the setting changed while the key was held
-window.addEventListener("blur", stopTx);
+document.addEventListener("keyup", e => { const w = keyPtt(e); if (w && wantPtt === w && !data) stopTx(); });   // also when the setting changed while the key was held
+window.addEventListener("blur", () => { if (!data) stopTx(); });      // the button may never report its release now.  A picture or packet ends by itself
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopTx(); });
 $("power").onclick = () => { if (!ws || ws.readyState !== 1 || (st.power && !confirm("Switch the radio off?"))) return; $("msg").textContent = ""; ws.send(JSON.stringify({ type: "power", on: !st.power })); };
 setInterval(render, 500);
 setInterval(() => { if (ws && ws.readyState === 1) ws.send('{"type":"ping"}'); }, 5000);   // keeps the connection marked as in use
+
+/* ---- data modes: what is heard is decoded all the time, whichever tab is open; see modem.js */
+const store = { get(k, d) { try { return localStorage.getItem("omniptt." + k) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem("omniptt." + k, v); } catch (e) {} } };
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };   // text from the air only ever goes in as text
+const clock = () => new Date().toTimeString().slice(0, 5);
+let awake = null, me = null, photo = null;
+async function keepAwake() { try { awake = await navigator.wakeLock.request("screen"); } catch (e) {} }      // a phone that locks its screen stops decoding
+document.addEventListener("visibilitychange", () => { if (!document.hidden && awake) keepAwake(); });
+for (const b of document.querySelectorAll("#tabs button")) b.onclick = () => {
+  tab = b.dataset.tab;
+  for (const o of document.querySelectorAll("#tabs button")) o.className = o === b ? "sel" : "";
+  for (const t of ["voice", "aprs", "sstv"]) $(t).hidden = t !== tab;
+  $("levelrow").hidden = tab === "voice";
+  keepAwake(); render();
+};
+for (const [id, d] of [["call", ""], ["symbol", "/["], ["comment", "OmniPTT"], ["caption", ""], ["tones", "50"]]) { $(id).value = store.get(id, d); $(id).addEventListener("change", () => store.set(id, $(id).value.trim())); }
+$("autoack").checked = store.get("autoack", "") === "1"; $("autoack").onchange = () => store.set("autoack", $("autoack").checked ? "1" : "");
+$("tones").oninput = () => { $("levelval").textContent = $("tones").value; }; $("tones").oninput();
+
+const afsk = new Modem.AfskReceiver(heard);
+const sstv = new Modem.SstvReceiver({
+  start(mode, p) { $("rxpic").width = p.w; $("rxpic").height = p.h; $("rxinfo").textContent = "Receiving " + mode.name + "..."; $("tabs").children[2].textContent = "Pictures \u25cf"; },
+  rows(first, count, p) { $("rxpic").getContext("2d").putImageData(new ImageData(p.rgba, p.w, p.h), 0, 0, 0, first, p.w, count); $("rxinfo").textContent = "Receiving " + p.mode.name + ": " + Math.round(p.rows * 100 / p.h) + " %"; },
+  done(p, complete) {
+    $("tabs").children[2].textContent = "Pictures";
+    $("rxinfo").textContent = (complete ? "Received " : "Broken off: ") + p.mode.name + " at " + clock() + ".";
+    if (p.rows < p.h / 4) return;
+    const c = document.createElement("canvas"), name = "sstv-" + new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-") + ".png";
+    c.width = p.w; c.height = p.h; c.getContext("2d").putImageData(new ImageData(p.rgba, p.w, p.h), 0, 0);
+    c.toBlob(blob => {
+      const box = el("div"), a = el("a"), img = el("img"), file = new File([blob], name, { type: "image/png" });
+      img.src = a.href = URL.createObjectURL(blob); img.alt = "Received picture"; a.download = name; a.append(img);
+      a.onclick = e => { if (navigator.canShare && navigator.canShare({ files: [file] })) { e.preventDefault(); navigator.share({ files: [file] }).catch(() => {}); } };     // on a phone: save to the photos or pass on
+      box.append(a, el("div", clock() + " \u00b7 " + p.mode.name + (complete ? "" : ", incomplete")));
+      $("gallery").prepend(box);
+      if ($("gallery").children.length > 12) { URL.revokeObjectURL($("gallery").lastChild.querySelector("a").href); $("gallery").lastChild.remove(); }
+    }, "image/png");
+  },
+});
+function decode(buf) { const pcm = new Int16Array(buf); lastAudio = Date.now(); afsk.push(pcm); sstv.push(pcm); }
+setInterval(() => { if (sstv.pic && Date.now() - lastAudio > 3000) sstv.stop(); }, 1000);       // the audio has stopped coming
+
+/* ---- sending: the finished audio goes out at the speed it is played, a third of a second ahead */
+const LEAD = 0.35 * Modem.RATE;
+function sendData(label, pcm) {
+  if (data || wantPtt || !ws || ws.readyState !== 1) return false;
+  const s = pcm.length / Modem.RATE;
+  if (s + 1 > st.tx_timeout) { $("msg").textContent = "This takes " + Math.ceil(s) + " s and the longest transmission is set to " + st.tx_timeout + " s. Change that in Settings."; return false; }
+  $("msg").textContent = "";
+  data = { label, pcm, sent: 0, t0: 0 };
+  data.timer = setInterval(pump, 40);
+  wantPtt = 1; keepAwake();
+  ws.send(JSON.stringify({ type: "ptt", on: true }));
+  render();
+  return true;
+}
+function pump() {
+  const total = data.pcm.length, t = data.t0 ? (performance.now() - data.t0) * Modem.RATE / 1000 : 0, left = Math.max(0, Math.ceil((total - t) / Modem.RATE));
+  $("sending").hidden = false; $("sendbar").value = t / total;
+  $("sendtext").textContent = "Sending " + data.label + ", " + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0") + " left";
+  if (!transmitting || !data.t0) return;
+  while (data.sent < total && data.sent < t + LEAD && ws.readyState === 1) { ws.send(data.pcm.slice(data.sent, data.sent + 640).buffer); data.sent += 640; }
+  if (t > total + 0.1 * Modem.RATE) { const label = data.label; endData(); stopTx(); $("msg").textContent = "Sent: " + label + "."; }
+}
+function endData(why) { if (!data) return; clearInterval(data.timer); data = null; $("sending").hidden = true; if (why) $("msg").textContent = why; render(); }
+$("stop").onclick = stopTx;
+
+/* ---- APRS */
+const waiting = {}, answered = {};                    // messages that were not confirmed yet; confirmations sent, by sender and number
+let msgNo = Math.floor(Math.random() * 900) + 100;
+function myCall() {
+  const c = $("call").value.trim().toUpperCase();
+  if (/^(?=.*\d)[A-Z0-9]{3,6}(-([0-9]|1[0-5]))?$/.test(c)) { $("call").value = c; store.set("call", c); return c; }
+  $("msg").textContent = "Fill in your own call sign first."; $("call").focus();
+  return null;
+}
+function sendPacket(label, info) {                    // waits for a free channel, at most 15 s
+  const src = myCall(), until = Date.now() + 15000;
+  if (!src) return;
+  const pcm = Modem.afskTransmit([Modem.ax25.encode({ dest: Modem.aprs.DEST, src, path: ["WIDE1-1", "WIDE2-1"], info })], { level: $("tones").value / 100 });
+  const go = () => {
+    if (st.receiving && Date.now() < until) { $("msg").textContent = "Waiting until the channel is free..."; setTimeout(go, 200 + Math.random() * 200); return; }
+    if (st.receiving) { $("msg").textContent = "Not sent: the channel stayed busy."; return; }
+    sendData(label, pcm);
+  };
+  go();
+}
+function heard(bytes) {
+  const f = Modem.ax25.decode(bytes);
+  if (!f) return;
+  const p = Modem.aprs.parse(f), mine = $("call").value.trim().toUpperCase(), box = el("div", null, "pkt"), toMe = p.to && mine && p.to === mine;
+  $("noaprs").hidden = true;
+  box.append(el("small", clock()), el("b", f.src));
+  let text = " ";
+  if (p.kind === "message") text += "to " + p.to + ": " + p.text;
+  else if (p.kind === "acknowledged" || p.kind === "refused") {
+    text += (p.kind === "refused" ? "refused" : "confirmed") + " message " + p.ack + " of " + p.to;
+    if (toMe && waiting[p.ack]) { waiting[p.ack].textContent = p.kind === "refused" ? " \u2717 refused" : " \u2713 delivered"; delete waiting[p.ack]; }
+  } else text += (p.name ? p.name + ": " : p.kind === "position" ? "" : p.kind + ": ") + (p.comment || "");
+  box.append(el("span", text));
+  if (p.lat != null) {
+    const a = el("a", p.lat.toFixed(4) + ", " + p.lon.toFixed(4)), line = el("div");
+    a.href = "https://www.openstreetmap.org/?mlat=" + p.lat.toFixed(5) + "&mlon=" + p.lon.toFixed(5) + "#map=13/" + p.lat.toFixed(5) + "/" + p.lon.toFixed(5); a.target = "_blank"; a.rel = "noopener noreferrer";
+    line.append(a);
+    if (me) { const d = Modem.distance(me.lat, me.lon, p.lat, p.lon); line.append(el("span", " \u00b7 " + (d.km < 10 ? d.km.toFixed(1) : Math.round(d.km)) + " km " + ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(d.bearing / 45) % 8])); }
+    if (p.speed > 1) line.append(el("span", " \u00b7 " + Math.round(p.speed) + " km/h"));
+    box.append(line);
+  }
+  if (toMe) box.classList.add("me");
+  list(box);
+  if (toMe && p.kind === "message") {
+    if (tab !== "aprs") $("msg").textContent = "APRS message from " + f.src + ": " + p.text;
+    const key = f.src + " " + p.id;
+    if (p.id && $("autoack").checked && !data && !(Date.now() - answered[key] < 20000)) { answered[key] = Date.now(); setTimeout(() => sendPacket("confirmation to " + f.src, Modem.aprs.ack(f.src, p.id)), 1500); }
+  }
+}
+function list(box) { $("heard").prepend(box); while ($("heard").children.length > 61) { const l = $("heard").lastElementChild; if (l.id === "noaprs") { l.previousElementSibling.remove(); } else l.remove(); } }
+$("sendpos").onclick = () => {
+  if (!myCall()) return;
+  if (!navigator.geolocation) { $("msg").textContent = "This browser gives no position."; return; }
+  $("msg").textContent = "Asking the phone for its position...";
+  navigator.geolocation.getCurrentPosition(g => {
+    me = { lat: g.coords.latitude, lon: g.coords.longitude };
+    $("msg").textContent = "";
+    sendPacket("position", Modem.aprs.position(me.lat, me.lon, $("symbol").value, $("comment").value.trim()));
+  }, e => { $("msg").textContent = "No position: " + e.message; }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 });
+};
+$("sendmsg").onclick = () => {
+  const to = $("to").value.trim().toUpperCase(), text = $("text").value.trim();
+  if (!myCall()) return;
+  if (!Modem.ax25.valid(to) || !text) { $("msg").textContent = "Fill in who it is for and a text."; return; }
+  const id = String(msgNo = msgNo % 999 + 1), box = el("div", null, "pkt"), mark = el("i", " \u2026 not confirmed yet");
+  $("to").value = to;
+  box.append(el("small", clock()), el("b", "To " + to), el("span", " " + text), mark);
+  waiting[id] = mark; $("noaprs").hidden = true; list(box);
+  sendPacket("message to " + to, Modem.aprs.message(to, text, id));
+  $("text").value = "";
+};
+
+/* ---- pictures to send: cut to the shape of the mode, with the text at the bottom */
+for (const n of ["Robot 36", "PD 90", "Scottie S1", "Martin M1", "PD 120"]) { const s = Math.round(Modem.MODES[n].seconds), o = el("option", n + " (" + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") + ")"); o.value = n; $("mode").append(o); }
+$("mode").value = store.get("mode", "Martin M1"); if (!$("mode").value) $("mode").value = "Martin M1";
+function drawPhoto() {
+  if (!photo) return;
+  const m = Modem.MODES[$("mode").value], c = $("txpic"), g = c.getContext("2d", { willReadFrequently: true }), text = $("caption").value.trim(), size = Math.round(m.h / 9);
+  c.width = m.w; c.height = m.h; c.hidden = false;
+  const k = Math.max(m.w / photo.width, m.h / photo.height), w = photo.width * k, h = photo.height * k;
+  g.drawImage(photo, (m.w - w) / 2, (m.h - h) / 2, w, h);
+  if (text) { g.font = "bold " + size + "px sans-serif"; g.lineWidth = size / 5; g.lineJoin = "round"; g.strokeStyle = "#000"; g.fillStyle = "#fff"; g.textBaseline = "bottom"; g.strokeText(text, size / 3, m.h - size / 4, m.w - size / 1.5); g.fillText(text, size / 3, m.h - size / 4, m.w - size / 1.5); }
+  render();
+}
+$("photo").onchange = () => { const f = $("photo").files[0]; if (!f) return; const i = new Image(); i.onload = () => { photo = i; drawPhoto(); }; i.onerror = () => { $("msg").textContent = "This picture cannot be opened."; }; i.src = URL.createObjectURL(f); };
+$("mode").onchange = () => { store.set("mode", $("mode").value); drawPhoto(); };
+$("caption").addEventListener("input", drawPhoto);
+$("sendpic").onclick = () => { const c = $("txpic"); sendData("picture", Modem.sstvTransmit($("mode").value, c.getContext("2d").getImageData(0, 0, c.width, c.height).data, { level: $("tones").value / 100 })); };
 connect();
 </script></body></html>

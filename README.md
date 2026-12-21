@@ -9,7 +9,9 @@
 
 A stand-alone board that puts a Baofeng UV-5R (or another handheld with the two-pin "K1" Kenwood connector) on your network.
 You open a web page on a laptop or phone, listen to the radio and talk through it with a push-to-talk button.
-No Raspberry Pi and no PC: an ESP32-S3 on the board does everything over Wi-Fi.
+No Raspberry Pi and no PC: an ESP32-S3 on the board does everything over Wi-Fi. The page also receives and sends APRS
+packets and SSTV pictures. Radios with another connector need an adapter to K1; [a Radtel RT-950 Pro](#with-a-radtel-rt-950-pro),
+for example.
 
 ![The board with its two jack plugs (3D render of the design)](doc/img/render-hero.jpg)
 
@@ -21,6 +23,7 @@ of. [NOTICE.md](NOTICE.md) has the origin, the credits and the licences.
 | | |
 |---|---|
 | Listen and talk | Web page over HTTPS: live receive audio, hold-to-talk button (mouse, touch or space bar), level meter |
+| Data modes | The page decodes what the radio receives and makes the sound of what you send: APRS (positions, messages with confirmation) and SSTV pictures (Martin, Scottie, Robot and PD modes). Nothing to install on the phone |
 | Two PTT buttons | A second PTT output for handhelds that have two PTT buttons, one for each frequency (Baofeng UV-82 and relatives), with a second talk button on the page. Off until you switch it on in the settings |
 | Audio | ES8311 codec, 16 kHz mono, 16 bit; receive gain and transmit level adjustable in the settings page |
 | Radio on/off | Switches the 12 V feed of the radio's battery eliminator through an electronic fuse (TPS259470A): slow start, current limit at 2.8 A, off at once on a short circuit, off above 16.8 V. After a fault it stays off until you switch it on again |
@@ -61,7 +64,8 @@ transmitting, and switches it off when something is wrong.
 
 **The firmware** (ESP-IDF, C, [`firmware`](firmware)) joins your Wi-Fi network and serves one page over HTTPS. The page
 opens a WebSocket: the board sends the receive audio in 20 ms frames, the page sends the microphone audio while the
-button is held, and short JSON messages carry push-to-talk, radio power and a status line twice a second. The limits
+button is held, and short JSON messages carry push-to-talk, radio power and a status line twice a second. APRS and SSTV
+are the page's own work ([`modem.js`](firmware/main/www/modem.js)): to the board they are audio like any other. The limits
 that keep the transmitter from sticking (connection lost, no audio, time limit) run in the main loop, apart from the
 web server, with a watchdog behind them; after any restart both outputs are off. A first-time setup page on the
 board's own Wi-Fi network takes your network name and a device password. A programming mode hands the radio's serial
@@ -70,14 +74,17 @@ a cable. [The firmware README](firmware/README.md) describes all of it, includin
 
 **Expansion.** Four free pins of the module go to two four-pin sockets next to the USB-C socket: J3 for I2C boards and
 J4 with a serial port. Each line has a series resistor and a small capacitor against the radio's signal. They are
-there for later additions such as a GPS receiver for APRS, a display or a sensor; the firmware leaves them alone for
-now.
+there for later additions such as a GPS receiver, a display or a sensor; the firmware leaves them alone for now.
 
 ## The page
 
 | Listening | Transmitting | Sign-in |
 |---|---|---|
 | <img src="doc/img/page-listening.png" alt="The operating page while listening" width="260"> | <img src="doc/img/page-transmitting.png" alt="The operating page while transmitting" width="260"> | <img src="doc/img/page-sign-in.png" alt="The sign-in page" width="230"> |
+
+| APRS | Receiving a picture | Sending a picture |
+|---|---|---|
+| <img src="doc/img/page-aprs.png" alt="The APRS tab: position, message and what was heard" width="260"> | <img src="doc/img/page-sstv-receiving.png" alt="The Pictures tab while a picture comes in" width="260"> | <img src="doc/img/page-sstv-send.png" alt="The Pictures tab with a photo ready to send" width="260"> |
 
 The firmware's own pages, taken from its PC test build with a simulated radio ([`firmware/host_test`](firmware/host_test)).
 The bar is the receive level, the line under the power button shows the supply voltage, the current the radio draws
@@ -237,7 +244,8 @@ drawings. [The hardware README](hardware/README.md) describes the steps. The log
 3. Power up. The WIFI light blinks slowly and the board opens the Wi-Fi network `OmniPTT-Setup-xxxx`. Join it and open
    `http://192.168.4.1`. Enter your Wi-Fi name and password and choose a password (at least 10 characters) for the device.
 4. The board restarts and joins your network. Open `https://omniptt.local` (or the address your router shows). The browser
-   warns about the certificate, because the board made its own: accept it once.
+   warns about the certificate, because the board made its own: accept it once. An iPhone or iPad needs a little more,
+   see below.
 5. Sign in, press **Start audio**, allow the microphone, switch the radio on with the **Radio power** button, and hold the
    large button to talk.
 6. Open **Settings** and adjust *Receive gain* until normal speech moves the level meter to about two thirds, then adjust
@@ -246,6 +254,18 @@ drawings. [The hardware README](hardware/README.md) describes the steps. The log
    listening and while transmitting on the power level you use, and set *Radio current above which it counts as
    transmitting* about halfway between the two (default 0.55 A). This value is what the stuck-transmitter protection and
    the "radio does not seem to transmit" warning work with.
+
+**iPhone and iPad: install the certificate.** Safari opens the page after the warning, but still refuses the audio
+connection. So install the board's certificate, once per phone; the links are on the sign-in page and in the settings:
+
+1. Open `https://omniptt.local` in Safari, accept the warning, tap *iPhone or iPad: install the certificate once* and
+   download the certificate.
+2. In the Settings app tap *Profile Downloaded* and install it.
+3. Go to General, About, Certificate Trust Settings and switch on *OmniPTT omniptt* with the month it was made.
+4. Open the page again.
+
+On other devices it is optional and takes the warning away. The certificate lasts 820 days, because Apple accepts no more
+than 825; the settings page shows the date and makes a new one, which then has to be installed again.
 
 **A radio with two PTT buttons** (a Baofeng UV-82, for example): set *Radio has two PTT buttons* to yes in the
 settings. The page then has two talk buttons, PTT and PTT 2 (the space bar and the 2 key). According to a
@@ -263,12 +283,77 @@ If the Wi-Fi details were wrong, the WIFI light keeps blinking fast: hold BOOT f
 **Programming the radio with CHIRP** works through the same connection, without a programming cable: see
 [the firmware README](firmware/README.md#programming-the-radio-with-chirp).
 
+## APRS and pictures
+
+The page listens to everything the radio receives, whichever tab is open. It has to stay in view: a phone that locks its
+screen stops decoding, so the page asks the phone to keep the screen on.
+
+**Setting the radio.** Tune it to the channel (APRS in Europe: 144.800 MHz FM), volume at about one third as for
+speech, squelch as low as it goes without letting noise through, and no CTCSS or DCS on that channel. The *Loudness of
+the data tones* slider belongs to the page and comes on top of *Transmit level* in the settings: start at 50 %, listen
+on a second receiver and turn it down if the tones sound harsher there than speech.
+
+**APRS.** Fill in your call sign. *Send my position* asks the phone where it is and sends that once; nothing is sent by
+itself, unless you tick *Confirm messages to me automatically*. A packet waits until the channel is free, 15 seconds at
+most. Packets are shown with their distance once the page knows your own position. What you send is public: other
+stations pass positions and messages on to the internet.
+
+**Pictures.** Reception starts by itself when a picture's header is heard. Finished pictures appear below; tap one to save
+or share it. To send, choose or take a photo, a mode and a text to put on it. A picture must fit in *Longest
+transmission* (default 120 s, enough for everything up to Martin M1; PD 120 needs 127 s) and in the radio's own
+time-out timer. If it does not fit the first, the page says so before it transmits.
+
+## With a Radtel RT-950 Pro
+
+The board and its settings page need no change for this radio, only an adapter from the radio's 13-contact side
+connector to a K1 socket. The radio runs on its own battery. **This combination has not been tried yet**: it follows from
+the documents named below.
+
+| Contact | Signal | Belongs on the adapter's K1 side to |
+|---|---|---|
+| 7 | Speaker + | tip of the 2.5 mm plug (SPK) |
+| 1 | Speaker − | nothing |
+| 2 | Microphone | ring of the 3.5 mm plug (MIC) |
+| 9 | PTT, to ground to transmit | sleeve of the 3.5 mm plug (PTT) |
+| 10 | Ground | sleeve of the 2.5 mm plug (GND) |
+| 3 | To ground: the radio changes from its own speaker and microphone to the connector | contact 10 |
+| 4, 11 | The radio's serial port | not connected in the adapters looked at |
+
+The numbers are Radtel's. Look at the contact side of the adapter's plug with the hook at the top: 1 to 6 run down the
+right column, 7 to 13 down the left one.
+
+**Measure the adapter before you use it.** The radio drives its speaker from two outputs, contacts 1 and 7, which both stand
+at 2.5 V. Grounding either one short-circuits the radio's audio amplifier, and an adapter made for another radio with
+the same connector (a Baofeng UV-9R, for example) may do just that. With a multimeter, on the adapter alone with a K1 plug
+in it:
+
+1. contacts 1 and 7, the two at the top, have **no** connection to the sleeve of the 2.5 mm plug;
+2. contact 7 reaches the tip of the 2.5 mm plug, 2 the ring of the 3.5 mm plug, 9 its sleeve;
+3. contacts 3 and 10 are connected to the sleeve of the 2.5 mm plug.
+
+**Settings:** *Radio is powered through this device* and *Radio has two PTT buttons* both on **no**. Any USB-C charger
+will do, because the board itself is content with 5 V. The warning when the radio does not transmit and the protection
+against a stuck transmitter need the radio's current, so they do not work here: set the radio's own time-out timer.
+
+**Do not use an ordinary K1 speaker-microphone on such an adapter.** Its 8 Ω speaker hangs between the 2.5 V output and
+ground and draws about 0.3 A all the time; in [this video](https://www.youtube.com/watch?v=rHyczqCRUWo) the radio's
+amplifier passed 90 °C. The board does not have that problem: it loads the output with 11.5 kΩ, 0.2 mA, and a capacitor
+keeps the direct voltage out of the codec.
+
+The radio's serial port cannot be used through the board, so no programming this way.
+
+Sources, which agree with each other: [Radtel's drawing of the connector](https://linuxslate.com/forum/viewtopic.php?t=34),
+[G7TXU's schematic of Radtel's MIC-950 speaker-microphone](https://gerlachus.com/wp-content/uploads/2026/07/radtel_mic-950_speaker_mic.pdf)
+and [the notes of the Ferrite firmware](https://github.com/FerriteFW/docs/blob/main/manual/32-sound.md) on the side connector.
+
 ## Security
 
 - Use it inside your own network, or reach it through a VPN. Do not forward a port from the internet to it.
-- The page needs HTTPS, because browsers only allow the microphone on secure pages. The board's own certificate gives a
-  warning; a reverse proxy with a real certificate in front of it removes the warning (it must pass the `Host` header on
-  unchanged). On iPhone and iPad a self-made certificate may not be enough for the audio connection.
+- The page needs HTTPS, because browsers only allow the microphone on secure pages. The board makes its own certificate,
+  signed by an authority of its own; installing that authority on a phone or computer takes the warning away. The
+  authority's private key exists only for the moment it signs that one certificate and is never stored, so nobody can
+  use it to pose as another web site, not even somebody who has the board in hands. A reverse proxy with a real
+  certificate in front of the board works as well (it must pass the `Host` header on unchanged).
 - First-time setup runs over an open Wi-Fi network without encryption. Do it once, close to the board.
 - The Wi-Fi password is stored in the chip's flash without encryption, as is usual on these modules. The device password is
   stored as a salted hash.
@@ -287,20 +372,23 @@ If the Wi-Fi details were wrong, the WIFI light keeps blinking fast: hold BOOT f
 | RF filters on the radio lines, and the eFuse opening on a short circuit | Simulated (ngspice), see the design calculations |
 | Part numbers and stock | All 37 read in JLCPCB's parts library on 14 December 2026: name, value, class and stock. All were in stock |
 | Order files at JLCPCB | Uploaded on 14 December 2026: the board is read as 2 layers, 52.7 × 39 mm; all 37 part types are matched to the parts meant; in the placement preview every part with a pin 1 or a polarity lies the right way round on its pads |
-| Firmware | Compiles without warnings with ESP-IDF 5.5.6 for the ESP32-S3 (binary about 1.0 MB); GCC's static analyzer reports nothing |
-| Firmware web part, supervision, lights, second PTT and programming mode | 110 checks pass on a PC build with a simulated radio, eFuse and codec, including a CHIRP-style download and upload against a simulated UV-5R (`firmware/host_test`) |
-| The pages in a real browser | 35 checks pass in headless Chrome against that PC build |
+| Firmware | Compiles without warnings with ESP-IDF 5.5.6 for the ESP32-S3 (binary about 1.1 MB); GCC's static analyzer reports nothing |
+| Firmware web part, certificate, supervision, lights, second PTT and programming mode | 125 checks pass on a PC build with a simulated radio, eFuse and codec, including a CHIRP-style download and upload against a simulated UV-5R (`firmware/host_test`) |
+| The pages in a real browser | 35 checks pass in headless Chrome against that PC build, and 28 more for APRS and pictures at the size of a phone |
+| APRS and SSTV | 57 checks pass on a PC against other programs: packets to and from Direwolf, pictures compared with the encoder PySSTV, with noise, lost audio, a wrong clock and a mistuned receiver (`firmware/host_test`) |
+| HTTPS and the certificate | 16 checks pass on an emulated ESP32-S3 (QEMU): only a device with the certificate installed trusts the board, Chrome included; four users at once; a new certificate (`firmware/qemu_test`) |
+| iPhone, RT-950 Pro and its adapter | Not tried. The certificate follows Apple's published requirements; the connection follows the documents named above |
 | Case | Tray and lid intersected with the board and its tall parts by script: no overlap |
 
-Not built in: audio compression (plain 16 kHz PCM, about 260 kbit/s per listener), and anything that uses the expansion
-sockets (GPS, APRS, a display).
+Not built in: audio compression (plain 16 kHz PCM, about 260 kbit/s per listener), APRS or pictures without an open page,
+and anything that uses the expansion sockets (a GPS receiver, a display).
 
 ## Repository layout
 
 | Folder | Contents |
 |---|---|
 | [`hardware`](hardware) | KiCad board and schematic, the scripts that generate them, the design-rule report, production files for JLCPCB |
-| [`firmware`](firmware) | ESP-IDF project for the ESP32-S3, and the tests that run on a PC |
+| [`firmware`](firmware) | ESP-IDF project for the ESP32-S3, and the tests that run on a PC and on an emulated chip |
 | [`case`](case) | Printable case: CadQuery script, STEP, STL and 3MF files |
 | [`doc`](doc) | Schematic PDF, design calculations with their scripts, cost of an order, renders and drawings |
 | [`brand`](brand) | The logo |

@@ -3,11 +3,11 @@
 
     python3 test_web.py build/omniptt_host_test.elf
 
-The host build contains the real web.c, settings.c, guard.c, leds.c and prog.c with a simulated radio and codec.  This script
-signs in, changes settings and drives the WebSocket the way the browser page does, and checks the transmit safeguards, the
-supervision of the radio supply, the lights and the programming mode (the radio's serial port as a TCP port).
+The host build contains the real web.c, settings.c, tls.c, guard.c, leds.c and prog.c with a simulated radio and codec.  This
+script signs in, changes settings and drives the WebSocket the way the browser page does, and checks the certificate, the transmit
+safeguards, the supervision of the radio supply, the lights and the programming mode (the radio's serial port as a TCP port).
 Needs: pip install aiohttp.  Takes about 75 seconds.  Copyright (c) 2026 Brionix, MIT License."""
-import asyncio, json, re, sys, time
+import asyncio, json, os, re, ssl, sys, tempfile, time
 import aiohttp
 
 BASE, ORIGIN = "http://127.0.0.1:8080", "http://127.0.0.1:8080"
@@ -114,7 +114,27 @@ async def dropped(s, cookie=None, ticket=None, first=None, auth=True):
     return ok
 
 
+def handshake(ca, chain, name):
+    """A TLS connection in memory to a server with the device's certificate, by a client that trusts nothing but the device's
+    authority, as a phone does after it was installed.  The certificate as the client sees it, or the reason it is refused."""
+    server, client = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER), ssl.create_default_context(cadata=ca)
+    server.load_cert_chain(chain)
+    client.verify_flags |= ssl.VERIFY_X509_STRICT
+    up, down = ssl.MemoryBIO(), ssl.MemoryBIO()
+    ends = [client.wrap_bio(down, up, server_hostname=name), server.wrap_bio(up, down, server_side=True)]
+    for _ in range(6):
+        for e in ends:
+            try:
+                e.do_handshake()
+            except ssl.SSLWantReadError:
+                pass
+            except ssl.SSLCertVerificationError as x:
+                return x.verify_message
+    return ends[0].getpeercert()
+
+
 async def main(binary):
+    restarts = False
     for attempt in range(8):                    # the port can still be busy for a moment after a previous run
         proc = await asyncio.create_subprocess_exec(binary, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
         asyncio.create_task(read_events(proc))
@@ -174,6 +194,40 @@ async def main(binary):
                 check("values stored, gain rounded to a 3 dB step, out-of-range values ignored", j["tx_timeout"] == 10 and j["rx_gain"] == 6 and j["tx_atten"] == 20 and j["tx_guard"] == 2 and j["tx_current"] == 0.6 and j["prog_baud"] == 19200 and j["prog_pace"] == 12, j)
             check("gain change reaches the codec", last_event("gains") == "EVENT gains rx_gain=6 tx_atten=20", last_event("gains"))
 
+            # ---- the certificate, and the script of the data modes
+            folder = tempfile.mkdtemp()
+
+            async def certificate(name):                # the authority as a phone fetches it, and the server's certificate and key as the board uses them
+                n = len(log)
+                proc.stdin.write(("cert %s/%s\n" % (folder, name)).encode())
+                await proc.stdin.drain()
+                for _ in range(100):
+                    if "EVENT file cert" in log[n:]:
+                        break
+                    await asyncio.sleep(0.01)
+                async with s.get(BASE + "/omniptt-ca.cer") as r:
+                    return await r.read(), os.path.join(folder, name), r.status, r.headers.get("Content-Type")
+
+            ca, chain, st, kind = await certificate("first")
+            check("the authority's certificate can be fetched without sign-in, as a type that a phone offers to install", st == 200 and kind == "application/x-x509-ca-cert" and ca[:1] == b"\x30", (st, kind))
+            good = handshake(ca, chain, "omniptt.local")
+            check("with it installed, https://omniptt.local is trusted", isinstance(good, dict), good)
+            check("so is the name without .local", isinstance(handshake(ca, chain, "omniptt"), dict), handshake(ca, chain, "omniptt"))
+            check("any other name is not", "mismatch" in str(handshake(ca, chain, "example.com")), handshake(ca, chain, "example.com"))
+            first, last = (ssl.cert_time_to_seconds(good[k]) for k in ("notBefore", "notAfter"))
+            check("valid now, and for no longer than the 825 days Apple allows", first < time.time() < last and (last - first) / 86400 <= 825, (good["notBefore"], good["notAfter"]))
+            check("the settings show its names and its last day", j["cert_names"] == "omniptt.local, omniptt" and j["cert_until"] == time.strftime("%Y-%m-%d", time.gmtime(last)), (j["cert_names"], j["cert_until"]))
+            async with s.post(BASE + "/api/cert", data={"now": "1900000000"}) as r:
+                check("a new certificate without sign-in is refused", r.status == 403)
+            async with s.post(BASE + "/api/cert", data={"now": "1900000000"}, headers={"Cookie": cookie, "Origin": "http://evil.example"}) as r:
+                check("and from another site", r.status == 403)
+            again, chain2, _, _ = await certificate("second")
+            check("the certificate stays the same until a new one is asked for", again == ca and open(chain).read() == open(chain2).read())
+            async with s.get(BASE + "/modem.js") as r:
+                check("the script of the data modes without sign-in is refused", r.status == 403)
+            async with s.get(BASE + "/modem.js", headers={"Cookie": cookie}) as r:
+                check("with sign-in it arrives complete", r.status == 200 and (await r.read()) == open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "main", "www", "modem.js"), "rb").read() and "javascript" in r.headers.get("Content-Type", ""))
+
             # ---- WebSocket access
             async with s.get(BASE + "/api/ticket") as r:
                 check("no WebSocket ticket without sign-in", r.status == 403)
@@ -192,7 +246,7 @@ async def main(binary):
             stt = a.status
             check("status message", stt.get("ptt") is False and stt.get("power") is False and stt.get("power_control") is True and stt.get("tx_timeout") == 10
                   and abs(stt.get("vin", 0) - 12.1) < 0.05 and stt.get("iradio") == 0 and stt.get("warn") is None and stt.get("error") is None and abs(stt.get("rx_level", 0) - 0.12) < 0.001
-                  and stt.get("prog") == 0 and stt.get("tx_enabled") is True and stt.get("fw") == "0.5.0", stt)
+                  and stt.get("prog") == 0 and stt.get("tx_enabled") is True and stt.get("fw") == "0.6.0", stt)
 
             # ---- transmitting
             await a.send(type="ptt", on=True)
@@ -658,17 +712,33 @@ async def main(binary):
             check("old password no longer works", "omniptt_session" not in ck)
             st, loc, ck = await login(s, "a new long password")
             check("new password works", st == 303 and loc == "/" and "omniptt_session=" in ck)
+            cookie = ck.split(";")[0]
             for _ in range(5):
                 await login(s, "guess")
             st, loc, ck = await login(s, "a new long password")
             check("sign-in is blocked after five wrong passwords", loc == "/login?failed" and "omniptt_session" not in ck)
             await b.close()
+
+            # ---- a new certificate: made at the restart that follows 1.5 s later; until then its making can be watched
+            later = int(time.time()) + 700 * 86400                                  # the date comes from the browser: this one is almost two years on
+            restarts = True
+            async with s.post(BASE + "/api/cert", data={"now": str(later)}, headers={"Cookie": cookie, "Origin": ORIGIN}) as r:
+                check("a new certificate can be asked for", r.status == 200 and "Restarting" in await r.text(), r.status)
+            ca2, chain2, _, _ = await certificate("third")
+            text = handshake(ca2, chain2, "omniptt.local")                           # refused by a client whose clock is right: not valid yet
+            check("it follows the date the browser gave", ca2 != ca and "not yet valid" in str(text), text)
+            check("the old authority does not vouch for it", "mismatch" not in str(handshake(ca, chain2, "omniptt.local")) and not isinstance(handshake(ca, chain2, "omniptt.local"), dict), handshake(ca, chain2, "omniptt.local"))
+            for _ in range(60):
+                if proc.returncode is not None:
+                    break
+                await asyncio.sleep(0.05)
+            check("and the device restarts", proc.returncode is not None or any("restart" in l.lower() for l in log[-5:]), log[-5:])
     finally:
-        if proc.returncode is not None:             # the program under test must still be running here
+        if proc.returncode is not None and not restarts:                 # the program under test must still be running here
             print("the host build stopped by itself (exit code %s); its last output:" % proc.returncode)
             print("\n".join("    " + l for l in log[-25:]))
             results.append(("host build kept running", False))
-        else:
+        elif proc.returncode is None:
             proc.terminate()
         await proc.wait()
     failed = [n for n, ok in results if not ok]

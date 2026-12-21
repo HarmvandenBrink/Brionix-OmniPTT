@@ -14,6 +14,8 @@ h1{margin:0;font-size:22px} h2{margin:14px 0 0;font-size:16px;color:#9aa4af} p{c
 <label for="ssid">Wi-Fi network name</label><input id="ssid" name="ssid" maxlength="32" required autocapitalize="none">
 <label for="wp">Wi-Fi password</label><input id="wp" name="wifi_pass" type="password" maxlength="64">
 <label for="pw">Password for this device (at least 10 characters)</label><input id="pw" name="password" type="password" minlength="10" maxlength="64" required autocomplete="new-password">
+<input type="hidden" name="now" id="now">
 <button type="submit">Save and restart</button>
-<p>After the restart the device joins your network. Open https://omniptt.local (or its address from your router) and accept the certificate warning once.</p>
-</form></body></html>
+<p>After the restart the device joins your network. Open https://omniptt.local (or its address from your router) and accept the certificate warning once. On an iPhone or iPad, install the certificate that the sign-in page offers.</p>
+</form>
+<script>document.getElementById("now").value = Math.floor(Date.now() / 1000);</script></body></html>

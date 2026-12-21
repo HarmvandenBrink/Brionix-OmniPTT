@@ -9,4 +9,7 @@ firmware/managed_components/
 firmware/host_test/build/
 firmware/host_test/sdkconfig
 firmware/host_test/sdkconfig.old
+firmware/qemu_test/build/
+firmware/qemu_test/sdkconfig
+firmware/qemu_test/sdkconfig.old
 *.so

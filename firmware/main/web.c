@@ -38,7 +38,7 @@
 #endif
 
 #define EMBED(name) extern const char name##_start[] asm("_binary_" #name "_start")
-EMBED(index_html); EMBED(login_html); EMBED(settings_html); EMBED(setup_html);
+EMBED(index_html); EMBED(login_html); EMBED(settings_html); EMBED(setup_html); EMBED(modem_js);
 
 #define MAX_CLIENTS   4
 #define TX_IDLE_US    2000000        /* transmitter drops when no audio arrives for this long */
@@ -250,6 +250,21 @@ static esp_err_t h_index(httpd_req_t *req) { return authed(req) ? page(req, inde
 static esp_err_t h_login(httpd_req_t *req) { return page(req, login_html_start); }
 static esp_err_t h_favicon(httpd_req_t *req) { httpd_resp_set_status(req, "204 No Content"); return httpd_resp_send(req, NULL, 0); }
 static esp_err_t h_settings(httpd_req_t *req) { return authed(req) ? page(req, settings_html_start) : redirect(req, "/login"); }
+static esp_err_t h_modem(httpd_req_t *req)                       /* the script with the data modes, part of the operating page */
+{
+    if (!authed(req)) return forbidden(req);
+    httpd_resp_set_type(req, "text/javascript");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    return httpd_resp_send(req, modem_js_start, HTTPD_RESP_USE_STRLEN);
+}
+static esp_err_t h_ca(httpd_req_t *req)                          /* the certificate to install on a phone.  Public by nature: no sign-in needed */
+{
+    size_t len;
+    const uint8_t *der = tls_get_ca(&len);
+    if (!len) return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "No certificate");
+    httpd_resp_set_type(req, "application/x-x509-ca-cert");      /* this type makes Safari offer it as a profile */
+    return httpd_resp_send(req, (const char *)der, len);
+}
 
 static esp_err_t h_login_post(httpd_req_t *req)
 {
@@ -278,12 +293,12 @@ static void json_escape(const char *in, char *out, size_t outlen)
 }
 static esp_err_t h_settings_get(httpd_req_t *req)
 {
-    char buf[560], ssid[72];
+    char buf[720], ssid[72];
     if (!authed(req)) return forbidden(req);
     json_escape(g_set.ssid, ssid, sizeof ssid);
-    snprintf(buf, sizeof buf, "{\"tx_timeout\":%u,\"rx_gain\":%u,\"tx_atten\":%u,\"squelch\":%u,\"dual_ptt\":%d,\"power_control\":%d,\"power_at_boot\":%d,\"tx_guard\":%u,\"tx_current\":%.2f,\"prog_baud\":%u,\"prog_pace\":%u,\"hostname\":\"%s\",\"ssid\":\"%s\",\"fw\":\"%s\"}",
+    snprintf(buf, sizeof buf, "{\"tx_timeout\":%u,\"rx_gain\":%u,\"tx_atten\":%u,\"squelch\":%u,\"dual_ptt\":%d,\"power_control\":%d,\"power_at_boot\":%d,\"tx_guard\":%u,\"tx_current\":%.2f,\"prog_baud\":%u,\"prog_pace\":%u,\"hostname\":\"%s\",\"ssid\":\"%s\",\"cert_names\":\"%s\",\"cert_until\":\"%s\",\"fw\":\"%s\"}",
              (unsigned)g_set.tx_timeout_s, (unsigned)g_set.rx_gain_db, (unsigned)g_set.tx_atten_db, (unsigned)g_set.squelch, g_set.dual_ptt, g_set.power_control, g_set.power_at_boot, (unsigned)g_set.tx_guard_s, g_set.tx_current_ca / 100.0,
-             (unsigned)g_set.prog_baud, (unsigned)g_set.prog_pace_ms, g_set.hostname, ssid, FW_VERSION);
+             (unsigned)g_set.prog_baud, (unsigned)g_set.prog_pace_ms, g_set.hostname, ssid, tls_names(), tls_until(), FW_VERSION);
     httpd_resp_set_type(req, "application/json");
     return httpd_resp_sendstr(req, buf);
 }
@@ -322,6 +337,7 @@ static esp_err_t h_settings_post(httpd_req_t *req)
     if (form_get(body, "prog_baud", v, sizeof v))
         for (size_t i = 0; i < sizeof BAUDS / sizeof *BAUDS; i++) if ((uint32_t)atoi(v) == BAUDS[i]) g_set.prog_baud = BAUDS[i];
     if (form_get(body, "prog_pace", v, sizeof v) && v[0] && atoi(v) >= 0 && atoi(v) <= 50) g_set.prog_pace_ms = atoi(v);
+    if (form_get(body, "now", v, sizeof v)) tls_set_time(atoll(v));   /* a new host name needs a new certificate, and that a date */
     if (form_get(body, "hostname", v, sizeof v) && valid_hostname(v) && strcmp(v, g_set.hostname)) { strlcpy(g_set.hostname, v, sizeof g_set.hostname); net = true; }
     if (form_get(body, "ssid", v, sizeof v) && v[0] && strlen(v) <= 32 && strcmp(v, g_set.ssid)) { strlcpy(g_set.ssid, v, sizeof g_set.ssid); net = true; }
     if (form_get(body, "wifi_pass", v, sizeof v) && v[0] && strlen(v) <= 64) { strlcpy(g_set.wifi_pass, v, sizeof g_set.wifi_pass); net = true; }
@@ -360,6 +376,18 @@ static esp_err_t h_update(httpd_req_t *req)
     return httpd_resp_sendstr(req, "Firmware stored. Restarting...");
 }
 #endif
+
+static esp_err_t h_cert_post(httpd_req_t *req)                   /* a new certificate, made at the restart that follows */
+{
+    char body[64], v[24];
+    if (!authed(req) || !same_origin(req)) return forbidden(req);
+    if (read_body(req, body, sizeof body) <= 0 || !form_get(body, "now", v, sizeof v)) return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Bad request");
+    if (radio_ptt_get()) return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Not while transmitting");
+    tls_set_time(atoll(v));
+    if (tls_forget() != ESP_OK) return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Could not store this.");
+    s_restart = true;
+    return httpd_resp_sendstr(req, "Restarting with a new certificate. Install it on your phone again.");
+}
 
 /* ------------------------------------------------------------------ programming mode (prog.c)
    Switched on from the signed-in settings page only.  The TCP port then accepts the computer that asked for it and nobody else. */
@@ -564,7 +592,7 @@ static void server_options(httpd_config_t *c)
     c->max_open_sockets = 10;                                   /* 4 users with two connections each, and two spare.  With the
                                                                    server's own 3 and the 2 of programming mode that makes 15:
                                                                    CONFIG_LWIP_MAX_SOCKETS is 16 in sdkconfig.defaults */
-    c->max_uri_handlers = 14;
+    c->max_uri_handlers = 18;
     c->lru_purge_enable = true;
     c->stack_size = 12288;
     c->send_wait_timeout = 2;
@@ -577,6 +605,11 @@ esp_err_t web_start(void)
     httpd_config_t conf = HTTPD_DEFAULT_CONFIG();
     server_options(&conf);
     conf.server_port = 8080;
+    {   /* plain http here, but the certificate is made as on the device, so that the test can examine it */
+        char *cert, *key;
+        ESP_RETURN_ON_ERROR(tls_get_cert(&cert, &key), TAG, "no certificate");
+        free(cert); free(key);
+    }
     ESP_RETURN_ON_ERROR(httpd_start(&s_srv, &conf), TAG, "http server did not start");
 #else
     char *cert = NULL, *key = NULL;
@@ -597,6 +630,9 @@ esp_err_t web_start(void)
     add("/api/ticket", HTTP_GET, h_ticket, false);
     add("/api/prog", HTTP_GET, h_prog_get, false);
     add("/api/prog", HTTP_POST, h_prog_post, false);
+    add("/api/cert", HTTP_POST, h_cert_post, false);
+    add("/modem.js", HTTP_GET, h_modem, false);
+    add("/omniptt-ca.cer", HTTP_GET, h_ca, false);
     add("/favicon.ico", HTTP_GET, h_favicon, false);
     add("/ws", HTTP_GET, h_ws, true);
     audio_set_rx_callback(on_rx_audio);
@@ -616,6 +652,7 @@ static esp_err_t h_setup_post(httpd_req_t *req)
     strlcpy(g_set.wifi_pass, wp, sizeof g_set.wifi_pass);
     settings_set_password(pw);
     if (settings_save() != ESP_OK) return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Could not store the settings.");
+    if (form_get(body, "now", wp, sizeof wp)) tls_set_time(atoll(wp));   /* the date for the certificate that is made after the restart */
     s_restart = true;
     return httpd_resp_sendstr(req, "Saved. The device restarts and joins your network.");
 }

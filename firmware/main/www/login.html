@@ -15,6 +15,11 @@ p{color:#ff8a80;min-height:1.2em;margin:0}
 <input id="pw" name="password" type="password" autocomplete="current-password" autofocus required>
 <button type="submit">Sign in</button>
 <p id="msg"></p>
+<details style="font-size:14px;color:#9aa4af"><summary>iPhone or iPad: install the certificate once</summary>
+<ol style="padding-left:20px;line-height:1.5"><li><a href="/omniptt-ca.cer" style="color:#8ab4f8">Download the certificate</a> in Safari and allow it.</li>
+<li>In the Settings app, tap <i>Profile Downloaded</i> and install it.</li>
+<li>Go to General, About, Certificate Trust Settings and switch it on.</li>
+<li>Open this page again: the warning is gone.</li></ol>Without it the page opens, but its audio connection is refused.</details>
 </form>
 <script>if(location.search.includes("failed"))document.getElementById("msg").textContent="Wrong password, or too many attempts (then wait a minute).";</script>
 </body></html>

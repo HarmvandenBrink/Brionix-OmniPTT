@@ -1,13 +1,14 @@
 # OmniPTT firmware
 
-Firmware 0.5.0 for the Brionix OmniPTT board, revision 5 (ESP32-S3-WROOM-1-N16R8 with an ES8311 audio codec). It joins
-your Wi-Fi network and serves a web page over HTTPS for listening to and talking through the radio. It can also lend the
-radio's serial port to a programming program such as CHIRP.
+Firmware 0.6.0 for the Brionix OmniPTT board, revision 5 (ESP32-S3-WROOM-1-N16R8 with an ES8311 audio codec). It joins
+your Wi-Fi network and serves a web page over HTTPS for listening to and talking through the radio, and for receiving and
+sending APRS packets and SSTV pictures. It can also lend the radio's serial port to a programming program such as CHIRP.
 
-> Not run on hardware yet. It compiles without warnings with ESP-IDF 5.5.6 (binary 1.0 MB, GCC's static analyzer finds
-> nothing in its nine source files), and its web part, supervision, lights, second PTT and programming mode pass the
-> tests in [`host_test`](host_test) on a PC. Audio, codec settings, HTTPS, Wi-Fi, the pins and the serial port on the
-> chip are untested. Other ESP-IDF versions were not tried. This version is for the revision 5 board only: its PTT is on
+> Not run on hardware yet. It compiles without warnings with ESP-IDF 5.5.6 (binary 1.1 MB, GCC's static analyzer finds
+> nothing in its nine source files). Its web part, certificate, supervision, lights, second PTT and programming mode
+> pass the tests in [`host_test`](host_test) on a PC, the data modes were tested there against other programs, and the
+> web server with HTTPS ran on an emulated ESP32-S3 ([`qemu_test`](qemu_test)). Audio, codec settings, Wi-Fi, the pins
+> and the serial port on the chip are untested, and so is an iPhone. Other ESP-IDF versions were not tried. This version is for the revision 5 board only: its PTT is on
 > another pin than on revisions 3 and 4 (IO16 instead of IO9, which now is the second PTT). Version 0.4.0, in this
 > repository's history, is the one for those boards.
 
@@ -39,8 +40,9 @@ Later versions can be uploaded from the settings page (`build/omniptt.bin`).
 | `main/leds.c` | What the four lights show |
 | `main/prog.c` | Programming mode: the radio's serial port as a TCP port |
 | `main/settings.c` | Settings in flash (NVS), password hash, session token |
-| `main/tls.c` | Makes the board's own key and certificate on first start |
+| `main/tls.c` | Makes the board's own key and certificate, on first start and when asked |
 | `main/www/` | The pages, embedded in the firmware |
+| `main/www/modem.js` | The data modes: APRS and SSTV, both ways. Runs in the browser, not on the board |
 | `main/omniptt.h` | Pin assignment and shared declarations |
 
 **Start-up.** The two PTT outputs and the radio-power output are set low before anything else. Without stored Wi-Fi details or device
@@ -62,6 +64,27 @@ nothing, and anything else it sends closes it. After that:
 | page → board | `{"type":"ptt","on":true}` / `false`, `{"type":"power","on":true}` / `false`, `{"type":"ping"}`. With `"which":2` a `ptt` message keys the second PTT output |
 | board → page | `{"type":"status", ...}` twice a second: `ptt`, `ptt_which` (0, 1 or 2: the output that is on), `dual` (the radio is set to two PTT buttons), `power`, `receiving`, `rx_level`, `vin` (supply, V), `iradio` (radio current, A), `rssi`, `tx_timeout`, `tx_enabled` (false in programming mode), `prog` (seconds of programming mode left), `error`, `warn`, `fw` |
 | board → page | `{"type":"ptt_ack","ok":true}` / `false`, `{"type":"tx_stopped","reason":"..."}`, `{"type":"power_refused","reason":"..."}` |
+
+**Certificate.** A phone does not open the audio connection of a page whose certificate it does not trust, not even after
+the warning has been clicked away. So the board makes two certificates: one for an authority of its own, which can be
+installed on a phone (`/omniptt-ca.cer`, no sign-in needed), and one for the web server, signed by that authority, for
+`omniptt.local`, `omniptt` and the address the board has at that moment. The authority's private key exists in memory
+only, for the moment it takes to sign: a phone that trusts the authority then trusts this one certificate and nothing
+that anybody could make later. The certificates last 820 days (Apple accepts 825 at most). The board has no clock: it
+takes the date from the browser, or the date the firmware was built when it has none. A new one is made when the host
+name changes and on *Make a new certificate* in the settings (`POST /api/cert`), and then has to be installed again.
+The first start after an update from 0.5.0 makes a new certificate too.
+
+**Data modes.** The board passes audio and knows nothing of packets or pictures. The page gives every received audio
+frame to `modem.js`, whichever tab is open and also before *Start audio* is pressed. To send, it makes the complete
+sound first and then hands it to the board at the speed it is played, a third of a second ahead, over the same
+messages as speech, so all the safeguards below apply. It stops when the page goes out of sight or loses its
+connection. What the module can do:
+
+| | Receive | Send |
+|---|---|---|
+| APRS (AX.25, 1200 baud AFSK) | Positions (plain, compressed, Mic-E), objects, messages, confirmations, status; other packets as text | The phone's position, messages with a number, confirmations; via `WIDE1-1,WIDE2-1`, addressed to `APZOPT` |
+| SSTV | Martin M1, M2; Scottie S1, S2, DX; Robot 36, 72; PD 50, 90, 120, 160, 180, 240, 290. Follows a mistuned or drifting signal and straightens the picture at the end | Robot 36, PD 90, Scottie S1, Martin M1, PD 120 on the page; the module knows all of the modes on the left |
 
 **Transmit safeguards.** Only one user transmits at a time. The transmitter is released when that user's connection ends,
 when no audio has arrived for 2 seconds, after the time limit (setting, 10 to 600 s, default 120 s), and when the radio is
@@ -157,36 +180,45 @@ What to know:
 
 ## Tests
 
-`host_test` builds `web.c`, `settings.c`, `guard.c`, `leds.c` and `prog.c` unchanged for the PC (ESP-IDF's "linux" target)
-with a simulated radio and codec. `test_web.py` drives it the way the browser does and checks sign-in, settings, the
-ticket, audio flow in both directions, every transmit safeguard, the second PTT output, the supply and radio-current
-protection with simulated measurements, the eFuse fault, the lights and programming mode, including a download and an
-upload against a simulated UV-5R (110 checks). `test_page.py` opens the real pages in headless Chrome with a simulated
-microphone and operates them, with one talk button and with two (35 checks).
+`host_test` builds `web.c`, `settings.c`, `tls.c`, `guard.c`, `leds.c` and `prog.c` unchanged for the PC (ESP-IDF's "linux"
+target) with a simulated radio and codec. `test_web.py` drives it the way the browser does and checks sign-in, settings, the
+certificate, the ticket, audio flow in both directions, every transmit safeguard, the second PTT output, the supply and
+radio-current protection with simulated measurements, the eFuse fault, the lights and programming mode, including a
+download and an upload against a simulated UV-5R (125 checks). `test_page.py` opens the real pages in headless Chrome
+with a simulated microphone and operates them, with one talk button and with two (35 checks). `test_data.py` does the
+same for APRS and pictures (28 checks), and `test_modem.py` tests `modem.js` against Direwolf and PySSTV (57 checks).
 
 ```sh
 cd firmware/host_test
 idf.py --preview set-target linux         # needs libbsd-dev on Debian/Ubuntu
 idf.py build
-pip install aiohttp playwright
+pip install aiohttp playwright pillow numpy pysstv
 python3 test_web.py build/omniptt_host_test.elf
 python3 test_page.py build/omniptt_host_test.elf /usr/bin/google-chrome
+python3 test_data.py build/omniptt_host_test.elf /usr/bin/google-chrome      # needs Node.js as well
+python3 test_modem.py                                                        # needs Node.js and Direwolf
 ```
 
-The PC build serves plain HTTP on port 8080 and has no Wi-Fi, certificate or firmware upload; those parts, `audio.c` and
-`radio.c` are only compiled, not run.
+The PC build serves plain HTTP on port 8080 and has no Wi-Fi or firmware upload. [`qemu_test`](qemu_test) runs the same
+web server on an emulated ESP32-S3 with HTTPS (16 checks). Wi-Fi, firmware upload, `audio.c` and `radio.c` are only
+compiled, not run.
 
 ## Known limits
 
 - The second PTT was not tried on a radio with two PTT buttons; which of the radio's buttons it stands for is taken
   from a description of the UV-82's connector, not from a measurement.
 - Programming mode carries data only. Programs that switch the serial speed or use the control lines of a cable do not work through it.
-- The certificate is self-made and has no alternative names; browsers show a warning.
+- The certificate is self-made; browsers show a warning until it is installed. It carries the address the board had when
+  it was made: if the router gives out another one, use the name `omniptt.local`, or make a new certificate.
+- APRS and SSTV work as long as the page is open and in view; the board itself decodes nothing. No beacons at intervals,
+  no digipeating.
+- The page takes part in APRS over the radio only, not in the network on the internet (APRS-IS).
+- Robot 72 and PD 50 were only tested against the module itself, for lack of another program that makes them.
 - The session has no expiry of its own. Changing the password ends all sessions.
 - No audio compression.
 - The two expansion sockets (I2C on IO7 and IO5, serial port on IO4 and IO6) are not used: the
-  four pins are named in `main/omniptt.h` and stay high-impedance. Nothing for a GPS receiver, APRS or a display is in
-  this firmware.
+  four pins are named in `main/omniptt.h` and stay high-impedance. Nothing for a GPS receiver or a display is in this
+  firmware; APRS takes the position from the phone.
 - The module's extra memory runs with error correction (`CONFIG_SPIRAM_ECC_ENABLE`), which Espressif's datasheet requires for
   use above 65 °C around the module (up to 85 °C). It costs 1/16 of the 8 MB. Whether the firmware would also manage without
   the extra memory was not tried.
