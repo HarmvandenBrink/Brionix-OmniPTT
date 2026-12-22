@@ -1,6 +1,6 @@
 #!/usr/bin/python3
-"""Brionix OmniPTT: turn the logo picture into outlines for the silkscreen.
-Everything that is not white or transparent becomes ink (silkscreen has one colour).
+"""Brionix OmniPTT: turn a picture of the logo into the outlines that omniptt_case.py sinks into the lid (logo-lid.json).
+Everything that is not white or transparent counts as part of the logo.
 usage: make_logo.py <logo.png> <logo.json> [coarseness, default 0.9]      needs opencv (pip install opencv-python-headless)"""
 import sys, json, cv2, numpy as np
 src, dst = sys.argv[1], sys.argv[2]; EPS = float(sys.argv[3]) if len(sys.argv) > 3 else 0.9

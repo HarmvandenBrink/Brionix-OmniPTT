@@ -1,6 +1,6 @@
 # OmniPTT firmware
 
-Firmware 0.7.0 for the Brionix OmniPTT board, revision 6 (ESP32-S3-WROOM-1-N16R8 with an ES8311 audio codec). It joins
+Firmware 0.7.0 for the Brionix OmniPTT board, revision 6 and 7 (ESP32-S3-WROOM-1-N16R8 with an ES8311 audio codec). It joins
 your Wi-Fi network and serves a web page over HTTPS for listening to and talking through the radio, and for receiving and
 sending APRS packets and SSTV pictures. It can also lend the radio's serial port to a programming program such as CHIRP.
 
@@ -9,9 +9,9 @@ sending APRS packets and SSTV pictures. It can also lend the radio's serial port
 > pass the tests in [`host_test`](host_test) on a PC, the data modes were tested there against other programs, and the
 > web server with HTTPS ran on an emulated ESP32-S3 ([`qemu_test`](qemu_test)). Audio, codec settings, Wi-Fi, the pins,
 > the USB-C controller and the serial port on the chip are untested, and so is an iPhone. Other ESP-IDF versions were not
-> tried. The same file runs on boards of revision 5 and 6 and finds out by itself which one it is on; on revision 5, which
-> has no converter, the radio gets the charger's 12 V as before. Not for revisions 3 and 4: their PTT is on another pin
-> (version 0.4.0, in this repository's history).
+> tried. The same file runs on boards of revision 5, 6 and 7 and finds out by itself which kind it is on: 6 and 7 have the
+> same circuit; on revision 5, which has no converter, the radio gets the charger's 12 V as before. Not for revisions 3 and
+> 4: their PTT is on another pin (version 0.4.0, in this repository's history).
 
 ## Build and flash
 
@@ -103,7 +103,7 @@ refused; pressed within the tail of a transmission that has just been released, 
 off ends a transmission on the second PTT. Every safeguard above applies to both. In programming mode neither can be
 keyed.
 
-**Voltage for the radio** (`supply.c`; board revision 6). The setting goes from 5.0 to 12.5 V in steps of 0.1 V, 5.0 V as
+**Voltage for the radio** (`supply.c`; board revision 6 and 7). The setting goes from 5.0 to 12.5 V in steps of 0.1 V, 5.0 V as
 delivered. Changing it while the radio is on switches the radio off. Switching the radio on is a sequence that takes
 about half a second, or a few seconds when the charger has to change its voltage; the page shows *Switching on…*
 meanwhile, and pressing the button again stops it:
@@ -249,7 +249,7 @@ compiled, not run.
 - The session has no expiry of its own. Changing the password ends all sessions.
 - No audio compression.
 - The two expansion sockets (I2C on IO7 and IO5, serial port on IO4 and IO6) are not used. The I2C bus runs at 50 kHz for the
-  USB-C controller, which hangs on it as well (board revision 6). Nothing for a GPS receiver or a display is in this
+  USB-C controller, which hangs on it as well (board revision 6 and 7). Nothing for a GPS receiver or a display is in this
   firmware; APRS takes the position from the phone.
 - What the USB-C controller does with real chargers was not tried. Its data sheet leaves open what happens when a voltage
   is asked for that the charger does not have; the firmware therefore goes by the voltage it measures.

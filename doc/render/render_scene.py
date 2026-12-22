@@ -17,8 +17,8 @@ from mathutils import Vector, Euler
 args = sys.argv[sys.argv.index("--") + 1:]
 GLB, SHOT, QUALITY, OUT = args[0], args[1], args[2], args[3]
 MM = 0.001
-X0, Y0, X1, Y1, BT = 100.0, 100.0, 159.0, 147.0, 1.2           # bounding box of board and module, board thickness
-PLUGS = [(130.75, 2.5, 11.0, 5.0, 4.0), (142.5, 3.5, 14.0, 6.2, 5.0)]   # jack plugs on the right edge: y of the axis, shaft diameter and length, collar diameter and length
+X0, Y0, X1, Y1, BT = 100.0, 100.0, 150.4, 132.0, 1.2           # bounding box of board and module, board thickness
+PLUGS = [(115.75, 2.5, 11.0, 5.0, 4.0), (127.5, 3.5, 14.0, 6.2, 5.0)]   # jack plugs on the right edge: y of the axis, shaft diameter and length, collar diameter and length
 STL = args[4:6]
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -298,9 +298,9 @@ if SHOT == "case_print":                                       # the two parts a
         o.scale = (MM, MM, MM)
         o.data.materials.append(shell)
         bpy.ops.object.shade_smooth_by_angle(angle=math.radians(30))
-        o.location = (X0 * MM, (-Y0 + (28 if k == 0 else -76)) * MM, 0)
-    t = (c[0] + 1, c[1] - 6, 3)
-    camera((t[0] - 88, t[1] - 190, 215), t, lens=70, fstop=22, focus=t)
+        o.location = ((X0 + (0 if k == 0 else 4)) * MM, (-Y0 + (20 if k == 0 else -54)) * MM, 0)
+    t = (c[0] + 3, c[1] - 6, 3)
+    camera((t[0] - 76, t[1] - 166, 189), t, lens=70, fstop=22, focus=t)
     lights(t, 1.6, 1.0)
 elif SHOT in ("case_open", "case_closed", "case_top", "case_radio"):
     # the case's own coordinates: x as on the board drawing, y negated, z = 0 under the tray; the board's top is 5.8 mm up
@@ -321,40 +321,40 @@ elif SHOT in ("case_open", "case_closed", "case_top", "case_radio"):
     lid.rotation_euler = Euler((math.pi, 0, 0))                 # back from its printing position
     if SHOT == "case_top":                                      # straight from above
         lid.location = (X0 * MM, -Y0 * MM, ZTOP * MM)
-        camera((c[0] + 4, c[1], 420), (c[0] + 4, c[1], 0), ortho=92)
+        camera((c[0] + 3, c[1], 420), (c[0] + 3, c[1], 0), ortho=82)
     elif SHOT == "case_closed":
         lid.location = (X0 * MM, -Y0 * MM, ZTOP * MM)
         t = (c[0] + 2, c[1], 6)
-        camera((t[0] - 92, t[1] - 144, 127), t, lens=80, fstop=22, focus=t)
+        camera((t[0] - 80, t[1] - 125, 110), t, lens=80, fstop=22, focus=t)
     elif SHOT == "case_radio":                                  # seen from the radio's side
         lid.location = (X0 * MM, -Y0 * MM, ZTOP * MM)
-        t = (c[0] + 18, c[1] - 2, 6)
-        camera((t[0] + 144, t[1] - 115, 101), t, lens=85, fstop=22, focus=t)
+        t = (c[0] + 14, c[1] - 1, 6)
+        camera((t[0] + 122, t[1] - 98, 86), t, lens=85, fstop=22, focus=t)
     else:                                                       # the lid lifted off
         lid.location = (X0 * MM, (-Y0 + 6) * MM, (ZTOP + 30) * MM)
         t = (c[0] + 2, c[1] + 1, 19)
-        camera((t[0] - 100, t[1] - 171, 146), t, lens=64, fstop=22, focus=(c[0], c[1], 8))
+        camera((t[0] - 88, t[1] - 150, 128), t, lens=64, fstop=22, focus=(c[0], c[1], 8))
     lights((c[0], c[1], 6), 1.6, 0.9)
 elif SHOT == "bottom":                                          # board turned over (left and right swap)
     board_root.rotation_euler = Euler((0, math.pi, 0))
     board_root.location = ((X0 + X1) * MM, 0, (LIFT + 9.5) * MM)
-    camera((c[0] - 3, c[1], 420), (c[0] - 3, c[1], 0), ortho=94)
+    camera((c[0] - 3, c[1], 420), (c[0] - 3, c[1], 0), ortho=82)
     area_light("key", (c[0] - 150, c[1] + 120, 260), (c[0], c[1], 0), 260, 1.5, (1.0, 0.97, 0.92))
     area_light("fill", (c[0] + 170, c[1] - 120, 220), (c[0], c[1], 0), 300, 0.55, (0.88, 0.93, 1.0))
 else:
     board_root.location = (0, 0, (LIFT + BT) * MM)              # the top of the bare board is z = 0
     plugs(board_root, -BT / 2)
     if SHOT == "hero":
-        t = (c[0] + 4, c[1] + 1, LIFT + 2)
-        camera((t[0] - 104, t[1] - 152, LIFT + 117), t, lens=74, fstop=22, focus=(t[0] - 5, t[1] - 6, LIFT + 3))
+        t = (c[0] + 3, c[1] + 1, LIFT + 2)
+        camera((t[0] - 90, t[1] - 132, LIFT + 102), t, lens=74, fstop=22, focus=(t[0] - 4, t[1] - 5, LIFT + 3))
         lights((c[0], c[1], LIFT))
     elif SHOT == "top":
-        camera((c[0] + 4, c[1], 420), (c[0] + 4, c[1], 0), ortho=96)
+        camera((c[0] + 3, c[1], 420), (c[0] + 3, c[1], 0), ortho=82)
         area_light("key", (c[0] - 150, c[1] + 120, 260), (c[0], c[1], 0), 260, 1.5, (1.0, 0.97, 0.92))
         area_light("fill", (c[0] + 170, c[1] - 120, 220), (c[0], c[1], 0), 300, 0.55, (0.88, 0.93, 1.0))
     else:                                                       # close-ups: USB-C supply and eFuse / radio side with the filters and the plugs / expansion sockets
-        t = W(*{"supply": (131.0, 133.0, LIFT + 3.0), "expansion": (112.5, 139.5, LIFT + 2.0)}.get(SHOT, (153.0, 126.0, LIFT + 2.0)))
-        back = {"supply": (-44, -92, 70), "expansion": (-56, -86, 74)}.get(SHOT, (62, -78, 66))
+        t = W(*{"supply": (129.5, 119.0, LIFT + 3.0), "expansion": (115.0, 123.5, LIFT + 2.0)}.get(SHOT, (145.0, 119.5, LIFT + 2.0)))
+        back = {"supply": (-40, -86, 72), "expansion": (-50, -76, 66)}.get(SHOT, (58, -74, 62))
         camera((t[0] + back[0], t[1] + back[1], LIFT + back[2]), t, lens=85, fstop=45, focus=t)
         side = 1 if SHOT == "radio" else -1
         area_light("key", (t[0] + side * 110, t[1] - 30, 130), t, 120, 0.5, (1.0, 0.96, 0.90))

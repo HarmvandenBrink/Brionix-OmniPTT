@@ -26,7 +26,7 @@ of. [NOTICE.md](NOTICE.md) has the origin, the credits and the licences.
 | Data modes | The page decodes what the radio receives and makes the sound of what you send: APRS (positions, messages with confirmation) and SSTV pictures (Martin, Scottie, Robot and PD modes). Nothing to install on the phone |
 | Two PTT buttons | A second PTT output for handhelds that have two PTT buttons, one for each frequency (Baofeng UV-82 and relatives), with a second talk button on the page. Off until you switch it on in the settings |
 | Audio | ES8311 codec, 16 kHz mono, 16 bit; receive gain and transmit level adjustable in the settings page |
-| Radio supply | **5.0 to 12.5 V, set in the settings page** in steps of 0.1 V, up to 3 A. 5.0 V as delivered. A converter on the board makes it; the radio is only connected once the board has measured the right voltage |
+| Radio supply | **5.0 to 12.5 V, set in the settings page** in steps of 0.1 V, up to 3 A (not for transmitting without pauses, see [heat](doc/design-calculations.md#9-heat)). 5.0 V as delivered. A converter on the board makes it; the radio is only connected once the board has measured the right voltage |
 | Radio on/off | Through an electronic fuse (TPS259470A): slow start, current limit at 3.3 A, off at once on a short circuit, off above 14.2 V. After a fault it stays off until you switch it on again |
 | Radio supply watch | Measures the voltage the radio gets and the current it draws. Switches the radio off when it transmits without the button (stuck transmitter), draws more than 3.1 A, or its voltage leaves the set value (0.6 V above, 15 % below). Warns when the button is held and the radio does not transmit |
 | Safeguards | Transmitter drops when the browser disconnects, when no audio arrives for 2 s, and after a time limit (default 120 s). After a reset or crash the PTT and radio-power outputs are off |
@@ -37,8 +37,12 @@ of. [NOTICE.md](NOTICE.md) has the origin, the credits and the licences.
 | Network | 2.4 GHz Wi-Fi; found as `https://omniptt.local` |
 | Updates | Firmware upload from the settings page, with automatic return to the previous version if the new one does not come up |
 | Expansion | Two small sockets for later additions: I2C in the pin order of Qwiic and STEMMA QT boards, and a serial port (for a GPS receiver, for example). The firmware does not use them yet |
-| Board | 52.7 × 47 mm (59 × 47 mm with the module's antenna, which hangs over the edge), two layers, 1.2 mm, 127 parts on one side, two M2.5 holes |
-| Case | Printable, 63 × 51 × 12 mm, see [`case`](case) |
+| Board | 44.1 × 32 mm (50.4 × 32 mm with the module's antenna, which hangs over the edge), four layers, 1.2 mm, 127 parts on both sides, two M2.5 holes |
+| Case | Printable, 54 × 36 × 12 mm, see [`case`](case) |
+
+**Revision 7 or 6.** This is revision 7, the small one. Revision 6 has the same circuit on a board of 52.7 × 47 mm with all
+parts on the front and two layers: $38 cheaper per order, cooler, and easier to measure and to change, which counts for a
+first board. The firmware is the same for both. Revision 6 is in the history of this repository, as commit `72ae7c2`.
 
 ## How it works
 
@@ -103,15 +107,16 @@ All pictures are 3D renders of the design files.
 
 | | |
 |---|---|
-| ![Top](doc/img/render-top.jpg) Top | ![Bottom](doc/img/render-bottom.jpg) Bottom, with the logo |
-| ![Supply corner](doc/img/render-supply.jpg) USB-C supply, the two converters and the electronic fuse | ![Radio side](doc/img/render-radio.jpg) Radio side: filters, jack plugs, screw terminal |
+| ![Top](doc/img/render-top.jpg) Top | ![Back](doc/img/render-bottom.jpg) Back: codec, USB-C controller, the filters of the radio lines |
+| ![Supply side](doc/img/render-supply.jpg) Supply side: USB-C socket, screw terminal, the coils of the two converters | ![Radio side](doc/img/render-radio.jpg) Radio side: jack plugs and screw terminal |
 | ![Expansion sockets](doc/img/render-expansion.jpg) The two expansion sockets | ![Case, closed](doc/img/case-closed.jpg) In its case |
 | ![Case, opened](doc/img/case-open.jpg) Case opened | ![Case from the radio's side](doc/img/case-radio-side.jpg) Seen from the radio's side |
 
-More: [the case parts as printed](doc/img/case-print.jpg), and the drawings made from the board file:
-[assembly](doc/img/board-assembly.png), [tracks](doc/img/board-tracks.png), [top copper](doc/img/board-top-copper.png),
-[bottom](doc/img/board-bottom.png). How the renders are made: [`doc/render`](doc/render); the block diagram is drawn by
-`doc/blockdiagram.py`.
+More: [the case parts as printed](doc/img/case-print.jpg), and the drawings made from the board file: where each part
+stands on the [front](doc/img/board-assembly.png) and the [back](doc/img/board-assembly-back.png), and the copper of the
+[front](doc/img/board-top-copper.png), the [second inner layer](doc/img/board-inner-copper.png) and the
+[back](doc/img/board-bottom.png); the first inner layer is ground all over. How the renders are made:
+[`doc/render`](doc/render); the block diagram is drawn by `doc/blockdiagram.py`.
 
 ## Documents
 
@@ -148,8 +153,8 @@ More: [the case parts as printed](doc/img/case-print.jpg), and the drawings made
 
 ## Connections
 
-**J2, screw terminal** (eight contacts, 2.54 mm; the names are printed above it. Seen from the side of the wire
-openings, pin 1 is on the left)
+**J2, screw terminal** (eight contacts, 2.54 mm; the names are printed on the back of the board and stand in the lid of the
+case. Seen from the side of the wire openings, pin 1 is on the left)
 
 | Pin | Name | Connect to |
 |---|---|---|
@@ -172,22 +177,27 @@ second PTT on the tip of the 3.5 mm plug. The spacing and the lands are those of
 pins 1 and 2 of the terminal are used.
 
 Pin 8 of the terminal comes through the board at the inner edge of the land for the 3.5 mm plug's sleeve, and its pad
-overlaps that land (both are the PTT line). The terminal's body stands 0.7 mm from the lands on the front. That gives
+overlaps that land (both are the PTT line). The terminal's body stands 1.0 mm from the lands on the front. That gives
 the order of soldering:
 
 1. Cut the sleeve lugs of both plugs so that they will end about 6 mm from the board edge: that keeps them on their
    lands, and the one of the 3.5 mm plug short of pin 8.
-2. Solder the tip and ring lugs of both plugs on the front, while the terminal is not yet in the way.
+2. Solder the tip and ring lugs of both plugs on the front, while the terminal is not yet in the way. Keep the solder on the
+   lands: 0.8 mm beside the TXD land is a contact of the coil L2, and that carries the radio's supply voltage.
 3. Solder the terminal.
 4. Solder the two sleeve lugs on the back last: done earlier, the solder on the 3.5 mm plug's land can close the hole
    of pin 8.
+5. Before the first power, check with a multimeter that none of pins 4 to 8 of the terminal has a short circuit to V+
+   (pin 1), to ground (pin 2) or to that contact of the coil.
+
+Use a fine tip on the back: the nearest small parts are 1.1 mm from the lands and 1.3 mm from the terminal's pins.
 
 **J1, USB-C**: supply for board and radio from a charger with Power Delivery, and flashing and log output from a computer.
 A computer port gives 5 V: enough for the board, and the radio output then stays off. There is no other supply input.
 
-**J3 and J4, expansion sockets**, on the left edge below the module. Four pins, 1 mm apart, for
-JST SH plugs, which go in from above; in the case they are reached through a window in the lid. Pin 1 is the pin
-nearest to the module.
+**J3 and J4, expansion sockets**, side by side between the module and the USB-C socket, J3 on the left. Four pins, 1 mm
+apart, for JST SH plugs, which go in from above; in the case they are reached through a window in the lid. With the USB-C
+socket towards you, pin 1 of each is on the right.
 
 | Pin | J3, I2C | J4, serial |
 |---|---|---|
@@ -221,22 +231,23 @@ Files for JLCPCB are in [`hardware/production`](hardware/production):
 
 | File | Use |
 |---|---|
-| `GERBER-brionix-omniptt.zip` | Board: 2 layers, **1.2 mm**, 1 oz copper, any colour |
+| `GERBER-brionix-omniptt.zip` | Board: **4 layers**, **1.2 mm**, 1 oz copper outside, any colour |
 | `BOM-brionix-omniptt.csv` | Parts for assembly (43 part types) |
-| `CPL-brionix-omniptt.csv` | Placement (123 parts, top side) |
+| `CPL-brionix-omniptt.csv` | Placement (123 parts: 40 on the front, 83 on the back) |
 | `parts-brionix-omniptt.csv` | Complete parts list with remarks |
 
-Five assembled boards come to $170 to $195 (€190 to €217 with VAT) before shipping; two assembled out of five to $131
-to $150. The ESP32 module is a part that JLCPCB places in "Standard" assembly only, which is why the cheaper "Economic"
-assembly is not possible. [What an order costs](doc/ordering-cost.md) has the calculation, the stock of every part on
+Five assembled boards come to $208 to $233 (€232 to €259 with VAT) before shipping; two assembled out of five to $168
+to $188. It has to be "Standard" assembly on both sides: the cheaper "Economic" assembly does one side only, and not the
+ESP32 module. [What an order costs](doc/ordering-cost.md) has the calculation, the stock of every part on
 22 December 2026, the settings to choose and the points to check in JLCPCB's preview. The short list:
 
 1. **All 43 part types were in stock on 22 December 2026.** JLCPCB's parts list after the upload shows the stock of
    the moment.
-2. **Check every part's direction in the placement preview.** The placement file carries the rotations and placement
-   points that JLCPCB's drawings of these parts need; every part with a pin 1 or a polarity was checked in JLCPCB's
-   preview of revision 5 on 14 December 2026. The converter U10 is new since then: look at that one first. JLCPCB can
-   change a drawing, so look again at all of them when you order.
+2. **Check every part's direction in the placement preview, on the back above all:** U5, U6, U7, D11, Q1 and Q2. No
+   earlier revision had parts on the back, so the rule that works out their rotations has not been seen in a preview yet.
+   Compare with the drawing of [the back](doc/img/board-assembly-back.png), where a triangle marks pin 1. For the front the
+   placement file carries the same corrections as in revision 5, whose parts all lay the right way round in JLCPCB's
+   preview of 14 December 2026; the converter U10 is new since then.
 3. **Look at U9 (the eFuse) and at the sockets J3 and J4 on their pads.** The eFuse's footprint was drawn from the
    datasheet's dimensions for this project; the sockets are a second maker's version of the JST part whose pads the
    board has.
@@ -245,7 +256,7 @@ assembly is not possible. [What an order costs](doc/ordering-cost.md) has the ca
 
 The board is generated by scripts (`hardware/scripts`, single source of truth `design.py`); `sh scripts/build.sh` in
 `hardware/` rebuilds board, schematic, checks and production files with KiCad 7, `sh scripts/drawings.sh` the
-drawings. [The hardware README](hardware/README.md) describes the steps. The logo on the back of the board is made from `hardware/logo/brionix-logo.png` by `scripts/make_logo.py`.
+drawings. [The hardware README](hardware/README.md) describes the steps.
 
 ## First use
 
@@ -397,18 +408,19 @@ and [the notes of the Ferrite firmware](https://github.com/FerriteFW/docs/blob/m
 
 | Checked | Result |
 |---|---|
-| Board against KiCad design rules | No unconnected nets, no clearance or short-circuit errors. Remaining reports are inside the USB socket's library footprint and cosmetic silkscreen and courtyard warnings (`hardware/drc-report.txt`) |
-| Board against schematic | 127 parts, 373 pads: identical |
-| Supply, the radio's converter and its voltage setting, eFuse, 3.3 V converter, measurements, audio levels, lights, expansion lines, heat | Calculated from the datasheets, see the design calculations (`doc/sim/calc.py` repeats the numbers) |
+| Board against KiCad design rules | No unconnected nets, no clearance or short-circuit errors. Remaining reports are inside the USB socket's library footprint and remarks on silkscreen and on courtyards, which overlap because the parts stand closer than KiCad's library foresees (`hardware/drc-report.txt`) |
+| Distances between parts | Measured by script against JLCPCB's page on the smallest distances: all kept, except three parts at the eFuse (0.8 to 1.0 mm instead of 1.0 mm) |
+| Board against schematic | 127 parts, 373 pads: identical. Also compared with revision 6, pad by pad: the same connections, values and order numbers |
+| Supply, the radio's converter and its voltage setting, eFuse, 3.3 V converter, measurements, audio levels, lights, expansion lines, heat | Calculated from the datasheets, the resistance of the supply paths from the board file; see the design calculations (`doc/sim/calc.py` and `paths.py` repeat the numbers) |
 | RF filters on the radio lines, and the eFuse opening on a short circuit | Simulated (ngspice), see the design calculations |
 | Part numbers and stock | All 43 read in JLCPCB's parts library on 22 December 2026: name, value, class and stock. All were in stock |
-| Order files at JLCPCB | Those of revision 5 were uploaded on 14 December 2026: all part types were matched to the parts meant, and in the placement preview every part with a pin 1 or a polarity lay the right way round on its pads. Those of revision 6 come from the same script and have **not** been uploaded |
+| Order files at JLCPCB | Those of revision 5 were uploaded on 14 December 2026: all part types were matched to the parts meant, and in the placement preview every part with a pin 1 or a polarity lay the right way round on its pads. Those of revision 7 come from the same script, with four layers and parts on the back for the first time, and have **not** been uploaded |
 | Firmware | Compiles without warnings with ESP-IDF 5.5.6 for the ESP32-S3 (binary about 1.1 MB); GCC's static analyzer reports nothing |
 | Firmware web part, certificate, the radio's voltage and supervision, lights, second PTT and programming mode | 163 checks pass on a PC build with a simulated radio, converter, eFuse and codec and seven kinds of charger, including a CHIRP-style download and upload against a simulated UV-5R (`firmware/host_test`) |
 | The pages in a real browser | 40 checks pass in headless Chrome against that PC build, and 28 more for APRS and pictures at the size of a phone |
 | APRS and SSTV | 57 checks pass on a PC against other programs: packets to and from Direwolf, pictures compared with the encoder PySSTV, with noise, lost audio, a wrong clock and a mistuned receiver (`firmware/host_test`) |
 | HTTPS and the certificate | 16 checks pass on an emulated ESP32-S3 (QEMU): only a device with the certificate installed trusts the board, Chrome included; four users at once; a new certificate (`firmware/qemu_test`) |
-| Revision 6 as a real board | **Not built yet.** Voltages, currents and heat are calculated, not measured. How much noise the new converter adds to what the radio hears is unknown |
+| Revision 7 as a real board | **Not built yet**, nor revision 6 with the same circuit. Voltages, currents and heat are calculated, not measured. How much noise the new converter adds to what the radio hears is unknown |
 | iPhone, RT-950 Pro and its adapter | Not tried. The certificate follows Apple's published requirements; the connection follows the documents named above |
 | Case | Tray and lid intersected with the board and its tall parts by script: no overlap |
 

@@ -72,7 +72,7 @@ GROUPS = [
     ("PTT (in programming mode also the data line to the radio), second PTT for radios with two PTT buttons, data from the radio",
      ["R11", "R27", "Q1", "R13", "R10", "R28", "Q2", "R12", "R9"]),
     ("Radio connection: C-L-C filter in every line; lands for two jack plugs (K1) on the board edge; the same lines are on the terminal J2",
-     [r for k in D.K1 for r in k[4]] + ["J5"]),
+     [r for k in D.K1 for r in k[3]] + ["J5"]),
     ("Expansion sockets (JST-SH, 4 pins): I2C in the pin order of Qwiic, and serial; 470 Ohm and 100 pF in every signal line",
      ["J3", "R70", "C90", "R71", "C91", "J4", "R73", "C93", "R72", "C92"]),
     ("Mounting holes", ["H1", "H2"]),
@@ -142,7 +142,7 @@ for (title, refs), (gw, gh) in zip(GROUPS, sizes):
     rowh = max(rowh, gh); x += gw + 5.08
     if y == Y0: notes_x = x                                            # the notes go into the free space at the right of the first row
 print("sheet content: %.0f x %.0f mm" % (max(X0 + sum(w + 5.08 for w, h in sizes[:1]), 0), y + rowh))
-notes = ("Brionix OmniPTT rev 6 - stand-alone Wi-Fi remote for a handheld radio with K1 (Kenwood 2-pin) accessory connector.",
+notes = ("Brionix OmniPTT rev 7 - stand-alone Wi-Fi remote for a handheld radio with K1 (Kenwood 2-pin) accessory connector.",
          "ESP32 pins: IO11 I2S data out, IO12 I2S word clock, IO13 I2S data in, IO14 I2S bit clock, IO21 I2S master clock, IO47 I2C SCL, IO48 I2C SDA, IO10 radio serial RX, "
          "IO16 PTT (programming mode: serial TX to the radio, inverted, through the PTT transistor), IO9 second PTT (tip of the 3.5 mm plug, terminal contact PT2), "
          "IO18 radio voltage setting (PWM, 78 kHz), IO8 radio voltage ahead of the eFuse (ADC1 channel 7, 1/11), IO3 radio current (ADC1 channel 2, 0.18 V per A), "
@@ -150,6 +150,7 @@ notes = ("Brionix OmniPTT rev 6 - stand-alone Wi-Fi remote for a handheld radio 
          "IO38 WIFI light, IO39 RAD light, IO40 RX light, IO41 TX light, IO0 BOOT button, IO19/IO20 USB.",
          "Expansion: IO7 SDA and IO5 SCL on J3, IO4 TXD (output) and IO6 RXD (input) on J4; IO4 and IO6 can also be plain inputs, outputs or analogue inputs (ADC1 channels 3 and 5).",
          "The PD sink U7 (CH224A, address 0x22 or 0x23) is on the bus of J3 as well: the firmware reads what the charger offers and asks for the voltage it needs, 20 V at most.",
+         "Revision 7 has the circuit of revision 6: same parts, same values, same pins. The board is smaller, with four layers and parts on both sides.",
          "Supply: USB-C PD, 9 to 20 V. From 5 V everything but the radio supply works. The PWR light hangs on the 3.3 V rail.",
          "Radio interface (PTT stages, second PTT on the tip of the 3.5 mm plug, serial lines on the PTT contact, K1 pin assignment, lands for the jack plugs) after the AIOC by Simon Kueppers, "
          "https://github.com/skuep/AIOC, MIT License, Copyright (c) 2022 Simon Kueppers; see NOTICE.md.",
@@ -157,7 +158,7 @@ notes = ("Brionix OmniPTT rev 6 - stand-alone Wi-Fi remote for a handheld radio 
 notes = "\\n".join(l for n in notes for l in textwrap.wrap(n, int((825 - notes_x) / 1.5), break_on_hyphens=False))
 items.append(["text", q(notes), ["at", "%.2f" % notes_x, "%.2f" % (Y0 + 2.54), "0"], ["effects", ["font", ["size", "1.8", "1.8"]], ["justify", "left", "top"]], ["uuid", U()]])
 doc = ["kicad_sch", ["version", "20230121"], ["generator", "omniptt_build_sch"], ["uuid", ROOT], ["paper", q("A1")],
-       ["title_block", ["title", q("Brionix OmniPTT")], ["date", q("2026-12-22")], ["rev", q("6")], ["company", q("Brionix")],
+       ["title_block", ["title", q("Brionix OmniPTT")], ["date", q("2026-12-22")], ["rev", q("7")], ["company", q("Brionix")],
         ["comment", "1", q("Wi-Fi remote for a K1 handheld radio: ESP32-S3, ES8311, USB-C PD supply")],
         ["comment", "2", q("Converter (5 to 12.5 V) and eFuse for the radio's supply")], ["comment", "3", q("MIT License")]],
        ["lib_symbols"] + list(SYMS.values())] + items + [["sheet_instances", ["path", q("/"), ["page", q("1")]]]]

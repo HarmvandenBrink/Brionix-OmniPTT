@@ -1,741 +1,829 @@
 ** Drc report for brionix-omniptt.kicad_pcb **
-** Created on 2026-12-22 11:57:09 **
+** Created on 2026-12-23 00:11:12 **
 
-** Found 215 DRC violations **
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(134.2000 mm, 113.7500 mm): Footprint C65
+** Found 237 DRC violations **
 [lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
     Local override; Severity: warning
-    @(134.4000 mm, 115.8500 mm): Footprint R42
-[lib_footprint_issues]: The current configuration does not include the library 'Inductor_SMD'.
-    Local override; Severity: warning
-    @(130.3000 mm, 116.2500 mm): Footprint FB12
+    @(139.3500 mm, 111.6250 mm): Footprint R61
 [lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
     Local override; Severity: warning
-    @(143.8000 mm, 135.9000 mm): Footprint C41
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(135.3500 mm, 130.3000 mm): Footprint R80
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(151.2000 mm, 111.3000 mm): Footprint C39
-[lib_footprint_issues]: The current configuration does not include the library 'Inductor_SMD'.
-    Local override; Severity: warning
-    @(145.2000 mm, 114.2000 mm): Footprint FB5
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(136.7000 mm, 103.0000 mm): Footprint R17
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(134.0500 mm, 130.3000 mm): Footprint R81
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(147.2000 mm, 131.6000 mm): Footprint C80
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(127.9000 mm, 108.6000 mm): Footprint R39
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(139.7000 mm, 120.7500 mm): Footprint R11
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(132.7000 mm, 113.7500 mm): Footprint C64
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(140.6000 mm, 108.0500 mm): Footprint C70
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(132.7500 mm, 130.3000 mm): Footprint R83
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(114.4500 mm, 143.7750 mm): Footprint R73
-[lib_footprint_issues]: The current configuration does not include the library 'LED_SMD'.
-    Local override; Severity: warning
-    @(140.0000 mm, 101.4000 mm): Footprint D4
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(144.2000 mm, 139.0000 mm): Footprint R26
-[lib_footprint_issues]: The current configuration does not include the library 'Connector_JST'.
-    Local override; Severity: warning
-    @(108.7000 mm, 143.2900 mm): Footprint J4
-[lib_footprint_issues]: The current configuration does not include the library 'Inductor_SMD'.
-    Local override; Severity: warning
-    @(143.5000 mm, 114.2000 mm): Footprint FB6
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(115.7000 mm, 139.3000 mm): Footprint C91
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(130.3000 mm, 112.8500 mm): Footprint C58
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(151.8000 mm, 107.2000 mm): Footprint R9
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(138.5000 mm, 131.0500 mm): Footprint C50
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(117.8000 mm, 127.6000 mm): Footprint R85
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(111.9500 mm, 139.3000 mm): Footprint C90
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(137.4000 mm, 115.8500 mm): Footprint R43
-[lib_footprint_issues]: The current configuration does not include the library 'LED_SMD'.
-    Local override; Severity: warning
-    @(136.7000 mm, 101.4000 mm): Footprint D3
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(116.3800 mm, 122.3000 mm): Footprint C109
-[lib_footprint_issues]: The current configuration does not include the library 'Fuse'.
-    Local override; Severity: warning
-    @(117.8000 mm, 136.3000 mm): Footprint F1
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(115.2000 mm, 135.7500 mm): Footprint R87
-[lib_footprint_issues]: The current configuration does not include the library 'Inductor_SMD'.
-    Local override; Severity: warning
-    @(140.2000 mm, 125.9000 mm): Footprint L2
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(140.6000 mm, 111.2500 mm): Footprint R40
-[lib_footprint_issues]: The current configuration does not include the library 'RF_Module'.
-    Local override; Severity: warning
-    @(112.7500 mm, 110.3000 mm): Footprint U1
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(114.4500 mm, 139.3000 mm): Footprint R71
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(143.5000 mm, 117.1000 mm): Footprint C32
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(137.6000 mm, 111.2500 mm): Footprint C68
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(145.6000 mm, 131.6000 mm): Footprint R53
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(118.9200 mm, 124.3000 mm): Footprint C63
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(143.3000 mm, 103.0000 mm): Footprint R15
-[lib_footprint_issues]: The current configuration does not include the library 'Inductor_SMD'.
-    Local override; Severity: warning
-    @(125.3000 mm, 129.4000 mm): Footprint FB13
-[lib_footprint_issues]: The current configuration does not include the library 'LED_SMD'.
-    Local override; Severity: warning
-    @(146.6000 mm, 101.4000 mm): Footprint D9
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(129.4000 mm, 134.2500 mm): Footprint C53
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(151.2000 mm, 117.1000 mm): Footprint C34
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(129.4000 mm, 136.4500 mm): Footprint C54
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(149.7500 mm, 125.6000 mm): Footprint C107
-[lib_footprint_issues]: The current configuration does not include the library 'MountingHole'.
-    Local override; Severity: warning
-    @(129.4000 mm, 144.4000 mm): Footprint H1
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(140.0000 mm, 103.0000 mm): Footprint R19
-[lib_footprint_issues]: The current configuration does not include the library 'Package_TO_SOT_SMD'.
-    Local override; Severity: warning
-    @(140.8000 mm, 116.9500 mm): Footprint Q1
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(125.2750 mm, 124.7300 mm): Footprint C101
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(111.9500 mm, 120.8000 mm): Footprint C62
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(140.6000 mm, 109.6500 mm): Footprint R41
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(144.0000 mm, 131.6000 mm): Footprint R47
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(117.6500 mm, 124.3000 mm): Footprint R35
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(142.2000 mm, 138.0000 mm): Footprint R50
-[lib_footprint_issues]: The current configuration does not include the library 'LED_SMD'.
-    Local override; Severity: warning
-    @(133.4000 mm, 101.4000 mm): Footprint D1
-[lib_footprint_issues]: The current configuration does not include the library 'Connector_JST'.
-    Local override; Severity: warning
-    @(108.7000 mm, 136.8000 mm): Footprint J3
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(137.2000 mm, 113.7500 mm): Footprint C67
-[lib_footprint_issues]: The current configuration does not include the library 'Inductor_SMD'.
-    Local override; Severity: warning
-    @(149.2000 mm, 114.2000 mm): Footprint FB7
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(127.6000 mm, 117.4000 mm): Footprint C73
-[lib_footprint_issues]: The current configuration does not include the library 'Diode_SMD'.
-    Local override; Severity: warning
-    @(149.2500 mm, 137.6000 mm): Footprint D11
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(137.6000 mm, 109.6500 mm): Footprint C69
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(138.4000 mm, 138.2250 mm): Footprint C82
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(148.9000 mm, 131.7000 mm): Footprint C81
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(126.9000 mm, 124.7300 mm): Footprint C102
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(137.2000 mm, 137.9500 mm): Footprint C52
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(144.1000 mm, 108.6000 mm): Footprint R10
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(135.3000 mm, 127.4750 mm): Footprint C104
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(140.9500 mm, 138.2250 mm): Footprint R61
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(147.7000 mm, 125.6000 mm): Footprint C106
-[lib_footprint_issues]: The current configuration does not include the library 'Inductor_SMD'.
-    Local override; Severity: warning
-    @(147.2000 mm, 114.2000 mm): Footprint FB9
-[lib_footprint_issues]: The current configuration does not include the library 'Package_SO'.
-    Local override; Severity: warning
-    @(131.1000 mm, 126.0000 mm): Footprint U10
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(140.7000 mm, 113.8500 mm): Footprint R13
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(145.2000 mm, 117.1000 mm): Footprint C31
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(149.2000 mm, 111.3000 mm): Footprint C38
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(127.9000 mm, 107.1000 mm): Footprint R38
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(149.2000 mm, 117.1000 mm): Footprint C33
-[lib_footprint_issues]: The current configuration does not include the library 'Inductor_SMD'.
-    Local override; Severity: warning
-    @(133.8000 mm, 135.3500 mm): Footprint L1
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(145.6500 mm, 125.6000 mm): Footprint C105
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(115.7000 mm, 143.7750 mm): Footprint C93
+    @(126.7750 mm, 120.5300 mm): Footprint C102
 [lib_footprint_issues]: The current configuration does not include the library 'Button_Switch_SMD'.
     Local override; Severity: warning
-    @(129.0000 mm, 102.2000 mm): Footprint SW2
-[lib_footprint_issues]: The current configuration does not include the library 'Inductor_SMD'.
-    Local override; Severity: warning
-    @(151.2000 mm, 114.2000 mm): Footprint FB8
+    @(142.9000 mm, 107.8500 mm): Footprint SW2
 [lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
     Local override; Severity: warning
-    @(140.8000 mm, 119.4000 mm): Footprint R27
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(144.1000 mm, 107.0000 mm): Footprint R28
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(149.4000 mm, 108.0000 mm): Footprint R12
+    @(129.4500 mm, 112.2500 mm): Footprint R51
 [lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
     Local override; Severity: warning
-    @(145.2000 mm, 111.3000 mm): Footprint C36
-[lib_footprint_issues]: The current configuration does not include the library 'Package_TO_SOT_SMD'.
-    Local override; Severity: warning
-    @(121.9000 mm, 136.0000 mm): Footprint U6
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(120.1900 mm, 121.6000 mm): Footprint R82
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(138.5000 mm, 132.8000 mm): Footprint C51
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(130.3000 mm, 114.5500 mm): Footprint C57
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(147.2000 mm, 117.1000 mm): Footprint C35
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(140.5500 mm, 105.6000 mm): Footprint R36
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(146.6000 mm, 103.0000 mm): Footprint R16
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(147.2000 mm, 111.3000 mm): Footprint C40
-[lib_footprint_issues]: The current configuration does not include the library 'Package_DFN_QFN'.
-    Local override; Severity: warning
-    @(133.4000 mm, 109.6500 mm): Footprint U5
-[lib_footprint_issues]: The current configuration does not include the library 'Package_TO_SOT_SMD'.
-    Local override; Severity: warning
-    @(147.3000 mm, 107.8000 mm): Footprint Q2
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(111.9500 mm, 143.7750 mm): Footprint C92
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(115.1000 mm, 122.3000 mm): Footprint R86
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(139.6400 mm, 138.2250 mm): Footprint R60
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(146.7000 mm, 128.7500 mm): Footprint R34
+    @(141.5500 mm, 111.7000 mm): Footprint C32
 [lib_footprint_issues]: The current configuration does not include the library 'MountingHole'.
     Local override; Severity: warning
-    @(150.7000 mm, 103.2000 mm): Footprint H2
+    @(142.4500 mm, 102.9500 mm): Footprint H2
 [lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
     Local override; Severity: warning
-    @(128.6500 mm, 129.4000 mm): Footprint C100
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(109.4000 mm, 120.9000 mm): Footprint R32
-[lib_footprint_issues]: The current configuration does not include the library 'Inductor_SMD'.
-    Local override; Severity: warning
-    @(125.3000 mm, 134.6000 mm): Footprint FB3
+    @(135.4750 mm, 123.2750 mm): Footprint C104
 [lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
     Local override; Severity: warning
-    @(131.4500 mm, 130.3000 mm): Footprint C108
+    @(126.0500 mm, 124.9000 mm): Footprint C45
 [lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
     Local override; Severity: warning
-    @(129.9000 mm, 140.0000 mm): Footprint C45
+    @(141.4500 mm, 115.6000 mm): Footprint C106
 [lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
     Local override; Severity: warning
-    @(108.3500 mm, 124.4000 mm): Footprint C55
+    @(136.8000 mm, 111.6250 mm): Footprint C82
 [lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
     Local override; Severity: warning
-    @(137.4000 mm, 117.5500 mm): Footprint C13
+    @(139.3000 mm, 115.6000 mm): Footprint C105
+[lib_footprint_issues]: The current configuration does not include the library 'MountingHole'.
+    Local override; Severity: warning
+    @(109.2500 mm, 129.0500 mm): Footprint H1
+[lib_footprint_issues]: The current configuration does not include the library 'Package_SO'.
+    Local override; Severity: warning
+    @(131.1250 mm, 121.8000 mm): Footprint U10
 [lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
     Local override; Severity: warning
-    @(135.7000 mm, 113.7500 mm): Footprint C66
-[lib_footprint_issues]: The current configuration does not include the library 'Inductor_SMD'.
-    Local override; Severity: warning
-    @(149.9000 mm, 134.3500 mm): Footprint FB10
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(113.2000 mm, 143.7750 mm): Footprint R72
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(146.5000 mm, 138.1000 mm): Footprint R51
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(131.4000 mm, 106.0500 mm): Footprint C59
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(108.1250 mm, 122.5000 mm): Footprint C56
-[lib_footprint_issues]: The current configuration does not include the library 'Connector_USB'.
-    Local override; Severity: warning
-    @(121.9000 mm, 144.7000 mm): Footprint J1
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(142.2000 mm, 113.8500 mm): Footprint C37
-[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
-    Local override; Severity: warning
-    @(135.3000 mm, 124.7300 mm): Footprint C103
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(136.6000 mm, 105.8000 mm): Footprint R37
-[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
-    Local override; Severity: warning
-    @(133.4000 mm, 103.0000 mm): Footprint R14
+    @(135.3000 mm, 115.1500 mm): Footprint C41
 [lib_footprint_issues]: The current configuration does not include the library 'LED_SMD'.
     Local override; Severity: warning
-    @(143.3000 mm, 101.4000 mm): Footprint D2
-[lib_footprint_issues]: The current configuration does not include the library 'TerminalBlock_Phoenix'.
-    Local override; Severity: warning
-    @(134.0000 mm, 143.7000 mm): Footprint J2
-[lib_footprint_issues]: The current configuration does not include the library 'Package_TO_SOT_SMD'.
-    Local override; Severity: warning
-    @(138.5000 mm, 135.3500 mm): Footprint U4
+    @(135.5500 mm, 101.3500 mm): Footprint D2
 [lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
     Local override; Severity: warning
-    @(117.8000 mm, 130.4000 mm): Footprint C71
+    @(127.8000 mm, 109.8500 mm): Footprint C54
+[lib_footprint_issues]: The current configuration does not include the library 'LED_SMD'.
+    Local override; Severity: warning
+    @(132.8500 mm, 101.3500 mm): Footprint D4
+[lib_footprint_issues]: The current configuration does not include the library 'LED_SMD'.
+    Local override; Severity: warning
+    @(127.4500 mm, 101.3500 mm): Footprint D1
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(125.1000 mm, 121.7500 mm): Footprint C101
 [lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
     Local override; Severity: warning
-    @(113.2000 mm, 139.3000 mm): Footprint R70
+    @(133.3500 mm, 118.3500 mm): Footprint R53
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(130.3000 mm, 113.6500 mm): Footprint R50
+[lib_footprint_issues]: The current configuration does not include the library 'Connector_JST'.
+    Local override; Severity: warning
+    @(110.0500 mm, 122.1800 mm): Footprint J3
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(138.0400 mm, 111.6250 mm): Footprint R60
+[lib_footprint_issues]: The current configuration does not include the library 'Package_TO_SOT_SMD'.
+    Local override; Severity: warning
+    @(136.9000 mm, 108.7500 mm): Footprint U4
+[lib_footprint_issues]: The current configuration does not include the library 'Inductor_SMD'.
+    Local override; Severity: warning
+    @(122.9000 mm, 122.2000 mm): Footprint FB13
+[lib_footprint_issues]: The current configuration does not include the library 'TerminalBlock_Phoenix'.
+    Local override; Severity: warning
+    @(125.1000 mm, 128.7000 mm): Footprint J2
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(136.9000 mm, 104.4500 mm): Footprint C50
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(130.3000 mm, 118.3500 mm): Footprint C80
+[lib_footprint_issues]: The current configuration does not include the library 'Inductor_SMD'.
+    Local override; Severity: warning
+    @(131.3500 mm, 104.3500 mm): Footprint FB3
+[lib_footprint_issues]: The current configuration does not include the library 'RF_Module'.
+    Local override; Severity: warning
+    @(112.7500 mm, 109.9000 mm): Footprint U1
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(143.6000 mm, 115.6000 mm): Footprint C107
+[lib_footprint_issues]: The current configuration does not include the library 'LED_SMD'.
+    Local override; Severity: warning
+    @(138.2500 mm, 101.3500 mm): Footprint D9
+[lib_footprint_issues]: The current configuration does not include the library 'LED_SMD'.
+    Local override; Severity: warning
+    @(130.1500 mm, 101.3500 mm): Footprint D3
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(135.4750 mm, 120.5300 mm): Footprint C103
+[lib_footprint_issues]: The current configuration does not include the library 'Inductor_SMD'.
+    Local override; Severity: warning
+    @(132.2000 mm, 108.7500 mm): Footprint L1
+[lib_footprint_issues]: The current configuration does not include the library 'Connector_USB'.
+    Local override; Severity: warning
+    @(117.5500 mm, 129.7000 mm): Footprint J1
+[lib_footprint_issues]: The current configuration does not include the library 'Connector_JST'.
+    Local override; Severity: warning
+    @(117.2500 mm, 122.1800 mm): Footprint J4
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(127.8000 mm, 107.6500 mm): Footprint C53
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(136.9000 mm, 106.2000 mm): Footprint C51
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(135.4250 mm, 111.5000 mm): Footprint C52
+[lib_footprint_issues]: The current configuration does not include the library 'Inductor_SMD'.
+    Local override; Severity: warning
+    @(140.4000 mm, 121.7000 mm): Footprint L2
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(127.1000 mm, 115.5000 mm): Footprint C73
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(123.7000 mm, 116.2000 mm): Footprint R35
+[lib_footprint_issues]: The current configuration does not include the library 'Inductor_SMD'.
+    Local override; Severity: warning
+    @(141.8000 mm, 122.1000 mm): Footprint FB9
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(118.5000 mm, 112.6500 mm): Footprint C67
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(125.4000 mm, 108.3500 mm): Footprint R39
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(124.3000 mm, 103.4000 mm): Footprint R36
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(109.9000 mm, 119.4500 mm): Footprint C56
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(114.2500 mm, 108.8500 mm): Footprint R37
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(141.2000 mm, 108.0500 mm): Footprint C37
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(138.2500 mm, 103.1000 mm): Footprint R16
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(141.8000 mm, 125.0000 mm): Footprint C35
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(117.7000 mm, 109.0000 mm): Footprint C68
+[lib_footprint_issues]: The current configuration does not include the library 'Package_TO_SOT_SMD'.
+    Local override; Severity: warning
+    @(140.0000 mm, 114.4000 mm): Footprint Q2
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(128.6000 mm, 119.8000 mm): Footprint R82
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(127.4500 mm, 103.1000 mm): Footprint R14
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(132.3000 mm, 112.8000 mm): Footprint R42
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(121.1000 mm, 112.6500 mm): Footprint C65
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(116.4000 mm, 105.5000 mm): Footprint R41
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(111.1000 mm, 122.3000 mm): Footprint R70
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(122.5500 mm, 105.5500 mm): Footprint C59
+[lib_footprint_issues]: The current configuration does not include the library 'Package_TO_SOT_SMD'.
+    Local override; Severity: warning
+    @(117.6000 mm, 125.7500 mm): Footprint U6
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(136.4500 mm, 121.6000 mm): Footprint C38
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(133.3000 mm, 122.6000 mm): Footprint R83
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(138.6000 mm, 118.5500 mm): Footprint C31
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(139.4500 mm, 122.7500 mm): Footprint C33
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(125.4000 mm, 106.9500 mm): Footprint R38
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(117.8500 mm, 115.2500 mm): Footprint C71
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(111.1000 mm, 117.7500 mm): Footprint C62
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(138.9000 mm, 108.2500 mm): Footprint R13
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(130.7000 mm, 109.2000 mm): Footprint R11
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(108.3000 mm, 117.0000 mm): Footprint C55
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(108.0500 mm, 123.0500 mm): Footprint C91
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(139.7500 mm, 110.3500 mm): Footprint R28
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(113.0000 mm, 120.0500 mm): Footprint R73
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(137.6500 mm, 111.7500 mm): Footprint R10
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(128.7500 mm, 112.6500 mm): Footprint R34
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(109.1000 mm, 120.9000 mm): Footprint R71
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(110.0500 mm, 124.4500 mm): Footprint C90
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(110.1000 mm, 102.7500 mm): Footprint C109
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(140.8000 mm, 117.8000 mm): Footprint R12
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(139.4500 mm, 125.8500 mm): Footprint C34
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(122.4000 mm, 112.6500 mm): Footprint C64
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(114.4000 mm, 116.5000 mm): Footprint C92
+[lib_footprint_issues]: The current configuration does not include the library 'Package_TO_SOT_SMD'.
+    Local override; Severity: warning
+    @(135.5000 mm, 107.4500 mm): Footprint Q1
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(114.2500 mm, 106.3000 mm): Footprint C70
+[lib_footprint_issues]: The current configuration does not include the library 'Fuse'.
+    Local override; Severity: warning
+    @(117.5500 mm, 129.1000 mm): Footprint F1
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(110.7000 mm, 115.6000 mm): Footprint R32
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(135.3500 mm, 112.4500 mm): Footprint C13
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(134.0500 mm, 114.6000 mm): Footprint R26
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(133.2000 mm, 111.4000 mm): Footprint R43
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(136.4500 mm, 124.6000 mm): Footprint C39
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(118.5500 mm, 105.4000 mm): Footprint R40
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(135.5000 mm, 119.4500 mm): Footprint R9
+[lib_footprint_issues]: The current configuration does not include the library 'Inductor_SMD'.
+    Local override; Severity: warning
+    @(137.6000 mm, 116.4000 mm): Footprint FB5
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(114.9500 mm, 114.3000 mm): Footprint R85
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(119.8000 mm, 112.6500 mm): Footprint C66
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(130.1500 mm, 113.6500 mm): Footprint C81
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(114.1500 mm, 118.6500 mm): Footprint R72
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(133.3000 mm, 119.7000 mm): Footprint C108
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(135.5500 mm, 103.1000 mm): Footprint R15
+[lib_footprint_issues]: The current configuration does not include the library 'Inductor_SMD'.
+    Local override; Severity: warning
+    @(138.6000 mm, 124.4500 mm): Footprint FB8
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(140.7000 mm, 119.9500 mm): Footprint C40
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(132.8500 mm, 103.1000 mm): Footprint R19
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(131.1500 mm, 118.4000 mm): Footprint R47
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(132.3000 mm, 124.7500 mm): Footprint R81
+[lib_footprint_issues]: The current configuration does not include the library 'Diode_SMD'.
+    Local override; Severity: warning
+    @(132.2500 mm, 116.5000 mm): Footprint D11
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(134.7000 mm, 122.6000 mm): Footprint R80
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(128.3000 mm, 123.7000 mm): Footprint C100
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(136.2000 mm, 115.5000 mm): Footprint C36
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(125.0000 mm, 112.6500 mm): Footprint C57
+[lib_footprint_issues]: The current configuration does not include the library 'Package_DFN_QFN'.
+    Local override; Severity: warning
+    @(121.5000 mm, 108.6000 mm): Footprint U5
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(122.1500 mm, 117.1000 mm): Footprint C63
+[lib_footprint_issues]: The current configuration does not include the library 'Inductor_SMD'.
+    Local override; Severity: warning
+    @(142.1000 mm, 110.9500 mm): Footprint FB6
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(117.7000 mm, 107.6500 mm): Footprint C69
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(132.8500 mm, 107.8000 mm): Footprint R27
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(114.1500 mm, 121.4500 mm): Footprint C93
+[lib_footprint_issues]: The current configuration does not include the library 'Inductor_SMD'.
+    Local override; Severity: warning
+    @(128.0000 mm, 116.5000 mm): Footprint FB10
+[lib_footprint_issues]: The current configuration does not include the library 'Inductor_SMD'.
+    Local override; Severity: warning
+    @(138.6000 mm, 121.3500 mm): Footprint FB7
+[lib_footprint_issues]: The current configuration does not include the library 'Inductor_SMD'.
+    Local override; Severity: warning
+    @(126.3000 mm, 112.6500 mm): Footprint FB12
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(112.2500 mm, 103.1000 mm): Footprint R86
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(114.1500 mm, 123.2500 mm): Footprint R87
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_SMD'.
+    Local override; Severity: warning
+    @(123.7000 mm, 112.6500 mm): Footprint C58
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_SMD'.
+    Local override; Severity: warning
+    @(130.1500 mm, 103.1000 mm): Footprint R17
 [footprint_type_mismatch]: Footprint component type doesn't match footprint pads (expected 'Through hole'; actual 'SMD')
     Local override; Severity: error
-    @(131.1000 mm, 126.0000 mm): Footprint U10
+    @(131.1250 mm, 121.8000 mm): Footprint U10
 [footprint_type_mismatch]: Footprint component type doesn't match footprint pads (expected 'Through hole'; actual 'SMD')
     Local override; Severity: error
-    @(121.9000 mm, 144.7000 mm): Footprint J1
+    @(117.5500 mm, 129.7000 mm): Footprint J1
 [silk_edge_clearance]: Silkscreen clipped by board edge
     Rule: board setup constraints silk; Severity: warning
-    @(106.3000 mm, 147.0000 mm): Line on Edge.Cuts
+    @(150.4000 mm, 132.0000 mm): Line on Edge.Cuts
+    @(123.3000 mm, 131.3600 mm): Line on F.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; Severity: warning
+    @(106.3000 mm, 132.0000 mm): Line on Edge.Cuts
     @(-9.2000 mm, -6.0250 mm): Polygon on F.Silkscreen
-[silk_edge_clearance]: Silkscreen clipped by board edge
-    Rule: board setup constraints silk; Severity: warning
-    @(159.0000 mm, 147.0000 mm): Line on Edge.Cuts
-    @(132.2000 mm, 146.3600 mm): Line on F.Silkscreen
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(134.2000 mm, 113.7500 mm): Footprint C65
-    @(134.4000 mm, 115.8500 mm): Footprint R42
+    @(139.3500 mm, 111.6250 mm): Footprint R61
+    @(141.5500 mm, 111.7000 mm): Footprint C32
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(134.4000 mm, 115.8500 mm): Footprint R42
-    @(132.7000 mm, 113.7500 mm): Footprint C64
+    @(139.3500 mm, 111.6250 mm): Footprint R61
+    @(138.0400 mm, 111.6250 mm): Footprint R60
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(134.4000 mm, 115.8500 mm): Footprint R42
-    @(135.7000 mm, 113.7500 mm): Footprint C66
+    @(139.3500 mm, 111.6250 mm): Footprint R61
+    @(136.9000 mm, 108.7500 mm): Footprint U4
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(130.3000 mm, 116.2500 mm): Footprint FB12
-    @(127.6000 mm, 117.4000 mm): Footprint C73
+    @(126.7750 mm, 120.5300 mm): Footprint C102
+    @(131.1250 mm, 121.8000 mm): Footprint U10
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(143.8000 mm, 135.9000 mm): Footprint C41
-    @(146.2000 mm, 134.6000 mm): Footprint U9
+    @(126.7750 mm, 120.5300 mm): Footprint C102
+    @(125.1000 mm, 121.7500 mm): Footprint C101
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(143.8000 mm, 135.9000 mm): Footprint C41
-    @(142.2000 mm, 138.0000 mm): Footprint R50
+    @(126.7750 mm, 120.5300 mm): Footprint C102
+    @(112.7500 mm, 109.9000 mm): Footprint U1
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(135.3500 mm, 130.3000 mm): Footprint R80
-    @(134.0500 mm, 130.3000 mm): Footprint R81
+    @(129.4500 mm, 112.2500 mm): Footprint R51
+    @(130.3000 mm, 113.6500 mm): Footprint R50
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(135.3500 mm, 130.3000 mm): Footprint R80
-    @(140.2000 mm, 125.9000 mm): Footprint L2
+    @(142.4500 mm, 102.9500 mm): Footprint H2
+    @(138.2500 mm, 101.3500 mm): Footprint D9
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(135.3500 mm, 130.3000 mm): Footprint R80
-    @(135.3000 mm, 127.4750 mm): Footprint C104
+    @(135.4750 mm, 123.2750 mm): Footprint C104
+    @(131.1250 mm, 121.8000 mm): Footprint U10
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(151.2000 mm, 111.3000 mm): Footprint C39
-    @(151.2000 mm, 114.2000 mm): Footprint FB8
+    @(135.4750 mm, 123.2750 mm): Footprint C104
+    @(135.4750 mm, 120.5300 mm): Footprint C103
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(145.2000 mm, 114.2000 mm): Footprint FB5
-    @(145.2000 mm, 117.1000 mm): Footprint C31
+    @(135.4750 mm, 123.2750 mm): Footprint C104
+    @(140.4000 mm, 121.7000 mm): Footprint L2
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(145.2000 mm, 114.2000 mm): Footprint FB5
-    @(145.2000 mm, 111.3000 mm): Footprint C36
+    @(126.0500 mm, 124.9000 mm): Footprint C45
+    @(131.1250 mm, 121.8000 mm): Footprint U10
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(134.0500 mm, 130.3000 mm): Footprint R81
-    @(132.7500 mm, 130.3000 mm): Footprint R83
+    @(126.0500 mm, 124.9000 mm): Footprint C45
+    @(125.1000 mm, 128.7000 mm): Footprint J2
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(134.0500 mm, 130.3000 mm): Footprint R81
-    @(135.3000 mm, 127.4750 mm): Footprint C104
+    @(141.4500 mm, 115.6000 mm): Footprint C106
+    @(139.3000 mm, 115.6000 mm): Footprint C105
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(139.7000 mm, 120.7500 mm): Footprint R11
-    @(140.8000 mm, 119.4000 mm): Footprint R27
+    @(141.4500 mm, 115.6000 mm): Footprint C106
+    @(143.6000 mm, 115.6000 mm): Footprint C107
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(132.7500 mm, 130.3000 mm): Footprint R83
-    @(131.4500 mm, 130.3000 mm): Footprint C108
+    @(136.8000 mm, 111.6250 mm): Footprint C82
+    @(135.3000 mm, 115.1500 mm): Footprint C41
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(114.4500 mm, 143.7750 mm): Footprint R73
-    @(115.7000 mm, 143.7750 mm): Footprint C93
+    @(136.8000 mm, 111.6250 mm): Footprint C82
+    @(138.0400 mm, 111.6250 mm): Footprint R60
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(114.4500 mm, 143.7750 mm): Footprint R73
-    @(113.2000 mm, 143.7750 mm): Footprint R72
+    @(136.8000 mm, 111.6250 mm): Footprint C82
+    @(136.9000 mm, 108.7500 mm): Footprint U4
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(144.2000 mm, 139.0000 mm): Footprint R26
-    @(142.2000 mm, 138.0000 mm): Footprint R50
+    @(136.8000 mm, 111.6250 mm): Footprint C82
+    @(135.4250 mm, 111.5000 mm): Footprint C52
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(108.7000 mm, 143.2900 mm): Footprint J4
-    @(111.9500 mm, 139.3000 mm): Footprint C90
+    @(131.1250 mm, 121.8000 mm): Footprint U10
+    @(133.3500 mm, 118.3500 mm): Footprint R53
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(108.7000 mm, 143.2900 mm): Footprint J4
-    @(108.7000 mm, 136.8000 mm): Footprint J3
+    @(131.1250 mm, 121.8000 mm): Footprint U10
+    @(130.3000 mm, 118.3500 mm): Footprint C80
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(108.7000 mm, 143.2900 mm): Footprint J4
-    @(111.9500 mm, 143.7750 mm): Footprint C92
+    @(131.1250 mm, 121.8000 mm): Footprint U10
+    @(135.4750 mm, 120.5300 mm): Footprint C103
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(143.5000 mm, 114.2000 mm): Footprint FB6
-    @(143.5000 mm, 117.1000 mm): Footprint C32
+    @(135.3000 mm, 115.1500 mm): Footprint C41
+    @(135.4250 mm, 111.5000 mm): Footprint C52
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(143.5000 mm, 114.2000 mm): Footprint FB6
-    @(142.2000 mm, 113.8500 mm): Footprint C37
+    @(135.5500 mm, 101.3500 mm): Footprint D2
+    @(132.8500 mm, 101.3500 mm): Footprint D4
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(115.7000 mm, 139.3000 mm): Footprint C91
-    @(114.4500 mm, 139.3000 mm): Footprint R71
+    @(135.5500 mm, 101.3500 mm): Footprint D2
+    @(138.2500 mm, 101.3500 mm): Footprint D9
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(138.5000 mm, 131.0500 mm): Footprint C50
-    @(138.5000 mm, 132.8000 mm): Footprint C51
+    @(127.8000 mm, 109.8500 mm): Footprint C54
+    @(112.7500 mm, 109.9000 mm): Footprint U1
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(117.8000 mm, 127.6000 mm): Footprint R85
-    @(117.8000 mm, 130.4000 mm): Footprint C71
+    @(127.8000 mm, 109.8500 mm): Footprint C54
+    @(132.2000 mm, 108.7500 mm): Footprint L1
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(111.9500 mm, 139.3000 mm): Footprint C90
-    @(108.7000 mm, 136.8000 mm): Footprint J3
+    @(132.8500 mm, 101.3500 mm): Footprint D4
+    @(130.1500 mm, 101.3500 mm): Footprint D3
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(111.9500 mm, 139.3000 mm): Footprint C90
-    @(113.2000 mm, 139.3000 mm): Footprint R70
+    @(127.4500 mm, 101.3500 mm): Footprint D1
+    @(112.7500 mm, 109.9000 mm): Footprint U1
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(137.4000 mm, 115.8500 mm): Footprint R43
-    @(137.2000 mm, 113.7500 mm): Footprint C67
+    @(127.4500 mm, 101.3500 mm): Footprint D1
+    @(130.1500 mm, 101.3500 mm): Footprint D3
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(137.4000 mm, 115.8500 mm): Footprint R43
-    @(135.7000 mm, 113.7500 mm): Footprint C66
+    @(125.1000 mm, 121.7500 mm): Footprint C101
+    @(122.9000 mm, 122.2000 mm): Footprint FB13
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(116.3800 mm, 122.3000 mm): Footprint C109
-    @(117.6500 mm, 124.3000 mm): Footprint R35
+    @(125.1000 mm, 121.7500 mm): Footprint C101
+    @(112.7500 mm, 109.9000 mm): Footprint U1
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(116.3800 mm, 122.3000 mm): Footprint C109
-    @(115.1000 mm, 122.3000 mm): Footprint R86
+    @(133.3500 mm, 118.3500 mm): Footprint R53
+    @(135.4750 mm, 120.5300 mm): Footprint C103
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(117.8000 mm, 136.3000 mm): Footprint F1
-    @(114.3000 mm, 130.9000 mm): Footprint U7
+    @(110.0500 mm, 122.1800 mm): Footprint J3
+    @(112.7500 mm, 109.9000 mm): Footprint U1
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(140.2000 mm, 125.9000 mm): Footprint L2
-    @(135.3000 mm, 127.4750 mm): Footprint C104
+    @(110.0500 mm, 122.1800 mm): Footprint J3
+    @(117.2500 mm, 122.1800 mm): Footprint J4
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(140.2000 mm, 125.9000 mm): Footprint L2
-    @(145.6500 mm, 125.6000 mm): Footprint C105
+    @(138.0400 mm, 111.6250 mm): Footprint R60
+    @(136.9000 mm, 108.7500 mm): Footprint U4
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(140.2000 mm, 125.9000 mm): Footprint L2
-    @(135.3000 mm, 124.7300 mm): Footprint C103
+    @(136.9000 mm, 108.7500 mm): Footprint U4
+    @(132.2000 mm, 108.7500 mm): Footprint L1
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(112.7500 mm, 110.3000 mm): Footprint U1
-    @(127.6000 mm, 117.4000 mm): Footprint C73
+    @(136.9000 mm, 108.7500 mm): Footprint U4
+    @(135.4250 mm, 111.5000 mm): Footprint C52
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(114.4500 mm, 139.3000 mm): Footprint R71
-    @(113.2000 mm, 139.3000 mm): Footprint R70
+    @(125.1000 mm, 128.7000 mm): Footprint J2
+    @(140.4000 mm, 121.7000 mm): Footprint L2
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(118.9200 mm, 124.3000 mm): Footprint C63
-    @(117.6500 mm, 124.3000 mm): Footprint R35
+    @(136.9000 mm, 104.4500 mm): Footprint C50
+    @(136.9000 mm, 106.2000 mm): Footprint C51
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(118.9200 mm, 124.3000 mm): Footprint C63
-    @(120.1900 mm, 121.6000 mm): Footprint R82
+    @(112.7500 mm, 109.9000 mm): Footprint U1
+    @(117.2500 mm, 122.1800 mm): Footprint J4
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(125.3000 mm, 129.4000 mm): Footprint FB13
-    @(128.6500 mm, 129.4000 mm): Footprint C100
+    @(112.7500 mm, 109.9000 mm): Footprint U1
+    @(127.8000 mm, 107.6500 mm): Footprint C53
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(146.6000 mm, 101.4000 mm): Footprint D9
-    @(150.7000 mm, 103.2000 mm): Footprint H2
+    @(135.4750 mm, 120.5300 mm): Footprint C103
+    @(140.4000 mm, 121.7000 mm): Footprint L2
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(129.4000 mm, 134.2500 mm): Footprint C53
-    @(133.8000 mm, 135.3500 mm): Footprint L1
+    @(132.2000 mm, 108.7500 mm): Footprint L1
+    @(127.8000 mm, 107.6500 mm): Footprint C53
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(151.2000 mm, 117.1000 mm): Footprint C34
-    @(151.2000 mm, 114.2000 mm): Footprint FB8
+    @(132.2000 mm, 108.7500 mm): Footprint L1
+    @(135.4250 mm, 111.5000 mm): Footprint C52
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(129.4000 mm, 136.4500 mm): Footprint C54
-    @(133.8000 mm, 135.3500 mm): Footprint L1
+    @(141.8000 mm, 122.1000 mm): Footprint FB9
+    @(141.8000 mm, 125.0000 mm): Footprint C35
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(149.7500 mm, 125.6000 mm): Footprint C107
-    @(147.7000 mm, 125.6000 mm): Footprint C106
+    @(141.8000 mm, 122.1000 mm): Footprint FB9
+    @(140.7000 mm, 119.9500 mm): Footprint C40
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(129.4000 mm, 144.4000 mm): Footprint H1
-    @(121.9000 mm, 144.7000 mm): Footprint J1
+    @(118.5000 mm, 112.6500 mm): Footprint C67
+    @(119.8000 mm, 112.6500 mm): Footprint C66
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(129.4000 mm, 144.4000 mm): Footprint H1
-    @(134.0000 mm, 143.7000 mm): Footprint J2
+    @(125.4000 mm, 108.3500 mm): Footprint R39
+    @(125.4000 mm, 106.9500 mm): Footprint R38
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(146.2000 mm, 134.6000 mm): Footprint U9
-    @(149.9000 mm, 134.3500 mm): Footprint FB10
+    @(124.3000 mm, 103.4000 mm): Footprint R36
+    @(122.5500 mm, 105.5500 mm): Footprint C59
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(140.8000 mm, 116.9500 mm): Footprint Q1
-    @(140.7000 mm, 113.8500 mm): Footprint R13
+    @(109.9000 mm, 119.4500 mm): Footprint C56
+    @(109.1000 mm, 120.9000 mm): Footprint R71
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(140.8000 mm, 116.9500 mm): Footprint Q1
-    @(140.8000 mm, 119.4000 mm): Footprint R27
+    @(141.2000 mm, 108.0500 mm): Footprint C37
+    @(142.1000 mm, 110.9500 mm): Footprint FB6
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(140.8000 mm, 116.9500 mm): Footprint Q1
-    @(142.2000 mm, 113.8500 mm): Footprint C37
+    @(138.2500 mm, 103.1000 mm): Footprint R16
+    @(135.5500 mm, 103.1000 mm): Footprint R15
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(125.2750 mm, 124.7300 mm): Footprint C101
-    @(126.9000 mm, 124.7300 mm): Footprint C102
+    @(117.7000 mm, 109.0000 mm): Footprint C68
+    @(117.7000 mm, 107.6500 mm): Footprint C69
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(111.9500 mm, 120.8000 mm): Footprint C62
-    @(109.4000 mm, 120.9000 mm): Footprint R32
+    @(140.0000 mm, 114.4000 mm): Footprint Q2
+    @(137.6000 mm, 116.4000 mm): Footprint FB5
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(142.2000 mm, 138.0000 mm): Footprint R50
-    @(140.9500 mm, 138.2250 mm): Footprint R61
+    @(128.6000 mm, 119.8000 mm): Footprint R82
+    @(131.1500 mm, 118.4000 mm): Footprint R47
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(149.2000 mm, 114.2000 mm): Footprint FB7
-    @(149.2000 mm, 111.3000 mm): Footprint C38
+    @(127.4500 mm, 103.1000 mm): Footprint R14
+    @(130.1500 mm, 103.1000 mm): Footprint R17
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(149.2000 mm, 114.2000 mm): Footprint FB7
-    @(149.2000 mm, 117.1000 mm): Footprint C33
+    @(132.3000 mm, 112.8000 mm): Footprint R42
+    @(133.2000 mm, 111.4000 mm): Footprint R43
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(149.2500 mm, 137.6000 mm): Footprint D11
-    @(149.9000 mm, 134.3500 mm): Footprint FB10
+    @(132.3000 mm, 112.8000 mm): Footprint R42
+    @(130.1500 mm, 113.6500 mm): Footprint C81
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(138.4000 mm, 138.2250 mm): Footprint C82
-    @(137.2000 mm, 137.9500 mm): Footprint C52
+    @(121.1000 mm, 112.6500 mm): Footprint C65
+    @(122.4000 mm, 112.6500 mm): Footprint C64
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(138.4000 mm, 138.2250 mm): Footprint C82
-    @(139.6400 mm, 138.2250 mm): Footprint R60
+    @(121.1000 mm, 112.6500 mm): Footprint C65
+    @(119.8000 mm, 112.6500 mm): Footprint C66
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(138.4000 mm, 138.2250 mm): Footprint C82
-    @(138.5000 mm, 135.3500 mm): Footprint U4
+    @(116.4000 mm, 105.5000 mm): Footprint R41
+    @(114.2500 mm, 106.3000 mm): Footprint C70
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(148.9000 mm, 131.7000 mm): Footprint C81
-    @(149.9000 mm, 134.3500 mm): Footprint FB10
+    @(116.4000 mm, 105.5000 mm): Footprint R41
+    @(118.5500 mm, 105.4000 mm): Footprint R40
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(126.9000 mm, 124.7300 mm): Footprint C102
-    @(131.1000 mm, 126.0000 mm): Footprint U10
+    @(116.4000 mm, 105.5000 mm): Footprint R41
+    @(117.7000 mm, 107.6500 mm): Footprint C69
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(137.2000 mm, 137.9500 mm): Footprint C52
-    @(133.8000 mm, 135.3500 mm): Footprint L1
+    @(111.1000 mm, 122.3000 mm): Footprint R70
+    @(109.1000 mm, 120.9000 mm): Footprint R71
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(137.2000 mm, 137.9500 mm): Footprint C52
-    @(138.5000 mm, 135.3500 mm): Footprint U4
+    @(111.1000 mm, 122.3000 mm): Footprint R70
+    @(110.0500 mm, 124.4500 mm): Footprint C90
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(144.1000 mm, 108.6000 mm): Footprint R10
-    @(147.3000 mm, 107.8000 mm): Footprint Q2
+    @(122.5500 mm, 105.5500 mm): Footprint C59
+    @(125.4000 mm, 106.9500 mm): Footprint R38
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(135.3000 mm, 127.4750 mm): Footprint C104
-    @(131.1000 mm, 126.0000 mm): Footprint U10
+    @(136.4500 mm, 121.6000 mm): Footprint C38
+    @(135.5000 mm, 119.4500 mm): Footprint R9
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(135.3000 mm, 127.4750 mm): Footprint C104
-    @(135.3000 mm, 124.7300 mm): Footprint C103
+    @(136.4500 mm, 121.6000 mm): Footprint C38
+    @(138.6000 mm, 121.3500 mm): Footprint FB7
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(140.9500 mm, 138.2250 mm): Footprint R61
-    @(139.6400 mm, 138.2250 mm): Footprint R60
+    @(133.3000 mm, 122.6000 mm): Footprint R83
+    @(133.3000 mm, 119.7000 mm): Footprint C108
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(140.9500 mm, 138.2250 mm): Footprint R61
-    @(138.5000 mm, 135.3500 mm): Footprint U4
+    @(133.3000 mm, 122.6000 mm): Footprint R83
+    @(132.3000 mm, 124.7500 mm): Footprint R81
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(147.7000 mm, 125.6000 mm): Footprint C106
-    @(145.6500 mm, 125.6000 mm): Footprint C105
+    @(133.3000 mm, 122.6000 mm): Footprint R83
+    @(134.7000 mm, 122.6000 mm): Footprint R80
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(147.2000 mm, 114.2000 mm): Footprint FB9
-    @(147.2000 mm, 117.1000 mm): Footprint C35
+    @(138.6000 mm, 118.5500 mm): Footprint C31
+    @(140.8000 mm, 117.8000 mm): Footprint R12
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(147.2000 mm, 114.2000 mm): Footprint FB9
-    @(147.2000 mm, 111.3000 mm): Footprint C40
+    @(138.6000 mm, 118.5500 mm): Footprint C31
+    @(137.6000 mm, 116.4000 mm): Footprint FB5
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(131.1000 mm, 126.0000 mm): Footprint U10
-    @(128.6500 mm, 129.4000 mm): Footprint C100
+    @(138.6000 mm, 118.5500 mm): Footprint C31
+    @(140.7000 mm, 119.9500 mm): Footprint C40
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(131.1000 mm, 126.0000 mm): Footprint U10
-    @(135.3000 mm, 124.7300 mm): Footprint C103
+    @(139.4500 mm, 122.7500 mm): Footprint C33
+    @(138.6000 mm, 121.3500 mm): Footprint FB7
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(133.8000 mm, 135.3500 mm): Footprint L1
-    @(138.5000 mm, 135.3500 mm): Footprint U4
+    @(117.8500 mm, 115.2500 mm): Footprint C71
+    @(114.9500 mm, 114.3000 mm): Footprint R85
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(144.1000 mm, 107.0000 mm): Footprint R28
-    @(147.3000 mm, 107.8000 mm): Footprint Q2
+    @(111.1000 mm, 117.7500 mm): Footprint C62
+    @(110.7000 mm, 115.6000 mm): Footprint R32
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(149.4000 mm, 108.0000 mm): Footprint R12
-    @(147.3000 mm, 107.8000 mm): Footprint Q2
+    @(130.7000 mm, 109.2000 mm): Footprint R11
+    @(132.8500 mm, 107.8000 mm): Footprint R27
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(146.6000 mm, 103.0000 mm): Footprint R16
-    @(150.7000 mm, 103.2000 mm): Footprint H2
+    @(108.0500 mm, 123.0500 mm): Footprint C91
+    @(109.1000 mm, 120.9000 mm): Footprint R71
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(111.9500 mm, 143.7750 mm): Footprint C92
-    @(113.2000 mm, 143.7750 mm): Footprint R72
+    @(139.7500 mm, 110.3500 mm): Footprint R28
+    @(137.6500 mm, 111.7500 mm): Footprint R10
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(139.6400 mm, 138.2250 mm): Footprint R60
-    @(138.5000 mm, 135.3500 mm): Footprint U4
+    @(113.0000 mm, 120.0500 mm): Footprint R73
+    @(114.1500 mm, 118.6500 mm): Footprint R72
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; Severity: warning
-    @(128.6500 mm, 129.4000 mm): Footprint C100
-    @(131.4500 mm, 130.3000 mm): Footprint C108
+    @(113.0000 mm, 120.0500 mm): Footprint R73
+    @(114.1500 mm, 121.4500 mm): Footprint C93
+[courtyards_overlap]: Courtyards overlap
+    Rule: board setup constraints courtyard; Severity: warning
+    @(128.7500 mm, 112.6500 mm): Footprint R34
+    @(130.1500 mm, 113.6500 mm): Footprint C81
+[courtyards_overlap]: Courtyards overlap
+    Rule: board setup constraints courtyard; Severity: warning
+    @(110.1000 mm, 102.7500 mm): Footprint C109
+    @(112.2500 mm, 103.1000 mm): Footprint R86
+[courtyards_overlap]: Courtyards overlap
+    Rule: board setup constraints courtyard; Severity: warning
+    @(140.8000 mm, 117.8000 mm): Footprint R12
+    @(140.7000 mm, 119.9500 mm): Footprint C40
+[courtyards_overlap]: Courtyards overlap
+    Rule: board setup constraints courtyard; Severity: warning
+    @(139.4500 mm, 125.8500 mm): Footprint C34
+    @(138.6000 mm, 124.4500 mm): Footprint FB8
+[courtyards_overlap]: Courtyards overlap
+    Rule: board setup constraints courtyard; Severity: warning
+    @(122.4000 mm, 112.6500 mm): Footprint C64
+    @(123.7000 mm, 112.6500 mm): Footprint C58
+[courtyards_overlap]: Courtyards overlap
+    Rule: board setup constraints courtyard; Severity: warning
+    @(114.4000 mm, 116.5000 mm): Footprint C92
+    @(114.9500 mm, 114.3000 mm): Footprint R85
+[courtyards_overlap]: Courtyards overlap
+    Rule: board setup constraints courtyard; Severity: warning
+    @(114.4000 mm, 116.5000 mm): Footprint C92
+    @(114.1500 mm, 118.6500 mm): Footprint R72
+[courtyards_overlap]: Courtyards overlap
+    Rule: board setup constraints courtyard; Severity: warning
+    @(135.3500 mm, 112.4500 mm): Footprint C13
+    @(134.0500 mm, 114.6000 mm): Footprint R26
+[courtyards_overlap]: Courtyards overlap
+    Rule: board setup constraints courtyard; Severity: warning
+    @(135.3500 mm, 112.4500 mm): Footprint C13
+    @(133.2000 mm, 111.4000 mm): Footprint R43
+[courtyards_overlap]: Courtyards overlap
+    Rule: board setup constraints courtyard; Severity: warning
+    @(134.0500 mm, 114.6000 mm): Footprint R26
+    @(136.2000 mm, 115.5000 mm): Footprint C36
+[courtyards_overlap]: Courtyards overlap
+    Rule: board setup constraints courtyard; Severity: warning
+    @(136.4500 mm, 124.6000 mm): Footprint C39
+    @(138.6000 mm, 124.4500 mm): Footprint FB8
+[courtyards_overlap]: Courtyards overlap
+    Rule: board setup constraints courtyard; Severity: warning
+    @(135.5000 mm, 119.4500 mm): Footprint R9
+    @(133.3000 mm, 119.7000 mm): Footprint C108
+[courtyards_overlap]: Courtyards overlap
+    Rule: board setup constraints courtyard; Severity: warning
+    @(137.6000 mm, 116.4000 mm): Footprint FB5
+    @(136.2000 mm, 115.5000 mm): Footprint C36
+[courtyards_overlap]: Courtyards overlap
+    Rule: board setup constraints courtyard; Severity: warning
+    @(133.3000 mm, 119.7000 mm): Footprint C108
+    @(131.1500 mm, 118.4000 mm): Footprint R47
+[courtyards_overlap]: Courtyards overlap
+    Rule: board setup constraints courtyard; Severity: warning
+    @(133.3000 mm, 119.7000 mm): Footprint C108
+    @(134.7000 mm, 122.6000 mm): Footprint R80
+[courtyards_overlap]: Courtyards overlap
+    Rule: board setup constraints courtyard; Severity: warning
+    @(135.5500 mm, 103.1000 mm): Footprint R15
+    @(132.8500 mm, 103.1000 mm): Footprint R19
+[courtyards_overlap]: Courtyards overlap
+    Rule: board setup constraints courtyard; Severity: warning
+    @(140.7000 mm, 119.9500 mm): Footprint C40
+    @(138.6000 mm, 121.3500 mm): Footprint FB7
+[courtyards_overlap]: Courtyards overlap
+    Rule: board setup constraints courtyard; Severity: warning
+    @(132.8500 mm, 103.1000 mm): Footprint R19
+    @(130.1500 mm, 103.1000 mm): Footprint R17
+[courtyards_overlap]: Courtyards overlap
+    Rule: board setup constraints courtyard; Severity: warning
+    @(131.1500 mm, 118.4000 mm): Footprint R47
+    @(128.0000 mm, 116.5000 mm): Footprint FB10
+[courtyards_overlap]: Courtyards overlap
+    Rule: board setup constraints courtyard; Severity: warning
+    @(132.2500 mm, 116.5000 mm): Footprint D11
+    @(128.0000 mm, 116.5000 mm): Footprint FB10
+[courtyards_overlap]: Courtyards overlap
+    Rule: board setup constraints courtyard; Severity: warning
+    @(125.0000 mm, 112.6500 mm): Footprint C57
+    @(126.3000 mm, 112.6500 mm): Footprint FB12
+[courtyards_overlap]: Courtyards overlap
+    Rule: board setup constraints courtyard; Severity: warning
+    @(125.0000 mm, 112.6500 mm): Footprint C57
+    @(123.7000 mm, 112.6500 mm): Footprint C58
 [hole_clearance]: Hole clearance violation (board setup constraints hole clearance 0.2500 mm; actual 0.1944 mm)
     Rule: board setup constraints hole; Severity: error
-    @(119.0100 mm, 142.0950 mm): NPTH pad of J1
-    @(118.7000 mm, 141.0200 mm): Pad A1 [GND] of J1 on F.Cu
+    @(114.6600 mm, 127.0950 mm): NPTH pad of J1
+    @(114.3500 mm, 126.0200 mm): Pad A1 [GND] of J1 on F.Cu
 [hole_clearance]: Hole clearance violation (board setup constraints hole clearance 0.2500 mm; actual 0.1944 mm)
     Rule: board setup constraints hole; Severity: error
-    @(119.0100 mm, 142.0950 mm): NPTH pad of J1
-    @(118.7000 mm, 141.0200 mm): Pad B12 [GND] of J1 on F.Cu
+    @(114.6600 mm, 127.0950 mm): NPTH pad of J1
+    @(114.3500 mm, 126.0200 mm): Pad B12 [GND] of J1 on F.Cu
 [hole_clearance]: Hole clearance violation (board setup constraints hole clearance 0.2500 mm; actual 0.1944 mm)
     Rule: board setup constraints hole; Severity: error
-    @(124.7900 mm, 142.0950 mm): NPTH pad of J1
-    @(125.1000 mm, 141.0200 mm): Pad A12 [GND] of J1 on F.Cu
+    @(120.4400 mm, 127.0950 mm): NPTH pad of J1
+    @(120.7500 mm, 126.0200 mm): Pad A12 [GND] of J1 on F.Cu
 [hole_clearance]: Hole clearance violation (board setup constraints hole clearance 0.2500 mm; actual 0.1944 mm)
     Rule: board setup constraints hole; Severity: error
-    @(124.7900 mm, 142.0950 mm): NPTH pad of J1
-    @(125.1000 mm, 141.0200 mm): Pad B1 [GND] of J1 on F.Cu
+    @(120.4400 mm, 127.0950 mm): NPTH pad of J1
+    @(120.7500 mm, 126.0200 mm): Pad B1 [GND] of J1 on F.Cu
 
 ** Found 0 unconnected pads **
 

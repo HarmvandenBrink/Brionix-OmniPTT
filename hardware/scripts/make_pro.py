@@ -3,10 +3,10 @@
 import json, sys, os
 p = json.load(open(sys.argv[1])); name = os.path.basename(sys.argv[2])
 ds = p["board"]["design_settings"]
-ds["rules"].update({"min_clearance": 0.2, "min_copper_edge_clearance": 0.3, "min_hole_clearance": 0.25, "min_hole_to_hole": 0.25, "min_track_width": 0.2,
-                    "min_via_diameter": 0.6, "min_through_hole_diameter": 0.3, "min_via_annular_width": 0.13})
-ds["track_widths"] = [0.0, 0.2, 0.25, 0.3, 0.5, 1.2, 1.5]; ds["via_dimensions"] = [{"diameter": 0.0, "drill": 0.0}, {"diameter": 0.6, "drill": 0.3}]
-default = dict(p["net_settings"]["classes"][0]); default.update({"clearance": 0.2, "track_width": 0.25, "via_diameter": 0.6, "via_drill": 0.3})
+ds["rules"].update({"min_clearance": 0.15, "min_copper_edge_clearance": 0.3, "min_hole_clearance": 0.25, "min_hole_to_hole": 0.25, "min_track_width": 0.2,
+                    "min_via_diameter": 0.5, "min_through_hole_diameter": 0.3, "min_via_annular_width": 0.1})
+ds["track_widths"] = [0.0, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6]; ds["via_dimensions"] = [{"diameter": 0.0, "drill": 0.0}, {"diameter": 0.5, "drill": 0.3}]
+default = dict(p["net_settings"]["classes"][0]); default.update({"clearance": 0.15, "track_width": 0.2, "via_diameter": 0.5, "via_drill": 0.3})
 p["net_settings"]["classes"] = [default]; p["net_settings"]["netclass_patterns"] = []      # one class: the supply tracks are laid by hand at their own widths
 p["meta"]["filename"] = name
 if len(sys.argv) > 3: p["sheets"] = [[sys.argv[3], ""]]

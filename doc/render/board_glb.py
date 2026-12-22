@@ -59,7 +59,7 @@ def dump(board_file, out):
                 if p.IsOnLayer(mask):
                     p.TransformHoleToPolygon(ps, 0, err)
     vias = [[t.GetX() * mm, -t.GetY() * mm, t.GetDrillValue() * mm] for t in b.GetTracks() if t.GetClass() == "PCB_VIA"]
-    parts = [[f.GetReference(), f.GetX() * mm, -f.GetY() * mm, f.GetOrientationDegrees(), [m.m_Filename for m in f.Models()]] for f in b.GetFootprints()]
+    parts = [[f.GetReference(), f.GetX() * mm, -f.GetY() * mm, f.GetOrientationDegrees(), [m.m_Filename for m in f.Models()], f.GetLayer() == pcbnew.B_Cu] for f in b.GetFootprints()]
     json.dump({"edge": rings(edge), "holes": rings(holes), "F.holes": rings(front), "B.holes": rings(back), "vias": vias, "parts": parts,
                "F.Cu": layer(pcbnew.F_Cu), "B.Cu": layer(pcbnew.B_Cu), "F.SilkS": layer(pcbnew.F_SilkS), "B.SilkS": layer(pcbnew.B_SilkS),
                "F.pads": pads(pcbnew.F_Cu, pcbnew.F_Mask, False), "B.pads": pads(pcbnew.B_Cu, pcbnew.B_Mask, False),
@@ -202,9 +202,14 @@ def socket():
 
 
 cache = {}
-for ref, x, y, angle, files in D["parts"]:
-    if ref in SOCKETS:
-        node(ref, cache.setdefault("socket", socket()), trimesh.transformations.translation_matrix([x + 0.45, y, 0]))
+for ref, x, y, angle, files, back in D["parts"]:
+    a = math.radians(angle)
+    turn = np.array([[math.cos(a), -math.sin(a), 0, x], [math.sin(a), math.cos(a), 0, y], [0, 0, 1, 0], [0, 0, 0, 1]])
+    if back:                                                                # on the back: turned over (half a turn about its x axis) and put under the board
+        turn = turn @ np.diag([1.0, -1.0, -1.0, 1.0])
+        turn[2, 3] = -TB
+    if ref in SOCKETS:                                                      # drawn as it lies at 270 degrees
+        node(ref, cache.setdefault("socket", socket()), turn @ trimesh.transformations.rotation_matrix(math.radians(90), [0, 0, 1]) @ trimesh.transformations.translation_matrix([0.45, 0, 0]))
         continue
     path = NO_MODEL.get(ref) or (os.path.splitext(files[0].split("}/")[1])[0] if files else None)
     if path is None:
@@ -212,8 +217,7 @@ for ref, x, y, angle, files in D["parts"]:
     path = SAME_BODY.get(os.path.basename(path), path)
     if path not in cache:
         cache[path] = load(os.path.join(MODELS, path + ".step"))
-    a = math.radians(angle)
-    node(ref, cache[path], np.array([[math.cos(a), -math.sin(a), 0, x], [math.sin(a), math.cos(a), 0, y], [0, 0, 1, 0], [0, 0, 0, 1]]))
+    node(ref, cache[path], turn)
 
 open(OUT, "wb").write(scene.export(file_type="glb", include_normals=True))
 print("%s: %d parts, %d models, %d materials, %.1f MB" % (OUT, sum(1 for p in D["parts"] if p[0] in scene.graph.nodes), len(cache), len(MATERIALS), os.path.getsize(OUT) / 1e6))

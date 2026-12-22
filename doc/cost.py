@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Brionix OmniPTT rev 6: what an order of assembled boards at JLCPCB costs.
+"""Brionix OmniPTT rev 7: what an order of assembled boards at JLCPCB costs.
 
     python3 doc/cost.py            reads hardware/production/BOM-brionix-omniptt.csv and prints the tables of doc/ordering-cost.md
 
@@ -37,8 +37,8 @@ PARTS = {
 PREORDER = {}                        # parts that are not in stock and are bought ahead, with their least number of pieces: none
 MODULE = "C2913202"
 JOINTS, MODULE_JOINTS = 364, 41      # per board: 360 surface-mount pins of the 123 placed parts and the 4 legs of the USB-C socket
-BOARDS5 = 4.00                       # five bare two-layer boards of this size (a price overview of 4 November 2026); not from a quote
-STANDARD = dict(setup=25.56, stencil=8.21, joint=0.0016, feeder=1.53, packing=0.50)   # feeder: per part type, basic or extended
+BOARDS5 = 8.00                       # five bare four-layer boards of this size: assumed (JLCPCB advertises them from $7); the two-layer boards of rev 5 were $4 in the quote
+STANDARD = dict(setup=51.12, stencil=16.42, joint=0.0016, feeder=1.53, packing=0.50)   # parts on both sides (one side: 25.56 and 8.21); feeder: per part type, basic or extended
 ECONOMIC = dict(setup=8.18, stencil=1.53, joint=0.0016, feeder=3.07, packing=0.0)     # feeder: per extended part type only
 FIXTURES = 2 * 8.21                  # two fixtures for 1 to 29 boards, if JLCPCB uses them
 XRAY = 1.64                          # per board for 1 to 10 boards, if JLCPCB inspects the leadless parts by X-ray

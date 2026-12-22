@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Brionix OmniPTT rev 6: the design calculations as a script, so that every number in ../design-calculations.md can be
+"""Brionix OmniPTT rev 7: the design calculations as a script, so that every number in ../design-calculations.md can be
 reproduced.  No simulator needed.  Sources of the part data are named in the document."""
 import math
 
@@ -80,13 +80,26 @@ for ron, name in ((0.0282, "typ"), (0.045, "max")):
 line("power while limiting into a short circuit at 12.5 V", "%.0f W: thermal shutdown within milliseconds" % (12.5 * ilim))
 
 print("\nVoltage lost between the output capacitors, where it is measured, and the radio (resistances in mOhm)")
-path = [("copper to the eFuse, 9 mm x 2 mm", 1e3 * 1.72e-8 * 9e-3 / (2e-3 * 35e-6)), ("eFuse (28.2 typ, 45 max)", 28.2), ("bead FB10", 20), ("track to the terminal, 26.4 mm x 1.2 mm", 1e3 * 1.72e-8 * 26.4e-3 / (1.2e-3 * 35e-6)),
-        ("ground return on the board", 3), ("screw terminal, two contacts", 10)]
+path = [("copper to the eFuse", 2.3), ("eFuse (28.2 typ, 45 max)", 28.2), ("copper to the bead, through the board", 1.7), ("bead FB10", 20), ("copper to the terminal", 2.9),
+        ("ground return on the board", 0.6), ("screw terminal, two contacts", 10)]              # the copper: worked out from the board file by paths.py, at 60 degrees
 tot = sum(r for _, r in path)
 for n, r in path: line(n, "%5.1f" % r)
 for i in (0.4, 1.5, 3.0): line("at %.1f A" % i, "%.2f V" % (tot * i / 1e3))
 line("heat on the board at 2 A / 3 A, 8.3 V from 15 V", "%.1f W / %.1f W in converter, coil, eFuse, beads, fuse and tracks, and 0.6 W for the rest of the board" % tuple(
     (lambda io: (lambda i2: i2 * (RHS * .553 + RLS * .447 + DCR) + 0.5 * 15 * io * 12e-9 * FS + 0.04 + (io ** 2) * (tot - 10) / 1e3 + (io * 8.3 / 15 / 0.94) ** 2 * 0.045)(io ** 2 + 0.93 ** 2 / 12))(io) for io in (2.0, 3.0)))
+
+print("\nHeat in the closed case, when a state lasts for an hour or more (a rough estimate with one temperature for the board and one for the case)")
+def heat(name, case, board, gap_below, gap_above, watts):
+    """case: outside in mm; board: area of one side in cm2; gaps in mm between board or parts and the plastic"""
+    a, b, c = case; surf = 2 * (a * b + b * c + a * c) * 1e-6; g_room = 10 * surf                             # 10 W per m2 and K: natural convection and radiation
+    g_in = board * 1e-4 * ((0.028 / gap_below * 1e3 + 7) + (0.028 / gap_above * 1e3 + 7))                       # through the air in the gaps, and radiation
+    line(name, "surface %.4f m2; case to room %.0f mW/K, board to case %.0f mW/K" % (surf, g_room * 1e3, g_in * 1e3))
+    for what, w in watts: line("  " + what + ", %.1f W" % w, "case %.0f K above the room, board another %.0f K; %.0f K if cable and terminal carry off 15 mW/K" % (w / g_room, w / g_in, w / (1 / (1 / g_room + 1 / g_in) + 0.015)))
+STATES = (("listening", 0.7), ("a third of the time transmitting at 2 A", 1.0), ("transmitting at 2 A without a pause", 1.6), ("transmitting at 3 A without a pause", 2.8))
+heat("rev 7: 54.1 x 36.0 x 12.2 mm", (54.1, 36.0, 12.2), 13.6, 2.4, 3.0, STATES)
+heat("rev 6: 62.7 x 51.0 x 12.2 mm, for comparison", (62.7, 51.0, 12.2), 23.5, 3.0, 3.0, STATES)
+CAP = 13.0                                                         # J/K: board, module, coils and terminal, about 15 g
+line("one transmission of 120 s at 2 A / 3 A", "the board gets %.0f K / %.0f K warmer than while listening" % tuple((w - 0.7) / 0.045 * (1 - math.exp(-120 * 0.045 / CAP)) for w in (1.6, 2.8)))
 
 print("\nMeasurements")
 adc = 0.020                                                       # assumed error of the processor's converter after calibration, V

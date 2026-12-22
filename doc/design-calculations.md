@@ -1,13 +1,14 @@
-# Brionix OmniPTT rev 6: design calculations
+# Brionix OmniPTT rev 7: design calculations
 
 What was calculated or simulated for the board, with the numbers. Nothing here has been measured: the board has not been
 built. Part numbers refer to the [schematic](brionix-omniptt-schematic.pdf).
 
-The numbers come from three scripts in [`sim/`](sim), so they can be reproduced:
+The numbers come from four scripts in [`sim/`](sim), so they can be reproduced:
 
 | Script | What it does | Needs |
 |---|---|---|
-| `python3 calc.py` | Converter and voltage setting, what the charger must give, eFuse, voltage drops, measuring errors, 3.3 V, lights, serial timing, second PTT, audio levels | nothing |
+| `python3 calc.py` | Converter and voltage setting, what the charger must give, eFuse, voltage drops, measuring errors, 3.3 V, heat, lights, serial timing, second PTT, audio levels | nothing |
+| `/usr/bin/python3 paths.py` | Resistance of the copper that carries the supply currents, from the finished board file | KiCad 7, numpy, scipy, Pillow |
 | `python3 clamp.py` | The eFuse's output pin when it opens on a short circuit, with the Schottky diode in different places | `ngspice` |
 | `python3 filters.py` | RF attenuation of the filters, audio response | `ngspice` |
 
@@ -33,6 +34,10 @@ calculated here and has not been tried on such a radio.
 
 Revision 6 put a converter between the USB-C supply and the radio, so that the radio's voltage can be set from 5.0 to
 12.5 V and nearly any USB-C charger will do (section 2; all changes in section 14). It is calculated here and not built.
+
+Revision 7 has the circuit of revision 6, part for part, on a board of 58 % of its area: four layers, parts on both sides
+(section 15). What follows for rev 6 therefore holds for rev 7 too. Different are the resistance of the copper (section
+3.3) and above all the heat (section 9).
 
 Redoing the calculations for rev 3 changed the design in six places; they are marked **changed** below and listed in
 section 11.
@@ -133,7 +138,7 @@ measurement differ by more than 0.5 V, one of them is wrong, and the radio is no
 error of the measurement: ±0.3 V at 5 V and ±0.4 V at 8.3 V if divider and processor are both at their worst, usually
 less than half of that. **Measure the terminal with a multimeter before the first radio is connected.**
 
-From the output capacitors to the radio 74 mΩ are lost: 0.11 V at 1.5 A, 0.22 V at 3 A.
+From the output capacitors to the radio 66 mΩ are lost: 0.10 V at 1.5 A, 0.20 V at 3 A.
 
 ### 2.4 What can go wrong
 
@@ -206,17 +211,25 @@ small enough not to expect trouble. The firmware does not judge a low voltage, t
 
 | Path behind the converter | Resistance | Drop at 3 A |
 |---|---|---|
-| Copper area to the eFuse, 9 mm × 2 mm | 2 mΩ | 0.01 V |
+| Copper area from the output capacitors to the eFuse | 2.3 mΩ | 0.01 V |
 | eFuse | 28 mΩ (45 mΩ at most) | 0.08 V (0.14 V) |
+| Through the board to the bead on the back | 1.7 mΩ | 0.01 V |
 | Bead FB10 | 20 mΩ | 0.06 V |
-| Track to the terminal, 26 mm × 1.2 mm; ground return; terminal | 24 mΩ | 0.07 V |
-| **Output capacitors to the terminal** | 74 mΩ | **0.22 V** |
+| Copper area to the terminal | 2.9 mΩ | 0.01 V |
+| Ground return | 0.6 mΩ | less than 0.01 V |
+| Screw terminal, two contacts | 10 mΩ (assumed) | 0.03 V |
+| **Output capacitors to the terminal** | 66 mΩ | **0.20 V** (rev 6: 0.22 V) |
+
+The copper was worked out from the finished board file (`paths.py`, at 60 °C). The same script gives 1.7 mΩ from the USB-C
+socket to the fuse, 3.2 mΩ from there to the converter's bead, 1.2 mΩ to the converter, 1.0 mΩ to the coil and 0.4 mΩ to the
+output capacitors. The current is most crowded where it leaves the eFuse's two narrow pads and the USB-C socket's four
+supply pads: over less than a millimetre as dense as in a track 0.4 to 0.5 mm wide.
 
 What is lost ahead of the converter (cable, socket, fuse, bead: 0.32 Ω as an upper limit) does not reach the radio; it only
 takes room from the converter (section 2.1).
 
 The eFuse itself loses 0.11 W at 2 A and 0.25 W at 3 A (0.41 W at most), which puts its junction 8 to 30 K above the
-board. The three large beads are 4 A types on rev 6 (they were 2.5 A types).
+board. The three large beads are 4 A types since rev 6 (they were 2.5 A types).
 
 ### 3.4 Short circuit at the output
 
@@ -233,7 +246,7 @@ output for this reason. `clamp.py` simulates it:
 | **3 A type at the output pin (as built)** | **−1.2 V** | **−0.9 V** | **3 to 5 µs** |
 | As built, but with a 10 µF capacitor for C81 | −1.5 V | −1.1 V | 7 to 9 µs |
 
-The figures are for 12.5 V, the highest setting, and the higher trip current of rev 6; at 8.3 V everything is smaller.
+The figures are for 12.5 V, the highest setting, and the higher trip current that the eFuse has since rev 6; at 8.3 V everything is smaller.
 
 Three things follow, and all three were **changed**:
 
@@ -329,7 +342,8 @@ travels back along the cable as a common-mode current; the filters keep it out o
 | Radio supply: C45 1 nF at the terminal, bead FB10, C81 1 µF | −90 dB | −72 dB |
 
 The model includes the capacitors' own inductance and the bead's parallel capacitance, but not the board: ground
-impedance and coupling around the filter limit a real two-layer board to roughly 40 to 60 dB. Since rev 3 the plugs can sit
+impedance and coupling around the filter limit a real board to roughly 40 to 60 dB. Rev 7 has an unbroken ground layer 0.2 mm
+under the parts, which helps, and the filters stand closer to the codec, which does not. Since rev 3 the plugs can sit
 on the board itself, which puts the board a few centimetres from the radio's antenna; only a test with the radio
 transmitting will show the margin.
 
@@ -422,7 +436,7 @@ currents are estimates (the datasheet gives them at 20 mA).
 J3 and J4 are four-pin sockets with 1 mm pitch that take JST SH plugs from above. J3 has the pin order of Qwiic and
 STEMMA QT boards (GND, 3.3 V, SDA, SCL), J4 the same order with a serial port (GND, 3.3 V, TXD, RXD; TXD is the board's
 output). The four signals are pins IO7, IO5, IO4 and IO6 of the module. The two of J4 can also be plain inputs or outputs or
-analogue inputs (ADC1 channels 3 and 5); the firmware does not use them, they stay high-impedance. **On rev 6 the bus of
+analogue inputs (ADC1 channels 3 and 5); the firmware does not use them, they stay high-impedance. **Since rev 6 the bus of
 J3 also reaches the USB-C controller U7**, which answers at address 0x22 or 0x23 and pulls the two lines up. Other I2C
 devices can join, unless they use one of these two addresses (the light sensor BH1750 does: 0x23).
 
@@ -434,7 +448,7 @@ devices can join, unless they use one of these two addresses (the light sensor B
 | I2C | Low level seen by the device when the board pulls down through 470 Ω | 0.58 V with a 2.2 kΩ pull-up on the device, 0.30 V with 4.7 kΩ; the limit is 0.99 V |
 | I2C pull-ups | Inside U7, 7 to 15 kΩ (none on rev 5) | With 100 pF at the socket and as much in cable and chips the lines rise in about 2 to 3 µs: enough for the 50 kHz the firmware uses, too slow for 400 kHz. Boards made for these sockets carry stronger ones |
 | Wrong plug, or a short circuit | 3.3 V ÷ 470 Ω | 7 mA at most through a pin: a sensor in the serial socket or a shorted wire does no harm |
-| 3.3 V pins | From the module's own capacitors (22 µF and 100 nF, 4 mm away), no separate filter | Allow 0.15 A for both sockets together (section 5). A board with large capacitors, plugged in while running, pulls the rail down for a moment and can reset the processor: plug in with the power off |
+| 3.3 V pins | From the 3.3 V area in the board that also feeds the module (22 µF and 100 nF), no separate filter | Allow 0.15 A for both sockets together (section 5). A board with large capacitors, plugged in while running, pulls the rail down for a moment and can reset the processor: plug in with the power off |
 | Start-up pins | IO4 to IO7 are not among the processor's start-up pins | What hangs on the sockets cannot keep the board from starting |
 
 The sockets are the HC-1.0-4PLT by HCTL, because JST's own BM04B-SRSS-TB was not in stock at JLCPCB. Its drawing puts
@@ -483,12 +497,27 @@ UV-82's two frequencies; the second PTT would then be its upper button.
 | Transmitting at 2 A, 8.3 V from 15 V | about 1.6 W: 0.6 W as above, 0.7 W in converter and coil, 0.3 W in eFuse, beads, fuse and tracks |
 | Transmitting at 3 A, 8.3 V from 15 V | about 2.8 W |
 
-In the printed case of 62.7 × 51.0 × 12.2 mm (0.0092 m² of surface, about 10 W per m² and kelvin to the room) that is
-8 K at the outside of the case while listening, 17 K while transmitting at 2 A without a pause and 30 K at 3 A. Speech and
-data on a handheld are short, so the mean lies far below that. The converter chip is the hottest part: 0.9 W at 3 A into
-its pad with eight holes to the back; with 40 to 50 K per watt for a small two-layer board that is 35 to 45 K above the
-air in the case. The case has no ventilation slots; the open side for the plugs and the opening around the terminal let
-a little air through. A rough estimate, not a model.
+Rev 7 makes the same heat as rev 6 on 58 % of the board area and in a case with two thirds of the surface, so it gets
+warmer. A rough estimate for a state that lasts an hour or more, in kelvin above the room, with one temperature for the
+whole board and one for the closed case (54.1 × 36.0 × 12.2 mm):
+
+| State | Outside of the case | Board inside it | Rev 6: case, board |
+|---|---|---|---|
+| Listening | 11 K | 17 to 26 K | 8 K, 12 to 17 K |
+| Transmitting at 2 A for a third of the time | 16 K | 24 to 37 K | 11 K, 18 to 24 K |
+| Transmitting at 2 A without a pause | 26 K | 38 to 60 K | 17 K, 28 to 38 K |
+| Transmitting at 3 A without a pause | 46 K | 67 to 105 K | 31 K, 49 to 67 K |
+
+The lower figure for the board counts what the USB cable and the wires or plugs to the radio carry off, the higher one
+does not. The converter chip lies another 10 to 20 K above the board at 3 A (0.9 W, into its pad and through holes
+to all four layers). The case has no ventilation slots.
+
+- **Speech, APRS and pictures are no problem.** What counts is the mean over about half an hour. One transmission of 120 s,
+  the longest the firmware allows as delivered, adds about 7 K at 2 A and 16 K at 3 A to the temperature while listening.
+- **Transmitting at 3 A without a pause is too much for this board in its closed case**, and at 2 A it is the limit: the
+  module is made for 85 °C around it (see below), 60 K above a room of 25 °C. The firmware does not measure the
+  temperature. Whoever wants to transmit for a long time without pauses takes less power, leaves the lid off, or builds
+  rev 6.
 
 What hangs on the expansion sockets comes on top: 0.15 A is 0.5 W in that device and about 0.09 W more in the converter.
 
@@ -496,12 +525,13 @@ Two limits follow from it:
 
 - The module version used here (N16R8, with 8 MB of extra memory) is specified by Espressif for 65 °C around it, and
   for 85 °C when the error correction of that memory is switched on, at the cost of 1/16 of it. The firmware switches it
-  on (`CONFIG_SPIRAM_ECC_ENABLE`). In a room there is ample margin either way; in a closed car in summer there is not.
+  on (`CONFIG_SPIRAM_ECC_ENABLE`). In a room there is margin while listening and in normal traffic; in a closed car in
+  summer there is not.
 - The case should be PETG, ABS or ASA. PLA softens from about 55 °C.
 
 ## 10. Not covered by calculation
 
-- The converter of rev 6 as a whole: loop stability and load steps with the capacitors as they really are, temperature of
+- The converter as a whole: loop stability and load steps with the capacitors as they really are, temperature of
   chip and coil at 3 A, and the exact voltage (section 2).
 - **Receive noise from the converter.** It switches 15 to 20 V 400,000 times a second, a few centimetres from the radio.
   Its input loop is short, the ground plane under it is whole, beads stand in its input and in the lead to the radio, and
@@ -514,6 +544,7 @@ Two limits follow from it:
 - The output pin of the eFuse on a short circuit (section 3.4).
 - Which side of the board faces forward when it hangs on a UV-5R by its plugs, and whether anything collides.
 - Wi-Fi range with the antenna next to the radio, and the effect of the case.
+- The temperatures of section 9: an estimate that can be off by a third either way.
 - Immunity to the radio's own field (section 6 covers the wires, not the field).
 - Noise: hum and digital noise in the audio. The codec has its own filtered supply (FB12, C57, C58).
 - Programming through the K1 connector with a real radio (the firmware's part is tested against a simulated UV-5R).
@@ -575,3 +606,24 @@ The firmware followed with version 0.5.0: the two pins, the setting, a second ta
 
 The firmware followed with version 0.7.0: the voltage as a setting, `supply.c`, and support for both boards. It finds out
 which board it runs on by itself (at IO18, where rev 5 has nothing and rev 6 a capacitor).
+
+## 15. What revision 7 changed on the board
+
+The circuit is that of rev 6: the same 127 parts with the same values, order numbers and connections. A script compared both
+boards pad by pad and found no difference. What changed is where everything stands.
+
+| What | Rev 6 | Rev 7 | Why |
+|---|---|---|---|
+| Board | 52.7 × 47 mm (59 × 47 mm with the antenna) | 44.1 × 32 mm (50.4 × 32 mm) | Smaller |
+| Parts | On the front | 40 on the front, 83 on the back; terminal and plugs as before | The module, the sockets, the terminal, the button, the lights and both converters with their coils stay in front, everything small goes behind them |
+| Layers | 2 | 4 | With parts on both sides there is no room left for a whole ground layer outside. The first inner layer is ground without a single track; the second is ground with the 3.3 V area, a small one of the USB supply and ten short tracks. All other tracks run on the outer layers |
+| Radio supply | 26 mm × 1.2 mm of track to the terminal | Copper areas on both sides, holes in between | The same voltage drop on less room (section 3.3) |
+| Codec | Beside the module | Behind the module | Out of the way of the converters, with the ground layer in between |
+| J3, J4 | Below each other on the left edge | Side by side between module and USB-C socket, pin 1 on the right | Below the module only 13 mm of board are left |
+| Mounting holes | Top right, bottom centre | Top right, bottom left: opposite corners | The board is now held at both ends |
+| Names of the terminal's contacts | On the front | On the back, and in the lid of the case | No room between the terminal and the parts above it |
+| Terminal to the plug lands on the front | 0.7 mm | 1.0 mm | A little more room for soldering |
+| Through-connections | 0.6 mm, 0.3 mm drilled | 0.5 mm, 0.3 mm drilled. None stands in a solder pad, except in the cooling pads and in the ground land of the 2.5 mm plug | Room; solder cannot run away into them |
+| Ground pads of the small parts | In the ground area as a whole | Tied to it by spokes, except C51, C57, C81, C102, C104 and R26 | Both ends of a part melt at the same time, and it can be changed with an iron. The six stand where a spoke would be in the way of the current or had no room |
+
+The firmware stays at 0.7.0: it takes rev 7 for rev 6, which is right, because the pins are the same.

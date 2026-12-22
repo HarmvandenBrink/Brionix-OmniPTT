@@ -55,6 +55,7 @@ b += pad("5", -0.25, 0, 0.3, 2.4, extra=" (solder_paste_margin_ratio -0.08)")
 b += pad("6", 0.25, 0, 0.3, 2.4, extra=" (solder_paste_margin_ratio -0.08)")
 b += rect("F.Fab", -1, -1, 1, 1, 0.1) + rect("F.CrtYd", -1.45, -1.45, 1.45, 1.45)
 b += line("F.SilkS", -1.5, -1.25, -1.5, -1.6, 0.12) + line("F.SilkS", -1.5, -1.6, -1.15, -1.6, 0.12)        # pin 1 corner
+b += '  (fp_text user "${REFERENCE}" (at 0 0) (layer "F.Fab") (effects (font (size 0.6 0.6) (thickness 0.09))))\n'       # for the assembly drawing
 write(n, b + ")\n")
 
 # Solder lands for the two K1 (Kenwood two-pin) plugs on the board edge: a 2.5 mm and a 3.5 mm stereo jack plug with solder lugs

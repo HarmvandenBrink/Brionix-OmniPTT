@@ -1,11 +1,11 @@
 # What it costs to order the boards
 
-Revision 6, ordered from JLCPCB with the parts placed and soldered (PCBA). Calculated on 22 December 2026 by
+Revision 7, ordered from JLCPCB with the parts placed and soldered on both sides (PCBA). Calculated on 22 December 2026 by
 [`cost.py`](cost.py) from the assembly parts list in `hardware/production`, with the prices and the stock that JLCPCB's
 own parts pages showed that day. Amounts are in US dollars as JLCPCB quotes them, and in euro at the ECB rate of
 7 December 2026 (1 euro = 1.0865 dollar).
 
-The calculation is the price list applied to the design. Revision 6 has not been uploaded for a quote. For revision 5 the
+The calculation is the price list applied to the design. Revision 7 has not been uploaded for a quote. For revision 5 the
 same calculation gave $151 to $175 and **JLCPCB's quote of 14 December 2026 was $169.23 for five assembled boards**; it is
 set beside that calculation below. A quote can differ through stock, the board options and vouchers.
 
@@ -13,22 +13,24 @@ set beside that calculation below. A quote can differ through stock, the board o
 
 | | 2 of 5 boards assembled | 5 boards assembled | 10 boards assembled |
 |---|---|---|---|
-| Order total, before shipping and VAT | $131 to $150 | **$170 to $195** | $237 to $270 |
-| Per assembled board | $65 to $75 | $34 to $39 | $24 to $27 |
-| With 21 % VAT, in euro, before shipping | €146 to €168 | €190 to €217 | €265 to €301 |
+| Order total, before shipping and VAT | $168 to $188 | **$208 to $233** | $275 to $308 |
+| Per assembled board | $84 to $94 | $42 to $47 | $28 to $31 |
+| With 21 % VAT, in euro, before shipping | €188 to €210 | €232 to €259 | €307 to €343 |
 
-The converter for the radio's voltage is what makes it dearer than revision 5: $19 for five boards, about $4 each ($2.00
-of parts, six more part types to load, and the soldering).
+That is $38 per order more than revision 6, the same circuit on a larger board with all parts on one side ($170 to $195
+for five): $34 for setting up and stencilling a second side, $4 for two more copper layers. The difference is the same for
+two, five or ten boards.
 
 The lower figure is without, the higher with two charges that JLCPCB may add: fixtures ($16.42) and X-ray inspection of
-the parts with pads underneath ($1.64 per board).
+the parts with pads underneath ($1.64 per board). Not in either figure, because the price list does not say: nine part
+types stand on both sides, and if JLCPCB counts them once per side that is $14 more.
 
-The order has to be **"Standard" assembly**. JLCPCB places the ESP32-S3-WROOM-1 module in Standard assembly only (every
-version of the module, checked on eight of them), and one such part decides for the whole order. The cheaper "Economic"
-assembly, which an earlier version of this document assumed, is not available for this board.
+The order has to be **"Standard" assembly**, for two reasons. The cheaper "Economic" assembly puts parts on one side only,
+and JLCPCB places the ESP32-S3-WROOM-1 module in Standard assembly only (every version of the module, checked on eight of
+them).
 
 JLCPCB makes boards in fives and assembles either two of them or all five. Five is the sensible order: more than half
-the bill is fees per order, so the three extra boards cost about $13 each.
+the bill is fees per order, so the three extra boards cost about $13 to $15 each.
 
 Shipping was not looked up; the cart shows it per carrier. How VAT is charged was not looked up either: for parcels
 into the EU up to €150 it is normally added at checkout, and above that the parcel goes through customs, where VAT, the
@@ -38,14 +40,14 @@ carrier's handling fee and possibly import duty are added.
 
 | Item | How it is calculated | Amount |
 |---|---|---|
-| Five bare boards, 2 layers, 59 × 47 mm, 1.2 mm | Price overview of November 2026 for five small two-layer boards; not from a quote | $4.00 |
-| Assembly set-up | Per order, Standard assembly, one side | $25.56 |
-| Stencil | Per order | $8.21 |
+| Five bare boards, 4 layers, 44.1 × 32 mm, 1.2 mm | Assumed: JLCPCB advertises five four-layer boards from $7 | $8.00 |
+| Assembly set-up | Per order, Standard assembly, both sides (one side: $25.56) | $51.12 |
+| Stencil | Per order, both sides (one side: $8.21) | $16.42 |
 | Loading the parts | $1.53 for each of the 43 part types, basic or extended | $65.79 |
 | Packing | Per order | $0.50 |
 | Soldering | $0.0016 per joint, 364 joints per board | $2.91 |
 | Parts | $12.64 per board | $63.19 |
-| **Total** | | **$170.16** |
+| **Total** | | **$207.93** |
 | Fixtures, if used | Two at $8.21 for up to 29 boards | $16.42 |
 | X-ray inspection, if done | $1.64 per board up to 10 boards | $8.20 |
 
@@ -83,8 +85,8 @@ The files of revision 5 were uploaded to JLCPCB that day: five boards, all five 
 Every part number was opened in JLCPCB's parts library (the stock for assembly, not LCSC's shop) and its name, value,
 class and stock were read from the page.
 
-- **All 43 part types are in stock.** Six are new on revision 6 (converter U10, coil L2, capacitors of 22 µF in 1206,
-  three resistor values), and the large beads are another type.
+- **All 43 part types are in stock.** They are the same as on revision 6. Six of them came with that revision (converter
+  U10, coil L2, capacitors of 22 µF in 1206, three resistor values), and the large beads are another type since then.
 - Thin stock: the beads FB3, FB10 and FB13 (2,503 pieces), the eFuse (6,936), the 3.3 V converter (8,487) and its coil
   (9,304). Others that fit in place of the beads, both 4 A in 1206: C527608 (2,531 pieces) and C51905213 (4,804).
 
@@ -151,10 +153,8 @@ All parts, as JLCPCB's pages showed them:
 
 ## What can make it cheaper or dearer
 
-- **Solder the module yourself.** Without the module the board can go through Economic assembly: $102 for five boards
-  instead of $170, plus five modules bought elsewhere (about $5.50 each at JLCPCB's own price). That saves roughly $40,
-  and costs soldering 41 pads per board by hand, among them a ground pad under the module that an iron does not reach
-  from above.
+- **Take revision 6 if the size does not matter.** It is $38 per order cheaper, stays cooler, and every part can be reached
+  from the front with a probe or an iron. It is in this repository's history.
 - **Fixtures and X-ray** are in the higher figures above. The quote of 14 December 2026 charged X-ray inspection and no fixtures.
 - **Vouchers.** JLCPCB's pages advertise vouchers for new customers and monthly vouchers for assembly. Not counted.
 - **Stock moves.** The table is one day's picture. JLCPCB's list after uploading the parts file shows the stock of
@@ -170,42 +170,53 @@ These are soldered by hand, or bought elsewhere. Prices are rough estimates and 
 | Jack plugs with solder lugs, 2.5 mm and 3.5 mm stereo | €1 to €2 the pair | Only for plugging the board straight into the radio; see the README |
 | Two screws M2.5 × 12, countersunk | cents | For the case |
 | Cables with JST SH plugs, 4 pins, 1 mm (sold as Qwiic or STEMMA QT cables) | €1 to €2 each | Only if you use the expansion sockets |
-| Case | about 16 g of filament | See [`case`](../case) |
+| Case | about 10 g of filament | See [`case`](../case) |
 | Battery eliminator or dummy battery for the radio | €8 to €12 | One with a car plug takes 12 V; one that leads straight to the contacts takes the battery's voltage |
 | USB-C charger with Power Delivery, 30 W or more (45 W for 12 V at the radio), and a cable | €15 to €25 | Its label need not list 12 V |
 
 ## How to order
 
-1. On jlcpcb.com upload `GERBER-brionix-omniptt.zip`. Settings: 2 layers, quantity 5, **thickness 1.2 mm** (the lands
-   for the jack plugs follow the AIOC, which is made for that thickness, and so is the case), the rest as offered. The
-   surface finish offered in December 2026 was OSP: flat, which suits the codec and the eFuse, but bare copper, so
-   solder the terminal and the plugs within a few months. ENIG (gold) was $16.80 more and keeps longer; JLCPCB's own
-   advice is against HASL for parts with a very fine pitch.
-2. Switch on PCB assembly: top side, **Standard**, 2 or 5 pieces, "confirm parts placement" on ($0.45, not in the
+1. On jlcpcb.com upload `GERBER-brionix-omniptt.zip`. Settings: **4 layers**, quantity 5, **thickness 1.2 mm** (the lands
+   for the jack plugs follow the AIOC, which is made for that thickness, and so is the case), 1 oz copper outside, the rest
+   as offered. If the page asks for the order of the layers: F_Cu, In1_Cu, In2_Cu, B_Cu. The surface finish offered in
+   December 2026 was OSP: flat, which suits the codec and the eFuse, but bare copper, so solder the terminal and the plugs
+   within a few months. ENIG (gold) was $16.80 more for revision 5 and keeps longer; JLCPCB's own advice is against HASL for
+   parts with a very fine pitch.
+2. Switch on PCB assembly: **both sides**, **Standard**, 2 or 5 pieces, "confirm parts placement" on ($0.45, not in the
    totals above). With "do not confirm automatically" ticked, nothing is assembled before you have approved JLCPCB's
-   placement drawing. JLCPCB adds edge rails; "depanel boards & edge rail before delivery" has them removed for you.
+   placement drawing. Standard assembly needs a board of at least 70 × 70 mm: JLCPCB adds edge rails, and "depanel boards &
+   edge rail before delivery" has them removed for you ($3.31 in the quote for revision 5).
 3. Upload `BOM-brionix-omniptt.csv` and `CPL-brionix-omniptt.csv`. In the parts list that appears, check that every
    line is matched and in stock.
-4. In the placement preview, check the direction of every part with a marked pin 1 or polarity: the module U1, U4, U5,
-   U6, U7, U9, U10, the five lights, D11, Q1, Q2, the USB-C socket and the two expansion sockets J3 and J4 (their four signal
-   pads are on the side of the board edge). The placement file carries the rotations and placement points
-   that JLCPCB's drawings of these parts need (`hardware/scripts/make_production.py`); with it, all of these lay the
-   right way round on their pads in the preview of 14 December 2026. U10 is new since then: JLCPCB's own drawing of it was
-   compared with KiCad's (same direction, same centre), but it has not been seen in a preview.
+4. In the placement preview, check the direction of every part with a marked pin 1 or polarity, and compare with the two
+   assembly drawings, [front](img/board-assembly.png) and [back](img/board-assembly-back.png).
+   - *Front:* the module U1, U4, U9, U10, the five lights, the USB-C socket and the two expansion sockets J3 and J4 (their
+     four signal pads are on the side of the module). Their rotations come from the same table as in
+     revision 5, where all of them but U10 lay the right way round on their pads in the preview of 14 December 2026.
+     JLCPCB's own drawing of U10 was compared with KiCad's: same direction, same centre.
+   - *Back:* **U5, U6, U7, D11, Q1 and Q2. Look at these six first**: no earlier revision had parts on the back, so the rule
+     that works out their rotations has not been seen in a preview yet. In the drawing of the back a small triangle marks pin 1
+     of the first five; the closed end of the bracket around D11, on the right in that drawing, is the side of the stripe on
+     the part.
+   - If a part lies the wrong way round, turn it in the preview, or change its angle in the CPL file (plain text) and upload
+     that again.
 5. Things JLCPCB's engineers may ask about, and the answer:
    - *The module and the USB-C socket stick out over the board edge.* Intended: the antenna end of the module hangs
-     free by 6.3 mm and the socket by 1.3 mm. If they need rails on the board edges for their machines, accept them.
+     free by 6.3 mm and the socket by 1.4 mm. If they need rails on the board edges for their machines, accept them.
    - *U9 (TPS259470A, 2 × 2 mm, 10 pads).* Its footprint was drawn in this project from the dimensions in the datasheet,
      not taken from a library. Look closely at how the part sits on its pads in the preview.
+   - *Three small parts stand 0.8 to 1.0 mm from U9*, where JLCPCB's page asks for 1.0 mm around parts of this kind (C80,
+     R53 and R50). They belong as close as possible to it; if a placement engineer objects, that is the reason.
    - *J2 and J5 have no part.* Correct: the screw terminal and the jack plugs are soldered by hand.
 
 ## Sources
 
 - Part names, classes, stock and prices: JLCPCB's parts library, each part's own page, read 22 December 2026.
 - Quote, shipping prices and placement preview: JLCPCB's order pages for revision 5, 14 December 2026.
-- Assembly fees: JLCPCB, "PCB assembly price" help page, copy of 13 December 2026.
+- Assembly fees: JLCPCB, "PCB assembly price" help page, copies of 13 and 22 December 2026. Both kinds of assembly: JLCPCB, "PCB assembly capabilities", 22 December 2026.
 - eFuse types A and L: Texas Instruments, TPS25947 datasheet (SLVSFC9).
 - Expansion socket: HCTL, drawing of the HC-1.0-xPLT series (LCSC, C2845372); JST, SH connector drawing as used in KiCad's footprint library.
-- Bare boards: a price overview by protoship.dev of 4 November 2026.
+- Bare boards: JLCPCB's prototype page (four layers from $7), 22 December 2026; two layers: the quote for revision 5.
+- Distances between parts: JLCPCB, "Minimum spacing for SMD components", 22 December 2026.
 - Euro rate: ECB reference rate for 7 December 2026 as listed by poundsterlinglive.com.
 - Screw terminal: Phoenix Contact's product page for 1725711, and RS (stock number 220-4327) for the price.

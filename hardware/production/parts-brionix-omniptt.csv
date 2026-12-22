@@ -68,8 +68,8 @@ FB12,600R@100MHz,L_0603_1608Metric,C1002,
 FB13,470R/4A,L_1206_3216Metric,C710518,
 J1,GT-USB-7010ASV,USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal,C2988369,"16-pin USB-C socket by G-Switch; it has the pad pattern of the GCT USB4105-GF-A, whose footprint is used (KiCad's footprints for the two differ by 0.05 mm)"
 J2,V+ GND GND TXD SPK MIC PT2 PTT,"TerminalBlock_Phoenix_MPT-0,5-8-2.54_1x08_P2.54mm_Horizontal",,"through-hole, hand-soldered"
-J3,HC-1.0-4PLT,JST_SH_BM04B-SRSS-TB_1x04-1MP_P1.00mm_Vertical,C2845372,"I2C: GND 3V3 SDA SCL (the pin order of Qwiic); 4-pin socket with 1 mm pitch, top entry, takes JST SH plugs; pin 1 towards the module"
-J4,HC-1.0-4PLT,JST_SH_BM04B-SRSS-TB_1x04-1MP_P1.00mm_Vertical,C2845372,serial: GND 3V3 TXD RXD (TXD is the module's output); same socket as J3; pin 1 towards the module
+J3,HC-1.0-4PLT,JST_SH_BM04B-SRSS-TB_1x04-1MP_P1.00mm_Vertical,C2845372,"I2C: GND 3V3 SDA SCL (the pin order of Qwiic); 4-pin socket with 1 mm pitch, top entry, takes JST SH plugs; pin 1 on the right, with the USB socket towards you"
+J4,HC-1.0-4PLT,JST_SH_BM04B-SRSS-TB_1x04-1MP_P1.00mm_Vertical,C2845372,"serial: GND 3V3 TXD RXD (TXD is the module's output); same socket as J3; pin 1 on the right, with the USB socket towards you"
 J5,K1 plugs,K1_Plug_Lands_AIOC,,"2.5 mm and 3.5 mm jack plugs with solder lugs, hand-soldered; the tip of the 3.5 mm plug (pad 4) is the second PTT contact"
 L1,6.8uH/2.8A,L_Changjiang_FNR5040S,C167965,FNR5040S6R8MT: the value the converter's data sheet gives for 3.3 V at 500 kHz
 L2,10uH/5.5A,L_Sunlord_MWSA0603S,C132141,"MWSA0603S-100MT: moulded, 10 uH, saturation 5.5 A (the converter's own limit is 5.05 A at most), 67 mOhm"
