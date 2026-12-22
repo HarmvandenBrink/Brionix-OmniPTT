@@ -3,10 +3,10 @@
 
     python3 test_web.py build/omniptt_host_test.elf
 
-The host build contains the real web.c, settings.c, tls.c, guard.c, leds.c and prog.c with a simulated radio and codec.  This
+The host build contains the real web.c, settings.c, tls.c, supply.c, guard.c, leds.c and prog.c with a simulated radio and codec.  This
 script signs in, changes settings and drives the WebSocket the way the browser page does, and checks the certificate, the transmit
-safeguards, the supervision of the radio supply, the lights and the programming mode (the radio's serial port as a TCP port).
-Needs: pip install aiohttp.  Takes about 75 seconds.  Copyright (c) 2026 Brionix, MIT License."""
+safeguards, the voltage for the radio (chargers of seven kinds), its supervision, the lights and the programming mode (the radio's serial port as a TCP port).
+Needs: pip install aiohttp.  Takes about two and a half minutes.  Copyright (c) 2026 Brionix, MIT License."""
 import asyncio, json, os, re, ssl, sys, tempfile, time
 import aiohttp
 
@@ -245,8 +245,9 @@ async def main(binary):
             check("receive audio streams at about 50 frames of 640 bytes per second", 45 <= a.audio <= 70 and a.bad_audio == 0, (a.audio, a.bad_audio))
             stt = a.status
             check("status message", stt.get("ptt") is False and stt.get("power") is False and stt.get("power_control") is True and stt.get("tx_timeout") == 10
-                  and abs(stt.get("vin", 0) - 12.1) < 0.05 and stt.get("iradio") == 0 and stt.get("warn") is None and stt.get("error") is None and abs(stt.get("rx_level", 0) - 0.12) < 0.001
-                  and stt.get("prog") == 0 and stt.get("tx_enabled") is True and stt.get("fw") == "0.6.0", stt)
+                  and abs(stt.get("vin", 0) - 15.1) < 0.15 and stt.get("iradio") == 0 and stt.get("warn") is None and stt.get("error") is None and abs(stt.get("rx_level", 0) - 0.12) < 0.001
+                  and stt.get("prog") == 0 and stt.get("tx_enabled") is True and stt.get("fw") == "0.7.0", stt)
+            check("settings of firmware 0.6 are taken over, with 5.0 V for the radio", all(last_event("update%d" % k) == "EVENT update%d ssid=old net timeout=77 dual=1 volts=5.0" % k for k in (1, 2)), last_event("update"))
 
             # ---- transmitting
             await a.send(type="ptt", on=True)
@@ -381,7 +382,139 @@ async def main(binary):
                 await b.send(type="power", on=True)
                 return await b.wait(lambda: b.status.get("power") is True and b.status.get("error") is None)
             err = lambda: b.status.get("error") or ""
+            async def setting(**kw):
+                async with s.post(BASE + "/api/settings", data=kw, headers={"Cookie": cookie, "Origin": ORIGIN}) as r:
+                    return await r.text()
+            async def stored(key):
+                async with s.get(BASE + "/api/settings", headers={"Cookie": cookie}) as r:
+                    return json.loads(await r.text())[key]
+            async def off():
+                await b.send(type="power", on=False)
+                await b.wait(lambda: b.status.get("power") is False and not b.status.get("starting"))
+            def since(n, prefix):
+                return [e for _, e in events[n:] if e.startswith("EVENT " + prefix)]
+            def closed(n):                              # real voltages at the moment the eFuse closed
+                e = since(n, "closed")
+                return tuple(float(x) for x in re.findall(r"=([\d.]+)", e[-1])) if e else None
+            async def switch_on(timeout=12.0):          # until it is on, or until the reason for a refusal is shown
+                n, t = len(events), time.monotonic()
+                await b.send(type="power", on=True)
+                await b.wait(lambda: b.status.get("starting") or b.status.get("power"), 2.0)
+                await b.wait(lambda: not b.status.get("starting") and (b.status.get("power") or err()), timeout)
+                return n, time.monotonic() - t
+
+            # ---- board revision 6: the voltage for the radio is a setting
+            await off()
+            check("the board can set the voltage; 5.0 V as delivered", b.status.get("adjustable") is True and b.status.get("vset") == 5.0 and await stored("radio_volts") == 5.0, b.status)
+            n, dt = await switch_on()
+            check("5.0 V: on after %.1f s, the charger's 15 V is enough, nothing is asked for" % dt, b.status.get("power") and closed(n) and abs(closed(n)[1] - 5.0) < 0.12 and not since(n, "asked") and dt < 1.5, (closed(n), dt, err()))
+            check("status: USB-C voltage, voltage set, voltage at the radio", abs(b.status["vin"] - 15.1) < 0.15 and b.status["vset"] == 5.0 and await b.wait(lambda: abs(b.status["vradio"] - 5.0) < 0.11), b.status)
+            answer = await setting(radio_volts="8.3")
+            check("changing the voltage while the radio is on switches it off", "switched off" in answer and await b.wait(lambda: b.status.get("power") is False) and last_event("power") == "EVENT power=0", answer)
+            n, dt = await switch_on()
+            check("8.3 V: on after %.1f s with 8.3 V at the radio" % dt, b.status.get("power") and closed(n) and abs(closed(n)[1] - 8.3) < 0.12 and dt < 1.5 and await b.wait(lambda: b.status["vset"] == 8.3 and abs(b.status["vradio"] - 8.3) < 0.11), (closed(n), b.status))
+            await off()
+            check("radio off: the converter stands still", since(n, "duty")[-1] == "EVENT duty=1024", since(n, "duty"))
+            for bad in ("4.9", "12.6", "20", "-5", "0", "", "abc", "9x", "1e9", "nan", "9.0.0"):
+                await setting(radio_volts=bad)
+            check("voltages outside 5.0 to 12.5 V and nonsense are refused", await stored("radio_volts") == 8.3, await stored("radio_volts"))
+            await setting(radio_volts="12.5"); await setting(radio_volts="8.34")
+            check("12.5 V is accepted, steps are 0.1 V", await stored("radio_volts") == 8.3)
+            await setting(radio_volts="9.1"); await setting(radio_volts="8,3")
+            check("a decimal comma is understood", await stored("radio_volts") == 8.3, await stored("radio_volts"))
+            for n_chg, name, volts, usb in ((3, "45 W charger without 12 V", "12.5", 15), (2, "30 W charger", "8.3", 15), (5, "18 W charger with 12 V", "8.3", 12), (6, "charger with 28 V but without 12 and 15 V", "8.3", 20),
+                                            (1, "20 W charger", "5.0", 9), (1, "20 W charger", "7.2", 9)):
+                await sim("charger", n_chg); await setting(radio_volts=volts)
+                n, dt = await switch_on()
+                c = closed(n)
+                check("%s, %s V: takes %d V from the charger (%.1f s)" % (name, volts, usb, dt), c and abs(c[0] - usb) < 0.1 and abs(c[1] - float(volts)) < 0.12 and not b.status.get("warn"), (c, since(n, "asked"), err(), b.status.get("warn")))
+                await off()
+            check("28 V was never asked for", not [e for _, e in events if e.startswith("EVENT asked") and "val=5" in e])
+            await sim("charger", 1); await setting(radio_volts="8.3")
+            n, dt = await switch_on()
+            check("a charger with 9 V at most: 8.3 V with a warning", closed(n) and abs(closed(n)[1] - 8.3) < 0.12 and await b.wait(lambda: "only 9 V" in (b.status.get("warn") or "")), (closed(n), b.status.get("warn"), err()))
+            await off(); await setting(radio_volts="12.0")
+            n, dt = await switch_on()
+            check("... and 12.0 V is refused, with what the charger has to offer", not b.status.get("power") and "15 V or more" in err() and not since(n, "power=1"), err())
+            await sim("charger", 0); await setting(radio_volts="5.0")
+            n, dt = await switch_on()
+            check("a computer's port: refused, says that 9 V is needed (%.1f s)" % dt, not b.status.get("power") and "5.1 V" in err() and "9 V or more" in err() and not since(n, "power=1") and dt < 5, (err(), dt))
+            await sim("charger", 5); await setting(radio_volts="8.3"); await sim("pd", 1)
+            n, dt = await switch_on()
+            check("a USB-C controller that ignores the first request is asked again (%.1f s)" % dt, closed(n) and abs(closed(n)[0] - 12) < 0.1 and abs(closed(n)[1] - 8.3) < 0.12, (closed(n), since(n, "asked"), err()))
+            await off(); await sim("pd", 2); await sim("charger", 5)
+            n, dt = await switch_on()
+            check("a garbled list of voltages: found by trying (%.1f s)" % dt, closed(n) and abs(closed(n)[0] - 12) < 0.1 and abs(closed(n)[1] - 8.3) < 0.12, (closed(n), since(n, "asked"), err()))
+            await off(); await sim("pd", 3); await sim("charger", 4)
+            n, dt = await switch_on()
+            check("a controller that does not answer: the 15 V it asks for by itself are used", closed(n) and abs(closed(n)[0] - 15) < 0.1 and abs(closed(n)[1] - 8.3) < 0.12 and not since(n, "asked"), (closed(n), err()))
+            await off(); await sim("pd", 0); await sim("charger", 4)
+            for off_by in (0.3, -0.3):
+                await sim("conv", off_by)
+                n, dt = await switch_on()
+                check("a converter that is %+.1f V off is corrected before the radio gets it" % off_by, closed(n) and abs(closed(n)[1] - 8.3) < 0.12, (closed(n), err()))
+                await off()
+            for off_by in (1.0, -1.0):
+                await sim("conv", off_by)
+                n, dt = await switch_on()
+                check("a converter that is %+.1f V off: the radio is not switched on" % off_by, not since(n, "power=1") and "instead of 8.3 V" in err(), (closed(n), err()))
+            await sim("conv", 0); await sim("adc", 0.9)
+            n, dt = await switch_on()
+            check("a measurement that is 10 % off: not switched on either", not since(n, "power=1") and "instead of" in err(), err())
+            await sim("adc", 1)
+            n, dt = await switch_on()
+            t0 = time.monotonic()
+            await sim("conv", 1.0)
+            ok = await b.wait(lambda: b.status.get("power") is False, 3.0)
+            dt = time.monotonic() - t0
+            check("the voltage rises by 1 V while the radio is on: off (%.2f s)" % dt, ok and "too high" in err() and dt < 0.5, (dt, err()))
+            await sim("conv", 0); await setting(radio_volts="12.0")
+            await switch_on(); await off(); await setting(radio_volts="5.0")
+            n, dt = await switch_on()
+            check("from 12 V down to 5 V: waits until the capacitors are down (%.1f s)" % dt, closed(n) and abs(closed(n)[1] - 5.0) < 0.12, (closed(n), err()))
+            await off(); await setting(radio_volts="8.3")
+            await switch_on()
+            await sim("sag", 1)
+            ok = await b.wait(lambda: b.status.get("power") is False, 3.0)
+            check("the charger drops to 5 V: radio off", ok and "too low" in err(), err())
+            await sim("charger", 4)
+            await b.send(type="power", on=True)
+            await b.wait(lambda: b.status.get("starting"), 2.0)
+            n = len(events)
+            await b.send(type="power", on=False)
+            await asyncio.sleep(1.0)
+            check("switched off again while it was being switched on: stays off", not since(n, "power=1") and b.status.get("power") is False and not b.status.get("starting") and not err(), (since(n, "power"), err()))
+            await switch_on()
+            await sim("idle", 2.9)
+            await asyncio.sleep(0.8)
+            ok = b.status.get("power") is True
+            await sim("idle", 3.2)
+            check("2.9 A are allowed on this board, 3.2 A are not", ok and await b.wait(lambda: b.status.get("power") is False, 2.0) and "too much current" in err(), (ok, err()))
+            await sim("idle", 0.07)
+            n = len(events)
+            await sim("boot", 1)
+            ok = await b.wait(lambda: b.status.get("power") is True, 6.0)
+            check("switch-on at start-up", ok and abs(closed(n)[1] - 8.3) < 0.12, (closed(n), err()))
+            await off()
+            n = len(events)
+            await sim("boot", 1)                        # the mark of the attempt before is still there: as after a restart in the middle of it
+            await asyncio.sleep(1.5)
+            check("start-up after an attempt that broke off: stays off and says so", not since(n, "power=1") and "by hand" in err(), err())
+            await sim("boot", 1)
+            ok = await b.wait(lambda: b.status.get("power") is True, 6.0)
+            await asyncio.sleep(15.5)
+            await off()
+            n = len(events)
+            await sim("boot", 1)
+            check("15 s after a start that went well the next one works as usual", ok and await b.wait(lambda: b.status.get("power") is True, 6.0), err())
+            await setting(power_control="0")
+            check("power control switched off in the settings: supply off", await b.wait(lambda: b.status.get("power") is False) and last_event("power") == "EVENT power=0")
+            await setting(power_control="1")
+
+            # ---- board revision 5: the charger's 12 V, only checked
+            await sim("rev", 5)
             await sim("v", 5.1)
+            check("board revision 5: no voltage to set", await b.wait(lambda: b.status.get("adjustable") is False and b.status.get("vset") == 12.0) and await stored("adjustable") == 0, b.status)
             check("supply too low for the radio is shown while it is off", await b.wait(lambda: "5.1 V" in err()), err())
             await b.send(type="power", on=True)
             check("radio is not switched on at 5 V (USB-C charger without a 12 V output)",
@@ -445,6 +578,8 @@ async def main(binary):
             await b.send(type="power", on=False)
             await b.wait(lambda: b.status.get("power") is False)
             await sim("v", 5.1)                         # start-up with "switch the radio on at start-up": a USB-C charger starts at 5 V
+            await sim("boot", 1)                        # (the mark of the start before this one has not been 15 s long: the first one is refused)
+            await asyncio.sleep(0.1)
             await sim("boot", 1)
             await asyncio.sleep(1.0)
             waited = b.status.get("power") is False
@@ -456,6 +591,8 @@ async def main(binary):
             await b.send(type="power", on=False)
             await b.wait(lambda: b.status.get("power") is False)
             await sim("v", 5.1)
+            await sim("boot", 1)
+            await asyncio.sleep(0.1)
             t0 = time.monotonic()
             await sim("boot", 1)
             ok = await b.wait(lambda: "not switched on" in err(), 8.0)
@@ -468,9 +605,9 @@ async def main(binary):
             led_events = lambda name: len([1 for _, e in events if e.startswith("EVENT led " + name)])
             n0 = led_events("radio")
             await asyncio.sleep(0.7)
-            check("12V light blinks while the start-up fault is shown; RX light on (the radio receives)", led_events("radio") - n0 >= 5 and last_event("led rx") == "EVENT led rx=1", (led_events("radio") - n0, last_event("led rx")))
+            check("RAD light blinks while the start-up fault is shown; RX light on (the radio receives)", led_events("radio") - n0 >= 5 and last_event("led rx") == "EVENT led rx=1", (led_events("radio") - n0, last_event("led rx")))
             await power_on()
-            check("12V light on with the radio supply", await b.wait(lambda: last_event("led radio") == "EVENT led radio=1"), last_event("led radio"))
+            check("RAD light on with the radio supply", await b.wait(lambda: last_event("led radio") == "EVENT led radio=1"), last_event("led radio"))
             await b.send(type="ptt", on=True)
             await b.wait(lambda: b.acks)
             check("TX light on and RX light off while transmitting", await b.wait(lambda: last_event("led tx") == "EVENT led tx=1" and last_event("led rx") == "EVENT led rx=0"), (last_event("led tx"), last_event("led rx")))
@@ -484,13 +621,13 @@ async def main(binary):
             check("eFuse reports a fault: radio switched off (%.1f s)" % dt, ok and dt < 1.0 and "overload or short circuit" in err() and last_event("power") == "EVENT power=0", (dt, err()))
             n0 = led_events("radio")
             await asyncio.sleep(1.2)
-            check("12V light blinks while the fault is shown", led_events("radio") - n0 >= 8, led_events("radio") - n0)
+            check("RAD light blinks while the fault is shown", led_events("radio") - n0 >= 8, led_events("radio") - n0)
             await sim("flt", 0)
             ok = await power_on()
             await asyncio.sleep(0.3)
             n0 = led_events("radio")
             await asyncio.sleep(0.6)
-            check("switching on again clears the fault, 12V light steady", ok and led_events("radio") == n0 and last_event("led radio") == "EVENT led radio=1", (ok, led_events("radio") - n0))
+            check("switching on again clears the fault, RAD light steady", ok and led_events("radio") == n0 and last_event("led radio") == "EVENT led radio=1", (ok, led_events("radio") - n0))
 
             await asyncio.sleep(0.5)
             await sim("v", 10.0)                        # the supply sags (not yet low enough to switch off) and the eFuse blocks reverse current

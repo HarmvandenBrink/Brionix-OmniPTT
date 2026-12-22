@@ -1,4 +1,4 @@
-# Brionix OmniPTT rev 5: design calculations
+# Brionix OmniPTT rev 6: design calculations
 
 What was calculated or simulated for the board, with the numbers. Nothing here has been measured: the board has not been
 built. Part numbers refer to the [schematic](brionix-omniptt-schematic.pdf).
@@ -7,11 +7,12 @@ The numbers come from three scripts in [`sim/`](sim), so they can be reproduced:
 
 | Script | What it does | Needs |
 |---|---|---|
-| `python3 calc.py` | eFuse settings, voltage drops, measuring errors, converter, lights, serial timing, second PTT, audio levels | nothing |
+| `python3 calc.py` | Converter and voltage setting, what the charger must give, eFuse, voltage drops, measuring errors, 3.3 V, lights, serial timing, second PTT, audio levels | nothing |
 | `python3 clamp.py` | The eFuse's output pin when it opens on a short circuit, with the Schottky diode in different places | `ngspice` |
 | `python3 filters.py` | RF attenuation of the filters, audio response | `ngspice` |
 
-Data of the parts were taken from their datasheets: the eFuse
+Data of the parts were taken from their datasheets: the converter
+[LMR33630](https://www.ti.com/lit/ds/symlink/lmr33630.pdf), the eFuse
 [TPS25947](https://www.ti.com/lit/pdf/slvsfc9), the USB-C sink
 [CH224A](https://atta.szlcsc.com/upload/public/pdf/source/20250227/6D68A1393FFD6E9F0B2393231A5DDBA5.pdf), and for the
 green lights the Everlight
@@ -30,6 +31,9 @@ Incorporated (DS41326, read from a copy) and from the socket maker's drawing.
 Revision 5 added a second PTT output for radios with two PTT buttons (section 8.6, changes in section 13). It is
 calculated here and has not been tried on such a radio.
 
+Revision 6 put a converter between the USB-C supply and the radio, so that the radio's voltage can be set from 5.0 to
+12.5 V and nearly any USB-C charger will do (section 2; all changes in section 14). It is calculated here and not built.
+
 Redoing the calculations for rev 3 changed the design in six places; they are marked **changed** below and listed in
 section 11.
 
@@ -41,43 +45,116 @@ section 11.
 | Receiving | 380 mA | UV-5R manual |
 | Transmitting, high power | up to 1.4 A | UV-5R manual |
 | Transmitting, high power | 2.0 A | Measured by one reviewer of the battery eliminator |
+| A 10 W handheld, transmitting | about 3 A | Estimate, no source: 10 W with an efficiency of 40 % from 8 V |
 
-The manual's figures are at the battery voltage of 7.4 V. The battery eliminator turns 12 V into 7.4 V. The same reviewer
-found a linear regulator (LM317, a 1.5 A part) inside, and a linear regulator draws the same current at its input as it
-delivers. The design therefore assumes **2 A at 12 V** as the worst case, and the eliminator itself then turns about 9 W
-into heat while transmitting. That is more than such an eliminator can handle for long: transmit on low power, or use an
-eliminator with a switching converter.
+The manual's figures are at the battery voltage of 7.4 V. The design assumes **3 A at any voltage from 5 to 12.5 V** as the
+worst case.
 
-## 2. Supply: USB-C with Power Delivery
+There are two ways to feed a radio. Its battery contacts get what the battery would give: 7.4 to 8.4 V for a radio with a
+two-cell lithium battery. Or a battery eliminator with a car plug, which turns 12 V into 7.4 V. The reviewer above found
+a linear regulator (LM317, a 1.5 A part) inside such an eliminator: it draws the same current at 12 V as it delivers and
+turns about 9 W into heat while transmitting, more than it can handle for long. Feeding 7.4 to 8.4 V to the contacts
+avoids that heat, because the converter on the board makes that voltage with a loss of about 5 %.
 
-The USB-C socket is the only supply. U7 (CH224A) sits on the two CC lines and asks the charger for a fixed voltage.
+## 2. Supply: USB-C with Power Delivery, and the converter **new on rev 6**
+
+The USB-C socket is the only supply. U7 (CH224A) asks the charger for a voltage, U10 (LMR33630A) turns it into the
+voltage that is set for the radio, and the eFuse of section 3 switches it.
+
+### 2.1 Asking the charger
 
 | Item | On this board | Datasheet |
 |---|---|---|
-| Voltage asked for | CFG1 and CFG2 to ground, CFG3 open: **12 V** | Level table: 0 0 0 = 9 V, 0 0 1 = 12 V, 0 1 1 = 20 V, 0 1 0 = 28 V, 1 x x = 5 V. CFG2 and CFG3 have pull-up resistors inside, so an open pin reads 1 |
+| Voltage asked for without the firmware | R87 56 kΩ at CFG1: **15 V** | Resistor table: 6.8 kΩ = 9 V, 24 kΩ = 12 V, 56 kΩ = 15 V, 120 kΩ = 20 V, 210 kΩ = 28 V |
+| Voltage asked for by the firmware | CFG2 and CFG3 are an I2C port in this mode (address 0x22 or 0x23), joined to the bus of socket J3 | Register 0x0A: 9, 12, 15 or 20 V. The firmware refuses to write the code for 28 V |
 | Supply pin VHV (pin 1) | to the fused USB voltage, with C71 (1 µF, 50 V) | 1 µF to ground; rated 32 V |
 | VBUS pin (pin 8) | tied to pin 1 | "must be shorted to VHV" |
 | DP, DM, PG | open | Not needed for Power Delivery; the USB data lines stay free for flashing and the log |
 
+The firmware (`supply.c`) reads the charger's list of voltages from the chip and takes the lowest one that lies at least
+1.8 V above the radio's voltage and gives enough power for 3 A at the radio. If what is there already is good enough, it
+asks for nothing. The 1.8 V are what is lost at 3 A in the cable, socket, fuse and bead (0.7 V) and in the converter
+(0.7 V), and a reserve.
+
+| Radio | Power from the charger at 3 A | Voltage needed | Chargers that have it |
+|---|---|---|---|
+| 5.0 V | 17 W | 6.8 V or more | 20 W and up (9 V) |
+| 8.3 V | 28 W | 10.1 V or more | 30 W and up (12 or 15 V) |
+| 12.0 V | 40 W | 13.8 V or more | 45 W and up (15 V) |
+| 12.5 V | 42 W | 14.3 V or more | 45 W and up (15 V) |
+
+A radio that draws less needs less: a UV-5R on 8 V takes about 13 W while it transmits. A weaker charger is not refused as
+long as its voltage is high enough; it switches off or sags if the radio takes more than it can give.
+
+Reports by others on this chip's I2C port are mixed: a first request that is ignored, bytes of an old message in the
+list, no word on what happens when a voltage is asked for that the charger does not have. The firmware therefore reads
+the list twice, repeats a request that has no effect, and goes by nothing but the voltage it measures itself (R85, R86,
+C109 at IO2).
+
+### 2.2 The converter
+
+U10 LMR33630A (400 kHz, 3 A, 3.8 to 36 V in), L2 10 µH (saturation 5.5 A), 2 × 10 µF at the input behind bead FB13,
+3 × 22 µF at the output.
+
 | Item | Calculation | Result |
 |---|---|---|
-| Power needed | 12 V × (2.0 A radio + 0.06 A board) | 25 W while transmitting on high power: a charger whose 12 V output gives 2.1 A or more (in practice 30 W or more, with 12 V on its label). 13 W is enough for 1 A |
-| Capacitance on the USB voltage | C41 10 µF + C50 10 µF + C71 1 µF | 21 µF. The USB standard allows a device 10 µF before the voltage has been negotiated (as remembered, not looked up). Boards like this commonly have more, and the charger starts at 5 V and ramps slowly, but it is a deviation |
-| Start-up | A charger begins at 5 V; the 3.3 V converter works from 3.8 V | The processor starts on 5 V while U7 negotiates; 12 V follows a fraction of a second later. "Switch the radio on at start-up" waits until the voltage has been between 10.5 and 16 V for 0.2 s, and gives up with a message after 5 s |
+| Smallest coil | 0.28 × Vout ÷ f (data sheet) | 3.5 µH at 5 V, 5.8 µH at 8.3 V, 8.8 µH at 12.5 V. L2 is 10 µH; at the lower end of its tolerance (8 µH) it is a little below the rule above 11.4 V |
+| Ripple current in the coil | Vout × (1 − Vout/Vin) ÷ (L × f) | 0.93 A at 8.3 V from 15 V, 1.21 A at most |
+| Peak current at 3 A | 3 A + ripple/2 | 3.5 A, 3.6 A at most. The converter limits at 3.85 to 5.05 A, below the coil's 5.5 A |
+| Loss at 8.3 V, 2 A / 3 A from 15 V | On-resistances 95 / 66 mΩ, coil 67 mΩ, switching loss estimated | 0.7 W / 1.5 W in converter and coil: 96 % / 94 % efficiency |
+| Current from the charger | | 1.15 A / 1.76 A |
+| Input capacitors | 2 × 10 µF / 50 V (about 5 µF left of each at 15 to 20 V), 1 µF at the pins | 1.5 A ripple current for both together, 0.2 V ripple |
+| Output capacitors | 3 × 22 µF / 25 V and C41 10 µF; assumed left of them: 67 µF at 5 V, 51 µF at 8.3 V, 36 µF at 12.5 V | See the next row |
+| Stability | The converter's own compensation expects a certain product of divider and capacitance. Divider (1/12.7 for fast changes, at every voltage) ÷ capacitance: 1180 at 5 V, 1550 at 8.3 V, 2200 at 12.5 V | The data sheet's own examples span 1390 (12 V) to 3790 (3.3 V): 8.3 and 12.5 V lie inside, 5 V a little on the slow side, which is the safe one. **Estimated, not measured** |
+| Sudden step of 2 A | From the data sheet's example, scaled by the divider | About 0.6 V down for some 10 µs |
 
-What can go wrong, and what then happens:
+### 2.3 Setting the voltage
+
+The feedback pin of the converter is held at 1.00 V. R80 (39 kΩ) comes from the output, R81 (10 kΩ) goes to ground, and
+R83 + R82 (4.7 kΩ + 330 Ω) come from pin IO18, whose PWM signal (78 kHz, 1024 steps) C108 (10 µF) turns into a steady
+voltage:
+
+Vout = 1 V × (1 + 39/10 + 39/5.03) − V(IO18) × 39/5.03 = 12.65 V − 25.7 V × duty cycle
+
+| Item | Result |
+|---|---|
+| Duty cycle for 5.0 / 8.3 / 12.5 V | 29.8 % / 17.0 % / 0.6 % |
+| One step | 25 mV |
+| **Pin open** (reset, flashing, no firmware) | **4.90 V** |
+| Pin high all the time | 2.03 V at the feedback pin: the converter stands still. This is how the firmware stops it while the radio is off |
+| Highest voltage the resistors allow, whatever the firmware does | 12.65 V, **13.1 V** with every part at its worst |
+| Error before correction | ±0.24 V (root sum of squares), ±0.45 V with every part at its worst |
+| Ripple of the PWM signal | 25 mV peak to peak at most, if the converter followed it completely |
+| Time constant of the filter | 2.3 ms |
+
+The firmware sets the calculated duty cycle, measures the output (R34, R35, C63 at IO8), corrects by 0.4 V at most and
+closes the eFuse only when the measured voltage has been within 0.1 V of the set one twice in a row. If setting and
+measurement differ by more than 0.5 V, one of them is wrong, and the radio is not switched on. What is left is the
+error of the measurement: ±0.3 V at 5 V and ±0.4 V at 8.3 V if divider and processor are both at their worst, usually
+less than half of that. **Measure the terminal with a multimeter before the first radio is connected.**
+
+From the output capacitors to the radio 74 mΩ are lost: 0.11 V at 1.5 A, 0.22 V at 3 A.
+
+### 2.4 What can go wrong
 
 | Case | Result |
 |---|---|
-| Charger without a 12 V output (12 V is optional in USB Power Delivery), or a computer port | The voltage stays at 5 V (or whatever the chip settles on; the datasheet does not say). The board runs; the firmware keeps the radio off below 10.5 V and shows the measured voltage; the 12V light blinks |
-| Charger too weak for the transmit current | The voltage sags or the charger switches off. Below 9 V for 0.3 s the firmware switches the radio off and says so |
-| Bad solder joint on CFG2 (pin 2 of U7) | The chip reads 0 1 1 and asks for 20 V. The eFuse does not pass anything above 16.8 V (section 3), the firmware does not switch on above 16 V. Everything on the USB voltage is rated for it: converter 32 V, eFuse 28 V, CH224A 32 V, capacitors 50 V |
-| Bad solder joint on CFG1 (pin 9) | Not defined by the datasheet. If the chip took it for the 28 V setting, a charger and cable of the newest kind (EPR, above 100 W) could deliver 28 V, which is the eFuse's absolute limit. With any other charger nothing happens |
+| Computer port, or a charger without Power Delivery | 5 V. The board runs. Switching the radio on fails after about 2 s with a message that names the voltage the charger has to offer; the RAD light blinks |
+| Charger with 9 V at most, radio at 8.3 V | Works while listening. The page warns that the voltage may drop while transmitting; below 85 % of the set voltage for 0.3 s the radio is switched off |
+| Charger too weak for the transmit current | It sags or cuts its output. The board restarts with the radio off. With "Switch the radio on at start-up" a mark in the flash memory keeps this from going round in circles: after an attempt that ended in a restart the next one waits for the button |
+| A charger with several sockets, when a second device is plugged in | Some cut all outputs for a moment to share the power out again: the board restarts. Use a charger of its own |
+| Firmware hangs or restarts | On a restart the setting pin floats and the enable pin of the eFuse is pulled low: radio off, converter at 4.9 V. While it hangs, voltage and eFuse stay as they are until the watchdog restarts the board after 5 s |
+| Wrong setting by a software fault | 13.1 V at most (section 2.3). For a radio made for 8.4 V that is too much: the check by measurement is there for this case |
+| R80 open, or a bad solder joint at the feedback pin | The converter no longer sees its output, which rises to nearly the input voltage. Before switching on the firmware notices and leaves the radio off. If it happens while the radio is on, the eFuse opens by itself above 14.2 V, within microseconds; with 9 or 12 V from the charger the output stays below that, and the firmware opens it within 0.1 s |
+| IO18 or C108 shorted to ground | 12.65 V, as with a wrong setting |
+| R81, R82 or R83 open | 4.9 V or less: the radio is not switched on |
+| R87 open | The chip falls back to its level setting, which with an open CFG1 is 5 V according to the datasheet's table: message as with a computer port, unless the firmware's request works |
+| Capacitance on the USB voltage | C50, C71, C100 to C102: 32 µF at 0 V, less at higher voltage. The USB standard allows a device 10 µF before the voltage has been negotiated (as remembered, not looked up). Boards like this commonly have more, but it is a deviation |
 
 ## 3. Radio supply: the eFuse
 
 U9 (TPS259470A) replaces the P-channel switch, the measuring resistor and the current amplifier of rev 2. It switches
-the 12 V to the radio, limits the current, ramps the voltage up slowly, blocks an input that is too high, keeps the
+the converter's output to the radio, limits the current, ramps the voltage up slowly, blocks an input that is too high, keeps the
 radio's capacitor from feeding back into a supply that has dropped, reports faults and tells how much current flows.
 
 The board was drawn for the TPS259470L, the type that stays off after a fault. JLCPCB had one piece of it on
@@ -93,28 +170,27 @@ own temperature.
 
 | Function | Parts | Calculation | Result |
 |---|---|---|---|
-| Current limit | R53 1.2 kΩ | 3334 ÷ 1200 | **2.78 A** (2.50 to 3.06 A: ±10 % above 1 A). The eFuse holds the current there; if that lasts it gets hot and switches off, and the firmware then keeps it off |
-| Fast trip on a short circuit | | 201 % of the limit | 5.6 A, within 0.5 µs |
-| Over-voltage lock-out | R50 13 kΩ, R51 1 kΩ **changed** | 1.20 V × 14 rising, 1.09 V × 14 falling | Off above **16.8 V** (16.2 to 17.5 V with 1 % resistors), on again below 15.3 V. The pin sees 0.75 to 1.43 V between 10.5 and 20 V (recommended 0.5 to 1.5 V) |
-| Slow start | C80 10 nF | 2000 ÷ C in pF, in V/ms | **0.2 V/ms**: 12 V in 60 ms (35 to 164 ms over the tolerance of the pin's current). 10 nF is the largest value the datasheet allows without a series resistor |
+| Current limit | R53 1 kΩ (rev 5: 1.2 kΩ) | 3334 ÷ 1000 | **3.33 A** (3.00 to 3.67 A: ±10 % above 1 A). The eFuse holds the current there; if that lasts it gets hot and switches off, and the firmware then keeps it off |
+| Fast trip on a short circuit | | 201 % of the limit | 6.7 A, within 0.5 µs |
+| Over-voltage lock-out | R50 13 kΩ, R51 1.2 kΩ (rev 5: 1 kΩ) | 1.20 V × 11.8 rising, 1.09 V × 11.8 falling | Off above **14.2 V** (13.7 to 14.8 V with 1 % resistors), on again below 12.9 V. That lies above the 13.1 V the converter can reach with sound parts. The pin sees 0.42 V at 5 V, a little below the 0.5 V the datasheet recommends for exact thresholds; at 0 V the function is off, so a low voltage does no harm |
+| Slow start | C80 10 nF | 2000 ÷ C in pF, in V/ms | **0.2 V/ms**: 8.3 V in 42 ms, 12 V in 60 ms (12 V: 35 to 164 ms over the tolerance of the pin's current). 10 nF is the largest value the datasheet allows without a series resistor |
 | On and off | IO17, R26 100 kΩ to ground | Thresholds 1.20 V rising, 1.09 V falling | Off while the processor's pin floats during a reset. Low also stops the eFuse from trying again after a fault |
 | Fault signal | IO46, pull-up inside the processor | Open drain, 12 Ω when low | Low while it limits the current, on over-temperature (which is how a lasting overload or a short circuit ends), on a current-limit resistor that is open or shorted, and while it blocks reverse current. Not on over- or under-voltage |
-| Current monitor | R53, then R47 100 kΩ **changed** and C73 100 nF to IO3 | 182 µA per A (165 to 200) × 1.2 kΩ | **0.218 V per A** (0.198 to 0.240). 0.61 V at the limit, 1.22 V at the fast trip: inside the converter's 1.25 V range |
+| Current monitor | R53, then R47 100 kΩ **changed** and C73 100 nF to IO3 | 182 µA per A (165 to 200) × 1 kΩ | **0.182 V per A** (0.165 to 0.200). 0.61 V at the limit, 1.22 V at the fast trip: inside the converter's 1.25 V range |
 
 R53 does two jobs: it sets the limit and it turns the monitor current into a voltage. A filter on that voltage therefore
 loads the limit setting. As first drawn (R47 10 kΩ) the limit was 12 % higher for about a millisecond after a fast
-change; with 100 kΩ it is 1.2 %. The datasheet also asks for less than 50 pF on the pin, which R47 takes care of by
+change; with 100 kΩ it is 1 %. The datasheet also asks for less than 50 pF on the pin, which R47 takes care of by
 standing between the pin and C73.
 
-The over-voltage divider was 130 kΩ / 10 kΩ. 13 kΩ / 1 kΩ gives the same threshold from two parts of JLCPCB's basic
-list; it draws 0.86 mA at 12 V (10 mW in R50).
+The over-voltage divider draws 0.35 mA at 5 V and 0.88 mA at 12.5 V (10 mW in R50). Both values are on JLCPCB's basic list.
 
 ### 3.2 Switching on
 
-The eFuse charges the capacitor in the battery eliminator at a constant current, the slew rate times the capacitance.
-While it does, the voltage that is not yet at the output lies across the eFuse.
+The eFuse charges the capacitor in the radio or its battery eliminator at a constant current, the slew rate times the
+capacitance. While it does, the voltage that is not yet at the output lies across the eFuse. For 12 V, the worst case:
 
-| Capacitor in the eliminator | Charging current | Energy in the eFuse | Mean power for 60 ms |
+| Capacitor in the radio or eliminator | Charging current | Energy in the eFuse | Mean power for 60 ms |
 |---|---|---|---|
 | 470 µF | 0.09 A (0.16 A at the fastest slew) | 34 mJ | 0.6 W |
 | 1000 µF | 0.20 A (0.35 A) | 72 mJ | 1.2 W |
@@ -123,27 +199,24 @@ While it does, the voltage that is not yet at the output lies across the eFuse.
 
 All of these stay below the current limit with the radio's standby current on top. How much of this the 2 × 2 mm package
 takes before it reaches its 154 °C shutdown was not checked against the datasheet's graph; up to 2200 µF the power is
-small enough not to expect trouble. The firmware does not judge voltage, current or the fault signal in the first 0.4 s
-after switching on.
+small enough not to expect trouble. The firmware does not judge a low voltage, the current or the fault signal in the first
+0.4 s after switching on; a voltage that is too high counts from the first moment.
 
 ### 3.3 Loss and voltage drop
 
-| Path at 2 A | Resistance | Drop |
+| Path behind the converter | Resistance | Drop at 3 A |
 |---|---|---|
-| USB-C cable, both wires (limit of the USB-C standard as assumed here: 0.75 V at 3 A) | 250 mΩ | 0.50 V |
-| USB-C socket, fuse F1 (assumed 20 mΩ) | 40 mΩ | 0.08 V |
-| 12 V track on the bottom, 34 mm × 1.5 mm | 11 mΩ | 0.02 V |
-| eFuse | 28 mΩ (45 mΩ at most) | 0.06 V (0.09 V) |
-| Bead FB10 (assumed 50 mΩ) | 50 mΩ | 0.10 V |
-| 12 V track to the terminal, 26 mm × 1.2 mm; ground return; terminal | 24 mΩ | 0.05 V |
-| **Charger to radio output** | 0.40 Ω | **0.81 V** |
+| Copper area to the eFuse, 9 mm × 2 mm | 2 mΩ | 0.01 V |
+| eFuse | 28 mΩ (45 mΩ at most) | 0.08 V (0.14 V) |
+| Bead FB10 | 20 mΩ | 0.06 V |
+| Track to the terminal, 26 mm × 1.2 mm; ground return; terminal | 24 mΩ | 0.07 V |
+| **Output capacitors to the terminal** | 74 mΩ | **0.22 V** |
 
-The eliminator sees 11.2 V from a 12.0 V charger and 10.6 V from one at 11.4 V; a linear eliminator needs its 7.4 V plus
-about 2 V. Rev 2 lost 1.2 V on the same path, most of it in a diode that is no longer there.
+What is lost ahead of the converter (cable, socket, fuse, bead: 0.32 Ω as an upper limit) does not reach the radio; it only
+takes room from the converter (section 2.1).
 
-Heat on the board at 2 A: 0.49 W in fuse, tracks, eFuse and bead together; the eFuse itself 0.11 W (0.18 W at most),
-which puts its junction 8 to 13 K above the board. The beads in the 12 V path are rated 2.5 A **changed** (they were
-2 A parts); the firmware switches off above 2.4 A.
+The eFuse itself loses 0.11 W at 2 A and 0.25 W at 3 A (0.41 W at most), which puts its junction 8 to 30 K above the
+board. The three large beads are 4 A types on rev 6 (they were 2.5 A types).
 
 ### 3.4 Short circuit at the output
 
@@ -154,44 +227,48 @@ output for this reason. `clamp.py` simulates it:
 
 | Schottky diode | Lowest voltage at the pin: short at the terminal | Short behind 1 m of cable | Below −0.8 V for |
 |---|---|---|---|
-| None | −16.8 V | −17.2 V | 31 to 33 µs |
-| 1 A type at the terminal, behind the bead (as first drawn) | −16.8 V | −12.9 V | 9 to 31 µs |
-| 1 A type at the output pin | −2.0 V | −1.6 V | 6 to 7 µs |
-| **3 A type at the output pin (as built)** | **−1.1 V** | **−0.9 V** | **2 to 3 µs** |
-| As built, but with a 10 µF capacitor for C81 | −1.3 V | −1.1 V | 5 to 6 µs |
+| None | −19.2 V | −19.6 V | 34 µs |
+| 1 A type at the terminal, behind the bead (as first drawn) | −19.2 V | −14.7 V | 10 to 34 µs |
+| 1 A type at the output pin | −2.2 V | −1.7 V | 7 to 9 µs |
+| **3 A type at the output pin (as built)** | **−1.2 V** | **−0.9 V** | **3 to 5 µs** |
+| As built, but with a 10 µF capacitor for C81 | −1.5 V | −1.1 V | 7 to 9 µs |
+
+The figures are for 12.5 V, the highest setting, and the higher trip current of rev 6; at 8.3 V everything is smaller.
 
 Three things follow, and all three were **changed**:
 
 - D11 sits at the eFuse's output pin, before the bead. At the terminal it did nothing for the pin.
-- D11 is a 3 A type (DSS34 in SOD-123FL) instead of a 1 A one: it carries 10 to 14 A for some microseconds, and its
+- D11 is a 3 A type (DSS34 in SOD-123FL) instead of a 1 A one: it carries 11 to 16 A for some microseconds, and its
   forward voltage at that current is what the pin sees.
 - C81 stays at 1 µF, the value the datasheet asks for. A larger capacitor looks safer but holds more charge to swing
   through the bead.
 
-What remains: in this simulation the pin still dips to about −1 V for 2 to 3 µs, more than the datasheet allows. A
+What remains: in this simulation the pin still dips to about −1 V for 3 to 5 µs, more than the datasheet allows. A
 diode large enough to prevent that (SMB or bigger) does not fit on this board. The diode model is an estimate and the
 chip's own behaviour below ground is not in it, so this is the first thing to look at with an oscilloscope: short the
 terminal with the radio supply on and watch the output pin.
 
 ### 3.5 Fuse F1
 
-F1 (3 A, fast, Littelfuse 466 series) sits in the USB voltage before everything else. The eFuse limits the radio at
-2.5 to 3.1 A, so F1 does not blow on a radio fault; a fuse carries its rated current indefinitely. It is there for a
-fault on the board itself, in front of or inside the eFuse, with a supply that can deliver more than a USB-C charger
-is supposed to.
+F1 (3 A, fast, Littelfuse 466 series) sits in the USB voltage before everything else. The converter draws less current than
+it delivers (1.8 A from 15 V for 3 A at 8.3 V; 2.7 A at most, for 3 A at 12.5 V), so F1 does not blow on a radio fault.
+It is there for a fault on the board itself, in front of or inside the converter, with a supply that can deliver more
+than a USB-C charger is supposed to.
 
 ### 3.6 What the firmware does with it
 
-`firmware/main/guard.c`; every value is checked every 20 ms.
+`firmware/main/guard.c`; every value is checked every 20 ms. How the radio is switched on, and with which voltage, is in
+`supply.c` (section 2). On a board of revision 5 the same firmware uses that board's limits (12 V, 2.4 A).
 
 | Condition | Action |
 |---|---|
-| More than 2.4 A for 0.1 s | Radio off: "radio draws too much current". Below the eFuse's own limit, so the firmware normally acts first and says why |
-| Fault signal low for 40 ms | Radio off: "overload or short circuit at the radio output", or "supply voltage dropped" when the supply is below 10.5 V at that moment (the eFuse then blocks reverse current, which also pulls the fault signal low) |
+| More than 3.1 A for 0.1 s | Radio off: "radio draws too much current" |
+| Fault signal low for 40 ms | Radio off: "overload or short circuit at the radio output", or "supply voltage dropped" when the converter's output is more than 8 % below the set voltage at that moment (the eFuse then blocks reverse current, which also pulls the fault signal low) |
 | More than the transmit threshold (default 0.55 A, settable 0.2 to 2.5 A) for longer than the set time (default 5 s, 0 = off) while nobody holds the button | Radio off: "radio transmitted without the button". The manual gives 0.38 A for receiving with the speaker at full volume, and with the K1 plug in the speaker is off, so 0.55 A lies above listening and below transmitting. The manual gives no figure for low-power transmitting: check the current on the page and adjust |
-| Button held for 0.7 s and less than the threshold | Warning on the page: "the radio does not seem to transmit" |
-| Supply below 10.5 V or above 16 V | Radio is not switched on |
-| Supply below 9 V for 0.3 s, or above 16 V for 0.1 s, while on | Radio off |
+| Button held for 0.7 s and less than the threshold | Warning on the page: "Check the radio: it does not seem to transmit" |
+| The right voltage cannot be reached (section 2.3) | Radio is not switched on |
+| More than 0.6 V above the set voltage for 0.04 s | Radio off |
+| Less than 85 % of the set voltage for 0.3 s | Radio off |
 
 A fault stays shown until the radio is switched on again; until then the firmware holds the eFuse's enable pin low.
 
@@ -199,16 +276,21 @@ A fault stays shown until the radio is switched on again; until then the firmwar
 
 | Quantity | Chain | Error |
 |---|---|---|
-| Supply voltage | R34 / R35 (100 kΩ / 10 kΩ, factor 11), C63, IO8, converter range to 1.75 V | 12 V gives 1.09 V; the range ends at 19 V. About ±0.5 V at 12 V (2 % for the divider, 20 mV assumed for the processor's converter) |
-| Radio current | Monitor of the eFuse (±6 % from 1 A, ±10 % below), R53 1 %, R47 / C73 (10 ms), IO3, converter range to 1.25 V | ±0.10 A at 0.1 A, ±0.15 A at 0.55 A, ±0.20 A at 1.5 A, ±0.26 A at 2.4 A. One step of the converter is 1.4 mA |
+| Radio voltage | R34 / R35 (100 kΩ / 10 kΩ, factor 11), C63, IO8, converter range to 1.75 V. R34 stands at the output capacitors, R35 and C63 at the processor: the line between them carries the divided voltage | 8.3 V gives 0.75 V; the range ends at 19 V. ±0.32 V at 5 V, ±0.39 V at 8.3 V, ±0.47 V at 12.5 V if the divider (2 %) and the processor's converter (20 mV assumed) are both at their worst |
+| USB voltage | R85 / R86, C109, IO2, converter range to 3.1 V | 20 V gives 1.82 V; the range ends at 34 V. ±0.6 V at 20 V |
+| Radio current | Monitor of the eFuse (±6 % from 1 A, ±10 % below), R53 1 %, R47 / C73 (10 ms), IO3, converter range to 1.25 V | ±0.12 A at 0.1 A, ±0.17 A at 0.55 A, ±0.21 A at 1.5 A, ±0.32 A at 3 A. One step of the converter is 1.7 mA |
+
+All three inputs belong to the processor's first converter. The free pins next to the dividers (IO15, IO18) belong to the
+second one, which the Wi-Fi driver takes when it starts and does not give back while it runs; that is why the USB voltage
+has a track of its own under the module to IO2.
 
 The 20 mV for the processor's converter is an assumption on the safe side; Espressif gives no single figure for it. The
 zero of the current measurement is taken at start-up, when the radio supply is off, and subtracted (limited to 0.15 A);
 that also removes what the pin's leakage current causes in R47.
 
 The errors are small against what the firmware decides with them: listening lies below 0.4 A and transmitting above
-1 A; the over-current threshold of 2.4 A can be anything from 2.1 to 2.7 A in reality, and the eFuse's own limit starts
-at 2.5 A.
+1 A; the over-current threshold of 3.1 A can be anything from 2.8 to 3.4 A in reality, and the eFuse's own limit starts
+at 3.0 A.
 
 ## 5. 3.3 V supply
 
@@ -222,11 +304,11 @@ AP63203, the same converter with a fixed 3.3 V output and 1.1 MHz, which JLCPCB 
 | Divider | 4.7 kΩ and 1.5 kΩ: both values were on the parts list already | 0.53 mA through the divider. The data sheet's own example uses a divider a factor 40 higher in resistance; a lower one costs half a milliampere and is less sensitive to noise |
 | Phase lead (C82, 1 nF across R60) | Zero at 1 ÷ (2π × 4.7 kΩ × 1 nF), pole at 1 ÷ (2π × 1.14 kΩ × 1 nF) | 34 kHz and 140 kHz. The data sheet recommends such a capacitor (100 pF with its high divider, zero near 9 kHz). 1 nF with this divider gives less lead than that, on purpose: a zero far below the loop's crossover raises the gain there, and the crossover frequency is not in the data sheet. **A choice, not a data-sheet value: look at the 3.3 V rail with a load step on the first board** |
 | Load | ESP32-S3 with Wi-Fi active about 0.13 A, peaks to 0.36 A while sending; codec 8 mA; lights 3 mA | 0.17 A average, 0.4 A peak; up to 0.15 A more for what hangs on the expansion sockets |
-| Input current | 3.31 V × 0.17 A ÷ (0.85 × input voltage) | 55 mA at 12 V, 132 mA at 5 V, 33 mA at 20 V |
+| Input current | 3.31 V × 0.17 A ÷ (0.85 × input voltage) | 132 mA at 5 V, 73 mA at 9 V, 44 mA at 15 V, 33 mA at 20 V |
 | Inductor | The data sheet's table gives 6.8 µH for 3.3 V at 500 kHz | L1 is 6.8 µH (rev 3: 4.7 µH for 1.1 MHz) |
-| Inductor ripple current | 3.31 × (1 − 3.31/Vin) ÷ (6.8 µH × 500 kHz) | 0.70 A at 12 V, 0.33 A at 5 V, 0.81 A at 20 V: 35 % of the converter's 2 A at 12 V, inside the 30 to 50 % the data sheet asks for |
+| Inductor ripple current | 3.31 × (1 − 3.31/Vin) ÷ (6.8 µH × 500 kHz) | 0.33 A at 5 V, 0.62 A at 9 V, 0.76 A at 15 V, 0.81 A at 20 V: 31 to 41 % of the converter's 2 A from 9 V on, inside the 30 to 50 % the data sheet asks for |
 | Peak inductor current | 0.55 A (with the sockets loaded) + ripple/2 | 0.96 A at most, against 3.4 A saturation and the converter's limit of 2.5 A or more |
-| Output ripple | 0.70 ÷ (8 × 500 kHz × about 37 µF effective) | about 5 mV (rev 3: 1.4 mV) |
+| Output ripple | 0.76 ÷ (8 × 500 kHz × about 37 µF effective) | about 5 mV (rev 3: 1.4 mV) |
 | Light load | Below about 0.35 A the inductor current reaches zero in every cycle; the AP63200 then skips pulses | Normal for this converter; the ripple has a lower frequency then. According to the data sheet the AP63201 is the version that never skips, should the audio show it |
 
 The converter runs from 5 V as well, so the board can be flashed and set up from a computer port. The radio output then
@@ -244,7 +326,7 @@ travels back along the cable as a common-mode current; the filters keep it out o
 | Microphone | −83 dB | −89 dB |
 | PTT, second PTT, serial | −59 dB | −86 dB |
 | Bead and one capacitor only, for comparison | −37 dB | −50 dB |
-| 12 V output: C45 1 nF at the terminal, bead FB10, C81 1 µF | −90 dB | −72 dB |
+| Radio supply: C45 1 nF at the terminal, bead FB10, C81 1 µF | −90 dB | −72 dB |
 
 The model includes the capacitors' own inductance and the bead's parallel capacitance, but not the board: ground
 impedance and coupling around the filter limit a real two-layer board to roughly 40 to 60 dB. Since rev 3 the plugs can sit
@@ -316,7 +398,7 @@ radio arrives as 0.31 V, below the processor's 0.8 V limit. R9 also limits the c
 |---|---|---|---|
 | WIFI, RX (green) | InGaN, 2.7 to 3.7 V at 20 mA, about 2.85 V at 1 mA | 470 Ω **changed** | 1.0 mA (0.5 to 1.5 mA over the spread of the forward voltage) |
 | PWR (green) | the same | 1.5 kΩ **changed** | 0.4 mA (0.2 to 0.5 mA): on all the time, kept dimmer |
-| 12V (yellow), TX (red) | AlGaInP, about 1.9 V | 1.5 kΩ | 0.9 mA |
+| RAD (yellow), TX (red) | AlGaInP, about 1.9 V | 1.5 kΩ | 0.9 mA |
 
 The lights fitted are KT-0603G (green; 3.1 V and 430 mcd at 5 mA according to JLCPCB's page), KT-0603Y (yellow) and
 KT-0603R (red), one series by one maker. The table was calculated with the Everlight green light, which JLCPCB did not
@@ -339,9 +421,10 @@ currents are estimates (the datasheet gives them at 20 mA).
 
 J3 and J4 are four-pin sockets with 1 mm pitch that take JST SH plugs from above. J3 has the pin order of Qwiic and
 STEMMA QT boards (GND, 3.3 V, SDA, SCL), J4 the same order with a serial port (GND, 3.3 V, TXD, RXD; TXD is the board's
-output). The four signals are pins IO7, IO5, IO4 and IO6 of the module. All four can also be plain inputs or outputs or
-analogue inputs (ADC1 channels 6, 4, 3 and 5), so the sockets double as free pins. The firmware of this revision does
-not use them: they stay high-impedance.
+output). The four signals are pins IO7, IO5, IO4 and IO6 of the module. The two of J4 can also be plain inputs or outputs or
+analogue inputs (ADC1 channels 3 and 5); the firmware does not use them, they stay high-impedance. **On rev 6 the bus of
+J3 also reaches the USB-C controller U7**, which answers at address 0x22 or 0x23 and pulls the two lines up. Other I2C
+devices can join, unless they use one of these two addresses (the light sensor BH1750 does: 0x23).
 
 | Item | Calculation | Result |
 |---|---|---|
@@ -349,7 +432,7 @@ not use them: they stay high-impedance.
 | Against the radio's own signal on the cable | 100 pF is 11 Ω at 145 MHz and 3.7 Ω at 435 MHz | A 100 Ω source is divided by 10 (20 dB) and 28 (29 dB) at the socket, and the resistor against the pin's 5 pF by a further 2.4 and 6.5. Estimates with ideal parts, not simulated |
 | Serial port | Rise time 2.2 × RC = 103 ns | A tenth of a bit at 970 kbit/s: 9,600 and 115,200 bit/s are far below |
 | I2C | Low level seen by the device when the board pulls down through 470 Ω | 0.58 V with a 2.2 kΩ pull-up on the device, 0.30 V with 4.7 kΩ; the limit is 0.99 V |
-| I2C pull-ups | None on the board | Boards made for these sockets carry their own. A bare chip without pull-ups needs them added; the processor's own (about 45 kΩ) are too weak for 100 kHz with 100 pF on the line |
+| I2C pull-ups | Inside U7, 7 to 15 kΩ (none on rev 5) | With 100 pF at the socket and as much in cable and chips the lines rise in about 2 to 3 µs: enough for the 50 kHz the firmware uses, too slow for 400 kHz. Boards made for these sockets carry stronger ones |
 | Wrong plug, or a short circuit | 3.3 V ÷ 470 Ω | 7 mA at most through a pin: a sensor in the serial socket or a shorted wire does no harm |
 | 3.3 V pins | From the module's own capacitors (22 µF and 100 nF, 4 mm away), no separate filter | Allow 0.15 A for both sockets together (section 5). A board with large capacitors, plugged in while running, pulls the rail down for a moment and can reset the processor: plug in with the power off |
 | Start-up pins | IO4 to IO7 are not among the processor's start-up pins | What hangs on the sockets cannot keep the board from starting |
@@ -396,13 +479,16 @@ UV-82's two frequencies; the second PTT would then be its upper button.
 
 | State | Heat on the board |
 |---|---|
-| Listening | about 0.6 W: processor 0.43 W, converter 0.08 W, the rest small |
-| Transmitting at 2 A | about 1.1 W: the above plus 0.49 W in the 12 V path |
+| Listening (8.3 V, 0.1 to 0.4 A) | about 0.7 W: processor 0.43 W, 3.3 V converter 0.08 W, the radio's converter 0.1 W, the rest small |
+| Transmitting at 2 A, 8.3 V from 15 V | about 1.6 W: 0.6 W as above, 0.7 W in converter and coil, 0.3 W in eFuse, beads, fuse and tracks |
+| Transmitting at 3 A, 8.3 V from 15 V | about 2.8 W |
 
-In the printed case of 62.7 × 43.0 × 12.2 mm (0.0080 m² of surface, about 10 W per m² and kelvin to the room) that is
-8 K at the outside of the case while listening and 14 K while transmitting without a pause; the module inside runs
-perhaps 30 K above the room in that last state. The case has no ventilation slots; the open side for the plugs and the
-opening around the terminal let a little air through. A rough estimate, not a model.
+In the printed case of 62.7 × 51.0 × 12.2 mm (0.0092 m² of surface, about 10 W per m² and kelvin to the room) that is
+8 K at the outside of the case while listening, 17 K while transmitting at 2 A without a pause and 30 K at 3 A. Speech and
+data on a handheld are short, so the mean lies far below that. The converter chip is the hottest part: 0.9 W at 3 A into
+its pad with eight holes to the back; with 40 to 50 K per watt for a small two-layer board that is 35 to 45 K above the
+air in the case. The case has no ventilation slots; the open side for the plugs and the opening around the terminal let
+a little air through. A rough estimate, not a model.
 
 What hangs on the expansion sockets comes on top: 0.15 A is 0.5 W in that device and about 0.09 W more in the converter.
 
@@ -415,6 +501,13 @@ Two limits follow from it:
 
 ## 10. Not covered by calculation
 
+- The converter of rev 6 as a whole: loop stability and load steps with the capacitors as they really are, temperature of
+  chip and coil at 3 A, and the exact voltage (section 2).
+- **Receive noise from the converter.** It switches 15 to 20 V 400,000 times a second, a few centimetres from the radio.
+  Its input loop is short, the ground plane under it is whole, beads stand in its input and in the lead to the radio, and
+  it stands still while the radio is off; what the radio hears of it in the 2 m and 70 cm bands can only be found with a
+  radio. It would show as a weaker reception while the board feeds the radio, compared with a battery.
+- The USB-C controller's I2C port (section 2.1), and chargers other than the simulated ones.
 - The eFuse's footprint: drawn from the package dimensions, not taken from a library. Check it in JLCPCB's preview.
 - The 3.3 V converter's behaviour on a load step with the feedback parts chosen here (section 5).
 - The expansion sockets: the pads against the real part, and anything connected to them (section 8.5).
@@ -462,3 +555,23 @@ The firmware followed where it had to: the message for a fault signal together w
 | 12 V track to the terminal | 0.6 mm above the terminal's pads | 0.9 mm above them | Room for the microphone line to its contact |
 
 The firmware followed with version 0.5.0: the two pins, the setting, a second talk button on the page.
+
+## 14. What revision 6 changed on the board
+
+| Part | Was | Is | Why |
+|---|---|---|---|
+| Radio supply | The charger's 12 V, switched by the eFuse | A converter in front of the eFuse, 5.0 to 12.5 V, set by the firmware; 4.9 V without it | Radios that want another voltage, and chargers without a 12 V output |
+| U10, L2, C100 to C107, FB13 | not there | The converter with its capacitors and input bead | Section 2.2 |
+| R80 to R83, C108 | not there | Feedback divider and voltage setting by IO18 | Section 2.3 |
+| U7 | CFG1 and CFG2 to ground: 12 V | CFG1 through R87 (56 kΩ): 15 V; CFG2 and CFG3 on the I2C bus of J3 | The firmware can ask for 9, 12, 15 or 20 V (section 2.1) |
+| R34, R35, C63 (IO8) | USB voltage | Converter output, ahead of the eFuse | The voltage the radio gets has to be known before it is switched on |
+| R85, R86, C109 (IO2) | not there | USB voltage | Tells whether the charger has followed |
+| R51 | 1 kΩ: 16.8 V | 1.2 kΩ: 14.2 V | Nothing above 14.2 V reaches the radio, whatever happens to the converter |
+| R53 | 1.2 kΩ: 2.8 A, 0.22 V per A | 1 kΩ: 3.3 A, 0.18 V per A | Room for a 10 W handheld |
+| FB3, FB10 | 600 Ω, 2.5 A | BLM31KN471SZ1L: 470 Ω, 4 A, 20 mΩ | 3 A in FB10; one type for all three |
+| Terminal contact 1, yellow light | "12V" | "V+", "RAD" | The voltage is no longer fixed |
+| Via of the second PTT at R10 | In the solder pad | 0.2 mm beside it | Solder could have run into the hole |
+| Board | 59 × 39 mm | 59 × 47 mm (52.7 × 47 mm without the antenna) | A strip of 8 mm between the module and the parts below it holds the converter. Everything else kept its arrangement |
+
+The firmware followed with version 0.7.0: the voltage as a setting, `supply.c`, and support for both boards. It finds out
+which board it runs on by itself (at IO18, where rev 5 has nothing and rev 6 a capacitor).

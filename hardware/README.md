@@ -1,6 +1,6 @@
 # Hardware
 
-The board of the Brionix OmniPTT, revision 5: KiCad 7 files, the scripts that generate them and the files for
+The board of the Brionix OmniPTT, revision 6: KiCad 7 files, the scripts that generate them and the files for
 ordering. What the board does and how to connect it is in the [main README](../README.md); the numbers behind it are in
 the [design calculations](../doc/design-calculations.md).
 
@@ -44,8 +44,8 @@ Expected at the end:
 
 ```
 unconnected: 0
-compared 326 board pads, 326 schematic pins, 107 parts: 0 differences
-14 gerber/drill files, 37 BOM lines, 103 placements
+compared 373 board pads, 373 schematic pins, 127 parts: 0 differences
+14 gerber/drill files, 43 BOM lines, 123 placements
 ```
 
 The design-rule report lists library and courtyard remarks, two remarks on part outlines printed at the board edge and

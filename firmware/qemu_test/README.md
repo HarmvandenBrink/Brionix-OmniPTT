@@ -3,7 +3,7 @@
 Runs the firmware's web server, with HTTPS, on an ESP32-S3 emulated by [Espressif's QEMU](https://github.com/espressif/qemu).
 The PC build in [`host_test`](../host_test) covers everything else; it has no HTTPS.
 
-`web.c`, `settings.c`, `tls.c`, `guard.c`, `leds.c` and `prog.c` are built unchanged for the chip, together with
+`web.c`, `settings.c`, `tls.c`, `supply.c`, `guard.c`, `leds.c` and `prog.c` are built unchanged for the chip, together with
 `main/qemu_main.c`, which stands in for the radio and the codec. QEMU has no Wi-Fi, so the network is its wired one, and
 the module's extra memory is left out.
 

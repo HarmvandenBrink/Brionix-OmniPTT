@@ -6,7 +6,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import design as D
 board, out = sys.argv[1], sys.argv[2]; os.makedirs(out, exist_ok=True); name = "brionix-omniptt"
 # JLCPCB places its own drawing of every part.  The direction that drawing has at 0 degrees, and the point of it that is placed, are not
-# always KiCad's.  For these footprints, with the parts of this board, JLCPCB's placement preview showed on 14 December 2026:
+# always KiCad's.  For these footprints, with the parts of this board, JLCPCB's placement preview showed on 14 December 2026 (rev 5; the converter U10 of
+# rev 6 was compared with JLCPCB's own drawing of the part on 22 December 2026: same direction, same centre):
 JLC_TURN = {"SOT-23": 180, "TSOT-23-6": 180, "SOT-23-6": -90, "SSOP-10-1EP_3.9x4.9mm_P1mm_EP2.1x3.3mm": -90,            # degrees to add to KiCad's rotation
             "QFN-20-1EP_3x3mm_P0.4mm_EP1.65x1.65mm": -90, "JST_SH_BM04B-SRSS-TB_1x04-1MP_P1.00mm_Vertical": 180}
 JLC_POINT = {"ESP32-S3-WROOM-1": "centres",                                                                           # placed at the middle of the pad centres ...

@@ -1,16 +1,13 @@
-"""Brionix OmniPTT: studio renders of the board from KiCad's 3D export (GLB), with Blender's Python module (bpy, Cycles).
+"""Brionix OmniPTT: studio renders of the board from its 3D file (GLB), with Blender's Python module (bpy, Cycles).
 Copyright (c) 2026 Brionix, MIT License.
 
-    python3 -I render_scene.py -- <board.glb> <shot> <quality> <outfile.png> [<tray.stl> <lid.stl>]
+    python3 board_glb.py <board.kicad_pcb> <folder with KiCad's 3D models> board.glb
+    python3 -I render_scene.py -- board.glb <shot> <quality> <outfile.png> [<tray.stl> <lid.stl>]
     shots: hero, top, bottom, supply, radio, expansion, case_open, case_closed, case_top, case_radio, case_print       quality: test | final
-    The two case shots need the STL files from ../../case (the lid as it is printed, outer face down).
+    The case shots need the STL files from ../../case (the lid as it is printed, outer face down).
 
-The GLB comes from KiCad 9:
-    kicad-cli pcb export glb --subst-models --include-tracks --include-pads --include-zones --include-silkscreen
-        --include-soldermask -D KICAD6_3DMODEL_DIR=<3dmodels> -D KICAD7_3DMODEL_DIR=<3dmodels> -o board.glb brionix-omniptt.kicad_pcb
-KiCad has no 3D model for the codec's package (QFN-20, 3 x 3 mm) and none for the eFuse; for the export their model paths
-were pointed at packages with the same body (QFN-16 3 x 3 mm, DFN-8 2 x 2 mm).  The two jack plugs are simple shapes made
-here.  All lengths below in mm in page coordinates (design.py plus 100, y down); the scene is in metres."""
+The two jack plugs are simple shapes made here.  All lengths below in mm in page coordinates (design.py plus 100, y down);
+the scene is in metres."""
 import math
 import sys
 
@@ -20,9 +17,8 @@ from mathutils import Vector, Euler
 args = sys.argv[sys.argv.index("--") + 1:]
 GLB, SHOT, QUALITY, OUT = args[0], args[1], args[2], args[3]
 MM = 0.001
-X0, Y0, X1, Y1, BT = 100.0, 100.0, 159.0, 139.0, 1.2           # bounding box of board and module, board thickness
-PLUGS = [(122.75, 2.5, 11.0, 5.0, 4.0), (134.5, 3.5, 14.0, 6.2, 5.0)]   # jack plugs on the right edge: y of the axis, shaft diameter and length, collar diameter and length
-PIN8 = (151.78, 135.7, 2.2, 1.1)                                # last pin of the screw terminal: x, y, pad diameter, hole diameter
+X0, Y0, X1, Y1, BT = 100.0, 100.0, 159.0, 147.0, 1.2           # bounding box of board and module, board thickness
+PLUGS = [(130.75, 2.5, 11.0, 5.0, 4.0), (142.5, 3.5, 14.0, 6.2, 5.0)]   # jack plugs on the right edge: y of the axis, shaft diameter and length, collar diameter and length
 STL = args[4:6]
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -132,7 +128,7 @@ def repaint(ref, old, new):                                     # give one part 
                     s.material = new
 
 
-# KiCad's models carry a colour only, no gloss or metal, and the export numbers its materials differently on every run.
+# KiCad's models carry a colour only, no gloss or metal.
 # So each material is recognised by its colour and by the parts that use it.
 USERS = {}                                                      # material name -> names of the parts (or board layers) using it
 for o in scn.objects:
@@ -150,7 +146,7 @@ def near(c, ref, tol=0.035):
     return all(abs(a - b) < tol for a, b in zip(c, ref))
 
 
-GREEN = FERRITE = TIN = None
+GREEN = FERRITE = None
 for name, m in M.items():
     p = m.node_tree.nodes.get("Principled BSDF")
     if p is None:
@@ -166,7 +162,6 @@ for name, m in M.items():
         elif alpha < 0.99:
             set_principled(p, (0.010, 0.16, 0.035), 0.0, 0.42, coat=0.06, alpha=0.9)            # solder mask
         elif near(c, (0.5, 0.5, 0.5), 0.08):
-            TIN = m
             set_principled(p, (0.80, 0.80, 0.78), 1.0, 0.25)                                    # pads: tin finish
         else:
             set_principled(p, (0.55, 0.52, 0.32), 0.0, 0.65)                                    # board edge
@@ -186,6 +181,8 @@ for name, m in M.items():
         set_principled(p, (0.07, 0.07, 0.075), 0.0, 0.6)                                        # ferrite beads
     elif max(c) < 0.05:
         set_principled(p, (0.014, 0.014, 0.016), 0.0, 0.68)                                     # IC, resistor, diode bodies: matt epoxy
+    elif near(c, (0.80, 0.77, 0.68)):
+        set_principled(p, (0.74, 0.71, 0.62), 0.0, 0.45)                                        # expansion sockets: natural nylon
     elif min(c) > 0.3:
         set_principled(p, (0.78, 0.78, 0.76), 1.0, 0.28)                                        # tinned leads and end caps
     else:
@@ -198,19 +195,6 @@ if GREEN:
         repaint(ref, GREEN, m)
 if FERRITE:
     repaint("J1", FERRITE, mat("usb_shell", (0.74, 0.74, 0.72), 1.0, 0.3))                   # the USB-C shell is stainless steel
-if TIN:
-    # On the back, the pad of the terminal's last pin overlaps the land for the sleeve of the 3.5 mm plug (both are the PTT line).  KiCad
-    # exports them as two shapes whose faces coincide there, and coinciding faces render black.  A ring just outside them (the pads' outer
-    # face is 0.04 mm below the board, the solder mask 0.05 mm) shows the one tinned surface that the board will have.
-    x, y, d, hole = PIN8
-    n = 64
-    pts = [((x + r * math.cos(2 * math.pi * i / n)) * MM, (-y + r * math.sin(2 * math.pi * i / n)) * MM, -0.045 * MM) for r in (d / 2, hole / 2) for i in range(n)]
-    me = bpy.data.meshes.new("pad_j2_8")
-    me.from_pydata(pts, [], [(i, n + i, n + (i + 1) % n, (i + 1) % n) for i in range(n)])
-    me.materials.append(TIN)
-    ring = bpy.data.objects.new("pad_j2_8", me)
-    scn.collection.objects.link(ring)
-    ring.parent = board_root
 
 
 # ------------------------------------------------------------------ studio
@@ -314,9 +298,9 @@ if SHOT == "case_print":                                       # the two parts a
         o.scale = (MM, MM, MM)
         o.data.materials.append(shell)
         bpy.ops.object.shade_smooth_by_angle(angle=math.radians(30))
-        o.location = (X0 * MM, (-Y0 + (24 if k == 0 else -68)) * MM, 0)
+        o.location = (X0 * MM, (-Y0 + (28 if k == 0 else -76)) * MM, 0)
     t = (c[0] + 1, c[1] - 6, 3)
-    camera((t[0] - 78, t[1] - 168, 190), t, lens=70, fstop=22, focus=t)
+    camera((t[0] - 88, t[1] - 190, 215), t, lens=70, fstop=22, focus=t)
     lights(t, 1.6, 1.0)
 elif SHOT in ("case_open", "case_closed", "case_top", "case_radio"):
     # the case's own coordinates: x as on the board drawing, y negated, z = 0 under the tray; the board's top is 5.8 mm up
@@ -341,35 +325,35 @@ elif SHOT in ("case_open", "case_closed", "case_top", "case_radio"):
     elif SHOT == "case_closed":
         lid.location = (X0 * MM, -Y0 * MM, ZTOP * MM)
         t = (c[0] + 2, c[1], 6)
-        camera((t[0] - 78, t[1] - 122, 108), t, lens=80, fstop=22, focus=t)
+        camera((t[0] - 92, t[1] - 144, 127), t, lens=80, fstop=22, focus=t)
     elif SHOT == "case_radio":                                  # seen from the radio's side
         lid.location = (X0 * MM, -Y0 * MM, ZTOP * MM)
-        t = (c[0] + 22, c[1] - 2, 6)
-        camera((t[0] + 120, t[1] - 96, 84), t, lens=85, fstop=22, focus=t)
+        t = (c[0] + 18, c[1] - 2, 6)
+        camera((t[0] + 144, t[1] - 115, 101), t, lens=85, fstop=22, focus=t)
     else:                                                       # the lid lifted off
         lid.location = (X0 * MM, (-Y0 + 6) * MM, (ZTOP + 30) * MM)
-        t = (c[0] + 2, c[1] + 1, 17)
-        camera((t[0] - 88, t[1] - 150, 128), t, lens=64, fstop=22, focus=(c[0], c[1], 8))
+        t = (c[0] + 2, c[1] + 1, 19)
+        camera((t[0] - 100, t[1] - 171, 146), t, lens=64, fstop=22, focus=(c[0], c[1], 8))
     lights((c[0], c[1], 6), 1.6, 0.9)
 elif SHOT == "bottom":                                          # board turned over (left and right swap)
     board_root.rotation_euler = Euler((0, math.pi, 0))
     board_root.location = ((X0 + X1) * MM, 0, (LIFT + 9.5) * MM)
-    camera((c[0] - 3, c[1], 420), (c[0] - 3, c[1], 0), ortho=76)
+    camera((c[0] - 3, c[1], 420), (c[0] - 3, c[1], 0), ortho=94)
     area_light("key", (c[0] - 150, c[1] + 120, 260), (c[0], c[1], 0), 260, 1.5, (1.0, 0.97, 0.92))
     area_light("fill", (c[0] + 170, c[1] - 120, 220), (c[0], c[1], 0), 300, 0.55, (0.88, 0.93, 1.0))
 else:
-    board_root.location = (0, 0, (LIFT + BT) * MM)              # KiCad puts the top copper side at z = 0
+    board_root.location = (0, 0, (LIFT + BT) * MM)              # the top of the bare board is z = 0
     plugs(board_root, -BT / 2)
     if SHOT == "hero":
         t = (c[0] + 4, c[1] + 1, LIFT + 2)
-        camera((t[0] - 96, t[1] - 140, LIFT + 108), t, lens=74, fstop=22, focus=(t[0] - 5, t[1] - 6, LIFT + 3))
+        camera((t[0] - 104, t[1] - 152, LIFT + 117), t, lens=74, fstop=22, focus=(t[0] - 5, t[1] - 6, LIFT + 3))
         lights((c[0], c[1], LIFT))
     elif SHOT == "top":
-        camera((c[0] + 4, c[1], 420), (c[0] + 4, c[1], 0), ortho=90)
+        camera((c[0] + 4, c[1], 420), (c[0] + 4, c[1], 0), ortho=96)
         area_light("key", (c[0] - 150, c[1] + 120, 260), (c[0], c[1], 0), 260, 1.5, (1.0, 0.97, 0.92))
         area_light("fill", (c[0] + 170, c[1] - 120, 220), (c[0], c[1], 0), 300, 0.55, (0.88, 0.93, 1.0))
     else:                                                       # close-ups: USB-C supply and eFuse / radio side with the filters and the plugs / expansion sockets
-        t = W(*{"supply": (131.0, 130.0, LIFT + 3.0), "expansion": (112.5, 131.5, LIFT + 2.0)}.get(SHOT, (153.0, 120.0, LIFT + 2.0)))
+        t = W(*{"supply": (131.0, 133.0, LIFT + 3.0), "expansion": (112.5, 139.5, LIFT + 2.0)}.get(SHOT, (153.0, 126.0, LIFT + 2.0)))
         back = {"supply": (-44, -92, 70), "expansion": (-56, -86, 74)}.get(SHOT, (62, -78, 66))
         camera((t[0] + back[0], t[1] + back[1], LIFT + back[2]), t, lens=85, fstop=45, focus=t)
         side = 1 if SHOT == "radio" else -1

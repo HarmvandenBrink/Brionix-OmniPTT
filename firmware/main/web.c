@@ -119,22 +119,22 @@ static void on_rx_audio(const int16_t *pcm, size_t samples)
 
 static void broadcast_status(void)
 {
-    char buf[560], err[96] = "null", why[64];
+    char buf[760], err[112] = "null", why[64];
     const char *fault = guard_fault(), *warn = guard_warning();
     int fds[MAX_CLIENTS], n = client_list(fds), rssi = 0;
     if (!n) return;
     if (!audio_ok()) strcpy(err, "\"audio codec not responding\"");
     else if (fault) snprintf(err, sizeof err, "\"%s\"", fault);
-    else if (g_set.power_control && !radio_power_get() && guard_power_refused(why, sizeof why)) snprintf(err, sizeof err, "\"%s\"", why);
+    else if (g_set.power_control && !radio_power_get() && guard_supply_low(why, sizeof why)) snprintf(err, sizeof err, "\"%s\"", why);
 #if !HOST_TEST
     wifi_ap_record_t ap;
     if (esp_wifi_sta_get_ap_info(&ap) == ESP_OK) rssi = ap.rssi;
 #endif
-    snprintf(buf, sizeof buf, "{\"type\":\"status\",\"ptt\":%s,\"ptt_which\":%d,\"dual\":%s,\"power\":%s,\"power_control\":%s,\"receiving\":%s,\"rx_level\":%.3f,\"tx_enabled\":%s,"
-             "\"tx_timeout\":%u,\"error\":%s,\"warn\":%s%s%s,\"vin\":%.1f,\"iradio\":%.2f,\"rssi\":%d,\"prog\":%u,\"fw\":\"%s\"}",
-             radio_ptt_get() ? "true" : "false", radio_ptt_get(), g_set.dual_ptt ? "true" : "false", radio_power_get() ? "true" : "false", g_set.power_control ? "true" : "false", audio_receiving() ? "true" : "false",
+    snprintf(buf, sizeof buf, "{\"type\":\"status\",\"ptt\":%s,\"ptt_which\":%d,\"dual\":%s,\"power\":%s,\"starting\":%s,\"power_control\":%s,\"receiving\":%s,\"rx_level\":%.3f,\"tx_enabled\":%s,"
+             "\"tx_timeout\":%u,\"error\":%s,\"warn\":%s%s%s,\"vin\":%.1f,\"adjustable\":%s,\"vset\":%.1f,\"vradio\":%.1f,\"iradio\":%.2f,\"rssi\":%d,\"prog\":%u,\"fw\":\"%s\"}",
+             radio_ptt_get() ? "true" : "false", radio_ptt_get(), g_set.dual_ptt ? "true" : "false", radio_power_get() ? "true" : "false", supply_starting() ? "true" : "false", g_set.power_control ? "true" : "false", audio_receiving() ? "true" : "false",
              audio_rx_level() / 100.0, prog_active() ? "false" : "true", (unsigned)g_set.tx_timeout_s, err, warn ? "\"" : "", warn ? warn : "null", warn ? "\"" : "",
-             (double)guard_volts(), (double)guard_amps(), rssi, prog_seconds_left(), FW_VERSION);
+             (double)guard_usb_volts(), supply_adjustable() ? "true" : "false", (double)supply_target(), (double)guard_volts(), (double)guard_amps(), rssi, prog_seconds_left(), FW_VERSION);
     ws_send(fds, n, HTTPD_WS_TYPE_TEXT, buf, strlen(buf));
 }
 
@@ -145,7 +145,7 @@ static void stop_tx_locked(const char *reason)
     radio_ptt_set(0);
     s_talker = -1; s_release_at = 0; s_force_status = true;
     if (reason && t >= 0) {
-        char msg[96];
+        char msg[144];
         snprintf(msg, sizeof msg, "{\"type\":\"tx_stopped\",\"reason\":\"%s\"}", reason);
         send_text(t, msg);
     }
@@ -159,7 +159,7 @@ void web_poll(void)
     if (!s_lock) return;
     lock();
     trip = guard_poll(now);                                      /* supply voltage and radio current */
-    if (trip) { stop_tx_locked(trip); radio_power_set(false); ESP_LOGW(TAG, "%s", trip); }
+    if (trip) { stop_tx_locked(trip); supply_stop(); s_force_status = true; ESP_LOGW(TAG, "%s", trip); }
     if (s_talker != -1) {
         if (s_release_at && now >= s_release_at) stop_tx_locked(NULL);
         else if (now - s_tx_start > (int64_t)g_set.tx_timeout_s * 1000000) stop_tx_locked("time limit reached");
@@ -293,11 +293,11 @@ static void json_escape(const char *in, char *out, size_t outlen)
 }
 static esp_err_t h_settings_get(httpd_req_t *req)
 {
-    char buf[720], ssid[72];
+    char buf[780], ssid[72];
     if (!authed(req)) return forbidden(req);
     json_escape(g_set.ssid, ssid, sizeof ssid);
-    snprintf(buf, sizeof buf, "{\"tx_timeout\":%u,\"rx_gain\":%u,\"tx_atten\":%u,\"squelch\":%u,\"dual_ptt\":%d,\"power_control\":%d,\"power_at_boot\":%d,\"tx_guard\":%u,\"tx_current\":%.2f,\"prog_baud\":%u,\"prog_pace\":%u,\"hostname\":\"%s\",\"ssid\":\"%s\",\"cert_names\":\"%s\",\"cert_until\":\"%s\",\"fw\":\"%s\"}",
-             (unsigned)g_set.tx_timeout_s, (unsigned)g_set.rx_gain_db, (unsigned)g_set.tx_atten_db, (unsigned)g_set.squelch, g_set.dual_ptt, g_set.power_control, g_set.power_at_boot, (unsigned)g_set.tx_guard_s, g_set.tx_current_ca / 100.0,
+    snprintf(buf, sizeof buf, "{\"tx_timeout\":%u,\"rx_gain\":%u,\"tx_atten\":%u,\"squelch\":%u,\"dual_ptt\":%d,\"power_control\":%d,\"adjustable\":%d,\"radio_volts\":%.1f,\"power_at_boot\":%d,\"tx_guard\":%u,\"tx_current\":%.2f,\"prog_baud\":%u,\"prog_pace\":%u,\"hostname\":\"%s\",\"ssid\":\"%s\",\"cert_names\":\"%s\",\"cert_until\":\"%s\",\"fw\":\"%s\"}",
+             (unsigned)g_set.tx_timeout_s, (unsigned)g_set.rx_gain_db, (unsigned)g_set.tx_atten_db, (unsigned)g_set.squelch, g_set.dual_ptt, g_set.power_control, supply_adjustable(), g_set.radio_dv / 10.0, g_set.power_at_boot, (unsigned)g_set.tx_guard_s, g_set.tx_current_ca / 100.0,
              (unsigned)g_set.prog_baud, (unsigned)g_set.prog_pace_ms, g_set.hostname, ssid, tls_names(), tls_until(), FW_VERSION);
     httpd_resp_set_type(req, "application/json");
     return httpd_resp_sendstr(req, buf);
@@ -313,7 +313,7 @@ static bool valid_hostname(const char *s)
 static esp_err_t h_settings_post(httpd_req_t *req)
 {
     char *body, v[80];
-    const char *msg = "Saved.";
+    const char *msg = "Saved.", *more = "";
     bool net = false;
     if (!authed(req) || !same_origin(req)) return forbidden(req);
     body = malloc(1024);
@@ -330,7 +330,28 @@ static esp_err_t h_settings_post(httpd_req_t *req)
         unlock();
         s_force_status = true;
     }
-    if (form_get(body, "power_control", v, sizeof v)) g_set.power_control = atoi(v) != 0;
+    if (form_get(body, "power_control", v, sizeof v)) {
+        g_set.power_control = atoi(v) != 0;
+        lock();                                                  /* no supply without supervision */
+        if (!g_set.power_control && (radio_power_get() || supply_starting())) { stop_tx_locked("radio switched off"); supply_stop(); }
+        unlock();
+    }
+    if (form_get(body, "radio_volts", v, sizeof v) && supply_adjustable()) {
+        char *comma = strchr(v, ','), *end;                       /* "8,3" is 8.3, not 8 */
+        double volts;
+        int dv;
+        if (comma) *comma = '.';
+        volts = strtod(v, &end);
+        dv = end != v && !*end && volts > 0 && volts < 100 ? (int)(volts * 10 + 0.5) : 0;
+        if (dv < RADIO_DV_MIN || dv > RADIO_DV_MAX) more = " The voltage for the radio was not changed: it can be 5.0 to 12.5 V.";
+        else if (dv != g_set.radio_dv) {
+            lock();                                              /* a new voltage is only for a radio that is switched on anew */
+            if (radio_power_get() || supply_starting()) { stop_tx_locked("the voltage for the radio was changed"); supply_stop(); more = " The radio was switched off, because its voltage was changed."; }
+            g_set.radio_dv = dv;
+            unlock();
+        }
+        s_force_status = true;
+    }
     if (form_get(body, "power_at_boot", v, sizeof v)) g_set.power_at_boot = atoi(v) != 0;
     if (form_get(body, "tx_guard", v, sizeof v) && v[0] && atoi(v) >= 0 && atoi(v) <= 60) g_set.tx_guard_s = atoi(v);
     if (form_get(body, "tx_current", v, sizeof v) && atof(v) >= 0.2 && atof(v) <= 2.5) g_set.tx_current_ca = (uint8_t)(atof(v) * 100 + 0.5);
@@ -349,7 +370,9 @@ static esp_err_t h_settings_post(httpd_req_t *req)
     if (settings_save() != ESP_OK) msg = "Could not store the settings.";
     audio_apply_gains();
     if (net) { msg = "Saved. Restarting with the new network settings..."; s_restart = true; }
-    return httpd_resp_sendstr(req, msg);
+    httpd_resp_sendstr_chunk(req, msg);
+    if (*more) httpd_resp_sendstr_chunk(req, more);
+    return httpd_resp_sendstr_chunk(req, NULL);
 }
 
 #if !HOST_TEST
@@ -527,10 +550,13 @@ static void handle_text(int fd, const char *s)
         s_force_status = true;
     } else if (!strncmp(type, "\"power\"", 7) && g_set.power_control) {
         char why[64], msg[128];
-        bool refused = on && guard_power_refused(why, sizeof why);  /* a USB-C charger without a 12 V output gives 5 V: not enough for the radio */
+        bool refused = false;
         lock();
-        if (!on && s_talker != -1) stop_tx_locked("radio switched off");
-        if (!refused) radio_power_set(on);
+        if (on) refused = !supply_start(false, why, sizeof why);   /* on revision 6 this only begins here; how it ends shows in the status */
+        else {
+            if (s_talker != -1) stop_tx_locked("radio switched off");
+            supply_stop();
+        }
         unlock();
         if (refused) { snprintf(msg, sizeof msg, "{\"type\":\"power_refused\",\"reason\":\"%s\"}", why); send_text(fd, msg); }
         s_force_status = true;

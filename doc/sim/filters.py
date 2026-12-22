@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Brionix OmniPTT rev 5: RF attenuation of the filters in the radio lines and in the 12 V output, and the audio-band
+"""Brionix OmniPTT rev 6: RF attenuation of the filters in the radio lines and in the radio supply, and the audio-band
 response of both audio paths.  Runs ngspice (AC analysis)."""
 import subprocess, re, math
 def ac(netlist, node, freqs):
@@ -23,8 +23,8 @@ for label, cb, rload in (("SPK  (100p - bead - 1n, load 5.1k)", "1n", 5100), ("M
     full = base + (cap("a", "k", "100p") if "no connector" not in label else "") + bead("b", "k", "i") + cap("b", "i", cb)
     r = ac("* filt\n" + full, "i", RF)
     print("  %-38s 145 MHz: %6.1f dB   435 MHz: %6.1f dB" % (label, r[145e6] - ref[145e6], r[435e6] - ref[435e6]))
-print("12 V output to the radio: C45 1n at the terminal - bead FB10 (0.05 ohm, modelled as 300 ohm peak because of the direct current) - C81 1u at the eFuse")
-net = "V1 s 0 AC 1\nRs s k 50\n" + cap("a", "k", "1n") + bead("b", "k", "i", 0.05, 300, "0.7u", "1p") + cap("b", "i", "0.65u") + "Rl i 0 100\n"
+print("radio supply: C45 1n at the terminal - bead FB10 (0.02 ohm, modelled as 300 ohm peak because of the direct current) - C81 1u at the eFuse")
+net = "V1 s 0 AC 1\nRs s k 50\n" + cap("a", "k", "1n") + bead("b", "k", "i", 0.02, 300, "0.7u", "1p") + cap("b", "i", "0.65u") + "Rl i 0 100\n"
 ref = ac("* ref\nV1 s 0 AC 1\nRs s i 50\nRl i 0 100\n", "i", RF); r = ac("* f\n" + net, "i", RF)
 print("  %-38s 145 MHz: %6.1f dB   435 MHz: %6.1f dB" % ("terminal -> eFuse output", r[145e6] - ref[145e6], r[435e6] - ref[435e6]))
 AF = [50, 300, 1000, 3000, 10000, 20000]

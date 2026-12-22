@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Brionix OmniPTT rev 5: printable case (tray and lid), made with CadQuery.
+"""Brionix OmniPTT rev 6: printable case (tray and lid), made with CadQuery.
 
     pip install cadquery trimesh
     python3 omniptt_case.py            writes STEP, STL and 3MF files next to this script and checks the fit
@@ -18,26 +18,29 @@ import os, sys, json, zipfile
 import cadquery as cq
 
 # ---------------------------------------------------------------- the board (from the design files)
-BOARD = [(6.3, 0), (54, 0), (54, 16.5), (56.25, 18.75), (59, 18.75), (59, 39), (6.3, 39)]     # outline
+DY = 8.0                                           # rev 6: the strip with the converter; everything below it moved down by this
+H = 39.0 + DY
+BOARD = [(6.3, 0), (54, 0), (54, 16.5 + DY), (56.25, 18.75 + DY), (59, 18.75 + DY), (59, H), (6.3, H)]     # outline
 PCB_T = 1.2
-HOLES = [(29.4, 36.4), (50.7, 3.2)]                # M2.5 mounting holes; the first one sits between the USB-C socket and the terminal
+HOLES = [(29.4, 36.4 + DY), (50.7, 3.2)]                # M2.5 mounting holes; the first one sits between the USB-C socket and the terminal
 HOLE_D = [(4.0, 4.6, 2.5), (5.0, 5.5, 2.8)]        # per hole: post under the lid, boss in the tray, radius of the countersink
-SOCKETS = [(9.15, 28.8), (9.15, 35.29)]            # centres of the two expansion sockets J3 (I2C) and J4 (serial); bodies 3.15 x 6.3 mm, 4.4 mm high
+SOCKETS = [(9.15, 28.8 + DY), (9.15, 35.29 + DY)]            # centres of the two expansion sockets J3 (I2C) and J4 (serial); bodies 3.15 x 6.3 mm, 4.4 mm high
 SOCK_W, SOCK_L = 3.15, 6.3
 MODULE_H = 3.25                                    # the module at its tallest (3.1 +/- 0.15 mm)
 HOLD, HOLD_GAP = (9.5, 13.5, 12.5, 16.5), 0.3      # pad under the lid above the module's shield and the air between them: the two screws are
                                                    # at the other end of the board, and pulling a plug out of a socket lifts this end
-LEDS = [(33.4 + 3.3 * i, 1.4, n) for i, n in enumerate(("WIFI", "12V", "RX", "TX", "PWR"))]
+LEDS = [(33.4 + 3.3 * i, 1.4, n) for i, n in enumerate(("WIFI", "RAD", "RX", "TX", "PWR"))]
 BOOT = (29.0, 2.2)
 USB_X, USB_W, USB_H = 21.9, 8.94, 3.16             # receptacle: centre, width, height above the board; its face is 1.3 mm outside the edge
-TERM_X0, TERM_X1, TERM_Y0, TERM_H = 32.35, 53.45, 32.6, 8.45      # screw terminal (8 contacts): body in x, its inner edge in y, height
-TERM_PINS = [(34.0 + 2.54 * i, n) for i, n in enumerate(("12V", "GND", "GND", "TXD", "SPK", "MIC", "PT2", "PTT"))]
-PLUG_Y0, PLUG_Y1 = 18.3, 38.9                      # zone of the two jack plugs on the right edge
+TERM_X0, TERM_X1, TERM_Y0, TERM_H = 32.35, 53.45, 32.6 + DY, 8.45      # screw terminal (8 contacts): body in x, its inner edge in y, height
+TERM_PINS = [(34.0 + 2.54 * i, n) for i, n in enumerate(("V+", "GND", "GND", "TXD", "SPK", "MIC", "PT2", "PTT"))]
+PLUG_Y0, PLUG_Y1 = 18.3 + DY, 38.9 + DY                      # zone of the two jack plugs on the right edge
 # parts as boxes for the fit check: (name, x0, x1, y0, y1, height above the board; negative = below the board)
-PARTS = [("module", 0.0, 25.5, 1.3, 19.3, 3.25), ("USB-C receptacle", USB_X - 4.5, USB_X + 4.5, 32.9, 40.3, 3.3), ("screw terminal", TERM_X0, TERM_X1, TERM_Y0, 38.8, 8.6),
-         ("inductor", 31.2, 36.4, 24.75, 29.95, 4.2), ("expansion sockets", 7.5, 10.8, 25.55, 38.55, 4.6), ("small parts", 6.6, 53.7, 0.3, 38.7, 2.0), ("small parts, lower right", 53.7, 58.7, 19.1, 38.7, 2.0),
-         ("terminal pins", 33.4, 52.45, 35.1, 36.3, -2.4), ("USB shell pins", USB_X - 4.9, USB_X + 4.9, 33.2, 38.8, -1.0),
-         ("plug lands, back", 51.8, 58.9, 20.0, 25.9, -1.3), ("plug lands, back", 51.8, 58.9, 31.8, 37.7, -1.3)]
+PARTS = [("module", 0.0, 25.5, 1.3, 19.3, 3.25), ("USB-C receptacle", USB_X - 4.5, USB_X + 4.5, 32.9 + DY, 40.3 + DY, 3.3), ("screw terminal", TERM_X0, TERM_X1, TERM_Y0, 38.8 + DY, 8.6),
+         ("inductor", 31.2, 36.4, 24.75 + DY, 29.95 + DY, 4.2), ("inductor of the radio's converter", 35.9, 44.5, 22.5, 29.3, 3.1),
+         ("expansion sockets", 7.5, 10.8, 25.55 + DY, 38.55 + DY, 4.6), ("small parts", 6.6, 53.7, 0.3, H - 0.3, 2.0), ("small parts, lower right", 53.7, 58.7, 19.1 + DY, H - 0.3, 2.0),
+         ("terminal pins", 33.4, 52.45, 35.1 + DY, 36.3 + DY, -2.4), ("USB shell pins", USB_X - 4.9, USB_X + 4.9, 33.2 + DY, 38.8 + DY, -1.0),
+         ("plug lands, back", 51.8, 58.9, 20.0 + DY, 25.9 + DY, -1.3), ("plug lands, back", 51.8, 58.9, 31.8 + DY, 37.7 + DY, -1.3)]
 
 # ---------------------------------------------------------------- the case
 WALL, FLOOR, LID = 1.6, 1.6, 1.6
@@ -45,11 +48,11 @@ GAP = 0.4                                          # board edge to wall
 STANDOFF = 3.0                                     # room under the board (the terminal's pins stick out 2.3 mm)
 ROOM = 4.8                                         # room above the board; the inductor is 4.0 mm high.  The terminal comes out through the lid
 ANT_AIR = 1.8                                      # air between the antenna end of the module (x = 0) and the wall
-XI0, XI1, YI0, YI1 = -ANT_AIR, 59.0 + GAP, -GAP, 39.0 + GAP         # inside of the tray, its bounding box
+XI0, XI1, YI0, YI1 = -ANT_AIR, 59.0 + GAP, -GAP, H + GAP         # inside of the tray, its bounding box
 XR = BOARD[1][0] + GAP                             # inside of the right wall above the step in the board's edge
 ZPB = FLOOR + STANDOFF; ZPT = ZPB + PCB_T; ZW = ZPT + ROOM; ZTOP = ZW + LID
 FLUSH = 59.0 + 0.3                                 # where the case ends on the radio side in the version for the jack plugs
-FLUSH_Y0 = 16.0                                    # ... from here down (the step in the board's edge is at y = 18.75)
+FLUSH_Y0 = 16.0 + DY                               # ... from here down (the step in the board's edge is at y = 26.75)
 LIP, LIP_GAP, LIP_W = 1.6, 0.25, 1.2               # rim under the lid that centres it in the tray
 SCREW_PILOT, SCREW_FREE = 2.1, 2.9
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
@@ -60,7 +63,7 @@ def box(x0, x1, y0, y1, z0, z1):                   # board coordinates
 def cyl(x, y, d, z0, z1): return cq.Workplane("XY").circle(d / 2).extrude(z1 - z0).translate((x, -y, z0))
 def slab(d, z0, z1):
     """the outline of the board, drawn out over the antenna end and grown by d (corners rounded with radius d), from z0 to z1"""
-    pts = [(XI0 + GAP, 0)] + BOARD[1:-1] + [(XI0 + GAP, 39.0)]
+    pts = [(XI0 + GAP, 0)] + BOARD[1:-1] + [(XI0 + GAP, H)]
     return cq.Workplane("XY").polyline([(x, -y) for x, y in pts]).close().offset2D(d, "arc").extrude(z1 - z0).translate((0, 0, z0))
 def flush_cut(): return box(FLUSH, XI1 + WALL + 1, FLUSH_Y0, YI1 + WALL + 1, -1, ZTOP + 1)
 def text(s, size, x, y, vertical=False):
@@ -83,7 +86,7 @@ def tray(plugs=True):
     t = slab(GAP + WALL, 0, ZW).faces("<Z").chamfer(0.5)
     t = t.cut(slab(GAP, FLOOR, ZW + 1))
     for (x, y), d in zip(HOLES, HOLE_D): t = t.union(cyl(x, y, d[1], FLOOR - 0.1, ZPB))
-    for x, y in ((9.0, 4.0), (55.5, 28.9), (8.3, 36.6)): t = t.union(cyl(x, y, 3.0, FLOOR - 0.1, ZPB))        # three more rests for the board
+    for x, y in ((9.0, 4.0), (55.5, 28.9 + DY), (8.3, 36.6 + DY), (12.0, 22.5 + DY)): t = t.union(cyl(x, y, 3.0, FLOOR - 0.1, ZPB))        # four more rests for the board
     for x, y in HOLES: t = t.cut(cyl(x, y, SCREW_PILOT, -1, ZPB + 1))
     # USB-C: a slot from above, so the board can be lowered in; outside a shallow pocket for the plug's body
     t = t.cut(box(USB_X - 4.9, USB_X + 4.9, YI1 - 0.1, YI1 + WALL + 1, ZPT - 0.2, ZW + 1))
@@ -97,7 +100,7 @@ def lid(plugs=True):
     l = slab(GAP + WALL, ZW, ZTOP).faces(">Z").chamfer(0.5)
     # rim under the lid: pieces of a ring that follows the wall, left out at the corners and at the openings
     ring = slab(GAP - LIP_GAP, ZW - LIP, ZW + 0.1).cut(slab(GAP - LIP_GAP - LIP_W, ZW - LIP - 1, ZW + 1))
-    keep = [(XI0 + 3, XR - 3, YI0 - 1, YI0 + 3), (XI0 - 1, XI0 + 3, YI0 + 3, YI1 - 3), (XR - 3, XR + 1, YI0 + 3, 13.0),
+    keep = [(XI0 + 3, XR - 3, YI0 - 1, YI0 + 3), (XI0 - 1, XI0 + 3, YI0 + 3, YI1 - 3), (XR - 3, XR + 1, YI0 + 3, 13.0 + DY),
             (XI0 + 3, 6.9, YI1 - 3, YI1 + 1), (11.6, USB_X - 7.0, YI1 - 3, YI1 + 1), (TERM_X1 + 1.6, XI1 - 2.5, YI1 - 3, YI1 + 1)]    # the fourth and fifth: not above the expansion sockets
     for x0, x1, y0, y1 in keep: l = l.union(ring.intersect(box(x0, x1, y0, y1, ZW - LIP - 1, ZW + 1)))
     for (x, y), d in zip(HOLES, HOLE_D): l = l.union(cyl(x, y, d[0], ZPT, ZW + 0.1))                 # posts that press the board onto the bosses
@@ -114,10 +117,10 @@ def lid(plugs=True):
     l = l.cut(cyl(BOOT[0], BOOT[1], 2.4, ZW - 1, ZTOP + 1))
     l = l.cut(box(TERM_X0 - 0.35, TERM_X1 + 0.5, TERM_Y0 - 0.4, YI1 + WALL + 1, ZW - 3, ZTOP + 1))   # the terminal comes out here
     if plugs: l = l.cut(flush_cut())
-    labels = logo(12.6, 9.8, 24.0) + [text("USB-C 12V", 3.0, USB_X, 30.4), text("RADIO", 3.2, 56.2, 28.6, True), text("BOOT", 3.0, BOOT[0], 9.0, True),
+    labels = logo(12.6, 9.8, 24.0) + [text("USB-C PD", 3.0, USB_X, 30.4 + DY), text("RADIO", 3.2, 56.2, 28.6 + DY, True), text("V+: 5 TO 12.5 V", 2.6, 43.0, 29.6), text("BOOT", 3.0, BOOT[0], 9.0, True),
               text("I2C", 2.6, 3.4, SOCKETS[0][1]), text("SER", 2.6, 3.4, SOCKETS[1][1])]
-    labels += [text(n, 3.0, x, 4.0 + {"WIFI": 4.6, "12V": 3.9, "RX": 2.9, "TX": 2.8, "PWR": 4.3}[n], True) for x, y, n in LEDS]
-    labels += [text(n, 2.7, x, 28.3, True) for x, n in TERM_PINS]
+    labels += [text(n, 3.0, x, 4.0 + {"WIFI": 4.6, "RAD": 3.9, "RX": 2.9, "TX": 2.8, "PWR": 4.3}[n], True) for x, y, n in LEDS]
+    labels += [text(n, 2.7, x, 28.3 + DY, True) for x, n in TERM_PINS]
     for t in labels: l = l.cut(t)
     return l
 

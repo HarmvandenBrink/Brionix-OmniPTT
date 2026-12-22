@@ -88,9 +88,10 @@ void app_main(void)
     if (e == ESP_ERR_NVS_NO_FREE_PAGES || e == ESP_ERR_NVS_NEW_VERSION_FOUND) { ESP_ERROR_CHECK(nvs_flash_erase()); e = nvs_flash_init(); }
     ESP_ERROR_CHECK(e);
     ESP_ERROR_CHECK(settings_load());
+    supply_init();
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
-    ESP_LOGI(TAG, "Brionix OmniPTT firmware %s", FW_VERSION);
+    ESP_LOGI(TAG, "Brionix OmniPTT firmware %s, board revision %d", FW_VERSION, radio_board());
 
     setup = !g_set.pw_set || !g_set.ssid[0];
     if (setup) {
@@ -113,7 +114,7 @@ void app_main(void)
             mdns_instance_name_set("Brionix OmniPTT");
             mdns_service_add(NULL, "_https", "_tcp", 443, NULL, 0);
         }
-        if (g_set.power_control && g_set.power_at_boot) guard_power_at_boot();   /* switched on by the supervision, once the supply is at 12 V */
+        if (g_set.power_control && g_set.power_at_boot) guard_power_at_boot();   /* switched on by the supervision, once the charger has raised its voltage */
     }
     esp_task_wdt_add(NULL);
 
@@ -129,13 +130,13 @@ void app_main(void)
             confirmed = true;
         }
         if (s_want_connect && now >= next_connect) { s_want_connect = false; next_connect = now + 3000000; esp_wifi_connect(); }   /* (re)join, at most every 3 s */
-        leds_update(tick, setup, s_connected);                   /* WIFI, 12V, RX and TX lights: see leds.c */
+        leds_update(tick, setup, s_connected);                   /* WIFI, RAD, RX and TX lights: see leds.c */
         if (boot_button_pressed()) {
             if (!boot_press) boot_press = now;
             else if (now - boot_press > 5000000) {
                 ESP_LOGW(TAG, "BOOT held: erasing settings");
                 prog_stop();
-                radio_power_set(false);
+                supply_stop();
                 settings_factory_reset();
                 esp_restart();
             }

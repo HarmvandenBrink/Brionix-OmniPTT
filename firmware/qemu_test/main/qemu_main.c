@@ -30,6 +30,11 @@ void  radio_ptt_set(int which)
 bool  radio_power_get(void) { return s_power; }
 void  radio_power_set(bool on) { s_power = on; }
 float radio_supply_volts(void) { return 12.1f; }
+int   radio_board(void) { return 5; }                   /* the supply is not what is tested here */
+float radio_usb_volts(void) { return 12.1f; }
+void  radio_converter(unsigned duty) { (void)duty; }
+int   pd_read(uint8_t reg) { (void)reg; return -1; }
+bool  pd_write(uint8_t reg, uint8_t val) { (void)reg; (void)val; return false; }
 float radio_current_amps(void) { return 0.07f; }
 bool  radio_efuse_fault(void) { return false; }
 bool  boot_button_pressed(void) { return false; }

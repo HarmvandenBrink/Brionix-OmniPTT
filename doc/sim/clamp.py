@@ -1,36 +1,37 @@
 #!/usr/bin/python3
-"""Brionix OmniPTT rev 5: what the eFuse's output pin sees when it opens on a short circuit, and where the Schottky diode
+"""Brionix OmniPTT rev 6: what the eFuse's output pin sees when it opens on a short circuit, and where the Schottky diode
 D11 has to sit.  Runs ngspice (transient analysis).
 
-The eFuse is modelled as a 28 mOhm switch that opens 0.5 us after the current passes 5.6 A (its fast trip).  Behind it:
+The eFuse is modelled as a 28 mOhm switch that opens 0.5 us after the current passes 6.7 A (its fast trip).  In front of it: the converter
+at its highest setting, 12.5 V, with what is left of its output capacitors at that voltage.  Behind it:
 C81 at the output pin, the bead FB10, the terminal with C45, and either a short circuit right at the terminal or one at
 the end of a metre of cable.  The pin is allowed to go to -0.3 V (-0.8 V for less than a microsecond).
 
 What it shows: without a diode, or with the diode at the terminal behind the bead, the charge of C81 swings through the
-bead and takes the pin to about -12 V.  A diode at the pin stops that; how far the pin still dips depends on the diode's
+bead and takes the pin 12 to 17 V below ground.  A diode at the pin stops that; how far the pin still dips depends on the diode's
 forward voltage at 10 to 20 A and on the size of C81 (a larger capacitor makes the dip deeper and longer)."""
 import subprocess, re
 TPL = """* eFuse opening on a short circuit
-Vin in 0 12
-Rsrc in a 0.30
-Lsrc a b 1.5u
-C41 b c41 5u
-Rc41 c41 0 0.005
+Vin in 0 12.5
+Rsrc in a 0.10
+Lsrc a b 10u
+C41 b c41 36u
+Rc41 c41 0 0.003
 Vs b s 0
 * the switch: 28 mOhm; 0.5 us after the trip its resistance rises to 100 kOhm within 0.1 us
 Bsw s out I = V(s,out) / (0.0282 + 1e5 * (V(lat) < 1 ? 0 : (V(lat) > 1.2 ? 1 : (V(lat) - 1) * 5)))
-Btrip 0 lat I = V(arm) * (((I(Vs) > 5.6) || (V(lat) > 0.05)) && (V(lat) < 5) ? 1 : 0)
+Btrip 0 lat I = V(arm) * (((I(Vs) > 6.7) || (V(lat) > 0.05)) && (V(lat) < 5) ? 1 : 0)
 Clat lat 0 0.5u
 Rlat lat 0 1G
 Varm arm 0 PWL(0 0 5u 0 5.01u 1)
-* output capacitor C81: 1 uF / 50 V in 0603 keeps about 0.65 uF at 12 V; a 10 uF / 25 V part about 2.5 uF
+* output capacitor C81: 1 uF / 50 V in 0603 keeps about 0.65 uF at 12.5 V; a 10 uF / 25 V part about 2.5 uF
 C81 out c81 {c81}
 Rc81 c81 c81b 0.005
 Lc81 c81b 0 0.6n
 * bead FB10
-Rfbd out fb1 0.05
+Rfbd out fb1 0.02
 Lfb fb1 term {lbead}
-Rfbp fb1 term 600
+Rfbp fb1 term 470
 C45 term 0 1n
 {diode}
 {load}
@@ -59,7 +60,7 @@ DIODES = {"none": ("", "0"),
           "1 A type at the output pin": ("Vd 0 da 0\nD11 da out D1A", "I(Vd)"),
           "3 A type at the output pin (as built)": ("Vd 0 da 0\nD11 da out D3A", "I(Vd)")}
 print("%-34s %-42s %-8s %-9s %-16s %s" % ("case", "Schottky diode", "C81", "lowest V", "time below", "peak current"))
-print("%-34s %-42s %-8s %-9s %-16s %s" % ("", "", "at 12 V", "at OUT", "-0.3 V / -0.8 V", "eFuse / diode"))
+print("%-34s %-42s %-8s %-9s %-16s %s" % ("", "", "at 12.5 V", "at OUT", "-0.3 V / -0.8 V", "eFuse / diode"))
 for lname, load in LOADS.items():
     for dname, (dio, idexpr) in DIODES.items():
         for c81 in (("0.65u", "2.5u") if "built" in dname else ("0.65u",)):

@@ -335,7 +335,7 @@
     (symbol "K1_Plugs_0_1"
       (rectangle
         (start -7.62 10.16)
-        (end 7.62 -10.16)
+        (end 27.94 -10.16)
         (stroke (width 0.254) (type default))
         (fill (type background))
       )

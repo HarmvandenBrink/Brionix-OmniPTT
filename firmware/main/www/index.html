@@ -70,7 +70,7 @@ small{color:#9aa4af}
 </div>
 </section>
 <div class="card" id="levelrow" hidden><label><span>Loudness of the data tones: <span id="levelval"></span> %</span><input id="tones" type="range" min="5" max="100" step="5"></label></div>
-<div class="row" id="powerrow"><span>Radio power</span><button id="power">-</button></div>
+<div class="row" id="powerrow"><span>Radio power <small id="vset"></small></span><button id="power">-</button></div>
 <div class="row"><small id="info">-</small><a href="/settings" style="color:#8ab4f8;font-size:14px">Settings</a></div>
 <small id="hint">Hold the button or the space bar to transmit. Release to listen.</small>
 </main>
@@ -120,9 +120,10 @@ function render() {
   $("sendpic").disabled = blocked || !!data || wantPtt > 0 || !photo;
   $("hint").textContent = st.dual ? "Hold a button to transmit: the space bar is PTT, the 2 key is PTT 2. Release to listen." : "Hold the button or the space bar to transmit. Release to listen.";
   $("powerrow").style.display = st.power_control ? "" : "none";
-  $("power").textContent = st.power ? "On - switch off" : "Off - switch on";
-  $("warn").textContent = st.warn ? "Check the radio: " + st.warn + "." : "";
-  $("info").textContent = (st.vin != null ? st.vin.toFixed(1) + " V" : "-") + (st.power_control && st.power && st.iradio != null ? " \u00b7 radio " + st.iradio.toFixed(2) + " A" : "") + (st.rssi ? " \u00b7 Wi-Fi " + st.rssi + " dBm" : "") + (st.fw ? " \u00b7 v" + st.fw : "");
+  $("power").textContent = st.starting ? "Switching on\u2026" : st.power ? "On - switch off" : "Off - switch on";
+  $("vset").textContent = st.adjustable ? st.vset.toFixed(1) + " V" : "";
+  $("warn").textContent = st.warn || "";
+  $("info").textContent = (st.adjustable ? "USB-C " : "") + (st.vin != null ? st.vin.toFixed(1) + " V" : "-") + (st.power_control && st.power && st.iradio != null ? " \u00b7 radio " + (st.adjustable ? st.vradio.toFixed(1) + " V " : "") + st.iradio.toFixed(2) + " A" : "") + (st.rssi ? " \u00b7 Wi-Fi " + st.rssi + " dBm" : "") + (st.fw ? " \u00b7 v" + st.fw : "");
   $("timer").textContent = transmitting && !data ? Math.max(0, Math.ceil(st.tx_timeout - (Date.now() - txStart) / 1000)) + " s left" : "";
 }
 function play(buf) {
@@ -169,7 +170,7 @@ document.addEventListener("keydown", e => { const w = keyPtt(e); if (w && !e.rep
 document.addEventListener("keyup", e => { const w = keyPtt(e); if (w && wantPtt === w && !data) stopTx(); });   // also when the setting changed while the key was held
 window.addEventListener("blur", () => { if (!data) stopTx(); });      // the button may never report its release now.  A picture or packet ends by itself
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopTx(); });
-$("power").onclick = () => { if (!ws || ws.readyState !== 1 || (st.power && !confirm("Switch the radio off?"))) return; $("msg").textContent = ""; ws.send(JSON.stringify({ type: "power", on: !st.power })); };
+$("power").onclick = () => { if (!ws || ws.readyState !== 1 || (st.power && !confirm("Switch the radio off?"))) return; $("msg").textContent = ""; ws.send(JSON.stringify({ type: "power", on: !st.power && !st.starting })); };
 setInterval(render, 500);
 setInterval(() => { if (ws && ws.readyState === 1) ws.send('{"type":"ping"}'); }, 5000);   // keeps the connection marked as in use
 
