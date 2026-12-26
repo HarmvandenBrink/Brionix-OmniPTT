@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Brionix OmniPTT rev 7: what an order of assembled boards at JLCPCB costs.
+"""Brionix OmniPTT rev 7 and 8 (the same parts): what an order of assembled boards at JLCPCB costs.
 
     python3 doc/cost.py            reads hardware/production/BOM-brionix-omniptt.csv and prints the tables of doc/ordering-cost.md
 

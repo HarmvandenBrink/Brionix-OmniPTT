@@ -1,8 +1,9 @@
-"""Brionix OmniPTT rev 7 - single source of truth: parts, nets and placement.
+"""Brionix OmniPTT rev 8 - single source of truth: parts, nets and placement.
 ESP32-S3 module + ES8311 audio codec + USB-C PD supply (up to 20 V) + converter and eFuse for the radio supply (5 to 12.5 V, set by the module) +
 radio interface with K1 plug lands and a screw terminal (two PTT outputs: the usual one and a second one for radios with two PTT buttons) +
 two expansion sockets (I2C and serial) on four free pins of the module.
 Rev 7 has the circuit of rev 6 on a board of 58 % of its area: four layers, parts on both sides.
+Rev 8 is rev 7 after a review of its layout: same circuit and outline, plus four test pads; what changed is in doc/design-calculations.md, section 16.
 Coordinates below are board coordinates in mm (origin at the top left corner of the board's bounding box, y down), always as seen from the front, also for
 parts on the back; the page offset OX, OY is added at the end.  Net names as on the schematic labels; on the PCB every net except GND gets a leading '/'."""
 OX, OY = 100.0, 100.0
@@ -213,31 +214,39 @@ part("C92", "100p", C0603, {"1": "GND", "2": "X_RX"}, "C14858")
 part("R72", "470R", R0603, {"1": "EXP_RX", "2": "X_RX"}, "C23179")
 part("R73", "470R", R0603, {"1": "EXP_TX", "2": "X_TX"}, "C23179")
 part("C93", "100p", C0603, {"1": "GND", "2": "X_TX"}, "C14858")
+# ---------------------------------------------------------------- test pads: bare round pads of 1 mm on the front, no part.  Their names are on the assembly drawing
+for _r, _n, _t in (("TP1", "GND", "ground"), ("TP2", "+3V3", "3.3 V"), ("TP3", "VRAD", "output of the radio converter, before the eFuse"), ("TP4", "VBUS_F", "USB voltage behind the fuse")):
+    part(_r, _n.lstrip("+"), ("TestPoint", "TestPoint_Pad_D1.0mm"), {"1": _n}, "", "Connector:TestPoint", "test pad for " + _t + ", no part")
 for i in range(len(HOLES)): part("H%d" % (i + 1), "M2.5", ("MountingHole", "MountingHole_2.7mm_M2.5"), {}, "", "Mechanical:MountingHole", "no part")
 
 # ---------------------------------------------------------------- printed text: side, text, x, y (centre), height, angle, width of the letters against their height.  The stitching vias keep out of it (route.py)
-TEXT = [("F", led[7], 27.45 + 2.7 * i, 2.7, 0.8, 0, 1) for i, led in enumerate(LEDS)] + [
-    ("F", "BOOT", 42.9, 9.9, 0.8, 0, 1), ("F", "OmniPTT r7", 46.35, 12.65, 0.8, 0, 0.9), ("F", "I2C", 9.8, 25.2, 0.8, 0, 1), ("F", "SER", 17.2, 24.85, 0.8, 0, 1),
-    # names of the plug lands: beside or above the land
-    ("F", "SPK", 45.75, 15.5, 0.8, 90, 1), ("F", "TXD", 47.75, 20.65, 0.8, 0, 1), ("F", "2.5 mm", 47.7, 21.95, 0.8, 0, 1), ("F", "3.5 mm", 47.7, 23.2, 0.8, 0, 1), ("F", "PT2", 48.25, 24.55, 0.8, 0, 1), ("F", "MIC", 45.75, 28.4, 0.8, 90, 1),
-    ("B", "2.5: GND", 46.7, 19.6, 0.8, 0, 1), ("B", "BRIONIX", 46.7, 21.9, 1.1, 0, 0.95), ("B", "3.5: PTT", 46.7, 24.2, 0.8, 0, 1),
-    ("B", "OmniPTT rev 7   MIT License", 34.0, 30.8, 0.8, 0, 1), ("B", "USB-C PD 9-20 V", 17.8, 1.25, 0.8, 0, 1),
-    ("B", "Inspired by the AIOC", 24.75, 19.3, 0.8, 90, 0.8), ("B", "by S. Kueppers", 25.95, 21.85, 0.8, 90, 0.8)] + [
-    ("B", name, TB[0] + 2.54 * i - (0.45 if i == 7 else 0), 26.9, 0.8, 0, 0.8) for i, name in enumerate(TB_LABELS)]
+# All printed text is 1 mm high with strokes of 0.16 mm, the smallest JLCPCB prints legibly; where room is short the letters are narrower, not lower.
+TEXT = [("F", led[7], 27.45 + 2.7 * i, 2.5, 1.0, 0, 0.7) for i, led in enumerate(LEDS)] + [
+    ("F", "BOOT", 42.8, 10.2, 1.0, 0, 0.9), ("F", "OmniPTT r8", 46.35, 12.62, 1.0, 0, 0.75), ("F", "I2C", 10.1, 24.78, 1.0, 0, 1), ("F", "SER", 17.25, 24.78, 1.0, 0, 1),
+    # names of the plug lands: beside or between the lands
+    ("F", "SPK", 45.3, 15.5, 1.0, 90, 1), ("F", "TXD", 47.3, 20.85, 1.0, 0, 0.9), ("F", "2.5/3.5", 47.3, 22.62, 1.0, 0, 0.8), ("F", "PT2", 47.3, 24.4, 1.0, 0, 0.9),      # "2.5/3.5": the 2.5 mm plug above this line, the 3.5 mm plug below
+    ("F", "MIC", 45.6, 27.9, 1.0, 90, 1),
+    ("B", "2.5: GND", 46.7, 19.8, 1.0, 0, 0.8), ("B", "BRIONIX", 46.7, 21.9, 1.1, 0, 0.95), ("B", "3.5: PTT", 46.7, 24.0, 1.0, 0, 0.8),
+    ("B", "OmniPTT rev 8", 8.1, 9.2, 1.0, 90, 0.8), ("B", "MIT License", 9.5, 9.2, 1.0, 90, 0.8), ("B", "USB-C PD 9-20 V", 17.8, 1.5, 1.0, 0, 0.8),
+    ("B", "INSPIRED BY THE", 24.45, 22.7, 1.0, 90, 0.68), ("B", "AIOC, S. KUEPPERS", 25.95, 22.7, 1.0, 90, 0.6)] + [
+    # names of the terminal's contacts, below the pins (the row above them carries the microphone filter)
+    ("B", name, TB[0] + 2.54 * i - (0.55 if i == 7 else 0), 30.55, 1.0, 0, 0.6 if i == 7 else 0.7) for i, name in enumerate(TB_LABELS)]
 # ---------------------------------------------------------------- copper areas (net, layer, corners); F top, P second inner layer, B bottom.  The rest of every layer is ground.
 # They carry up to 3 A, and the power parts lose their heat through them.
 AREAS = [
-    ("VBUS_USB", "B", [(15.35, 26.85), (16.1, 26.85), (16.1, 28.05), (16.9, 28.05), (16.9, 30.05), (15.35, 30.05)]),                                     # supply pads of the USB socket -> fuse
-    ("VBUS_USB", "P", [(15.35, 26.85), (19.75, 26.85), (19.75, 28.9), (15.35, 28.9)]),
-    ("VBUS_F", "B", [(18.25, 28.25), (20.3, 28.25), (20.5, 28.05), (22.45, 28.05), (22.45, 24.4), (23.65, 24.4), (23.65, 29.6), (20.9, 29.6), (20.75, 29.9), (18.25, 29.9)]),       # fuse -> bead of the converter
-    ("VBUS_F", "F", [(21.95, 23.1), (23.95, 23.1), (23.95, 25.7), (21.95, 25.7)]),
-    ("VIN_RAD", "F", [(21.95, 20.0), (24.15, 20.0), (24.15, 19.65), (26.05, 19.65), (26.05, 20.55), (29.3, 20.55), (29.3, 22.85), (26.4, 22.85), (26.4, 22.1), (24.0, 22.1), (24.0, 21.45), (21.95, 21.45)]),
-    ("VIN_RAD", "B", [(26.4, 21.6), (29.3, 21.6), (29.3, 22.9), (26.4, 22.9)]),                                                                    # -> second input capacitor
-    ("REG_SW", "F", [(33.0, 19.3), (38.6, 19.3), (38.6, 23.5), (36.15, 23.5), (36.15, 20.3), (33.0, 20.3)]),                                         # switch node, kept small
-    ("VRAD", "F", [(33.0, 15.68), (36.4, 15.68), (36.4, 16.3), (44.75, 16.3), (44.75, 23.65), (41.9, 23.65), (41.9, 18.7), (35.7, 18.7), (35.7, 17.55), (33.8, 17.55), (33.8, 17.0), (33.3, 16.5), (33.3, 16.02), (33.0, 16.02)]),
-    ("RAD_SW", "F", [(30.8, 16.2), (30.45, 16.2), (30.45, 14.7), (28.6, 14.7), (28.6, 17.5), (30.45, 17.5), (30.45, 16.5), (30.8, 16.5)]),               # out of the eFuse ...
-    ("RAD_SW", "B", [(28.6, 14.85), (29.6, 14.85), (29.6, 14.0), (30.7, 14.0), (30.7, 14.85), (31.45, 14.85), (31.45, 17.55), (28.6, 17.55)]),       # ... to its capacitor, diode and bead
-    ("RAD_OUT", "B", [(25.2, 15.4), (27.3, 15.4), (27.3, 17.6), (26.15, 18.75), (26.15, 29.6), (24.05, 29.6), (24.05, 18.6), (25.2, 17.45)]),           # bead -> terminal
+    # supply pads of the USB socket -> fuse.  Nothing of this net lies under the socket on the front: three vias behind the left pair of pads and two behind the right
+    # pair; the right pair crosses on the inner layer, and the back carries it past the socket's locating peg to the fuse
+    ("VBUS_USB", "B", [(14.2, 24.3), (16.15, 24.3), (16.15, 28.95), (16.9, 28.95), (16.9, 31.0), (15.4, 31.0), (15.4, 28.3), (15.25, 28.3), (15.25, 26.2), (14.2, 26.2)]),
+    ("VBUS_USB", "P", [(14.2, 24.2), (16.1, 24.2), (16.1, 25.55), (19.55, 25.55), (19.55, 24.45), (20.9, 24.45), (20.9, 26.45), (19.8, 26.45), (19.8, 27.6), (15.3, 27.6), (15.3, 26.45), (14.2, 26.45)]),
+    ("VBUS_F", "B", [(18.3, 29.05), (19.25, 29.05), (19.25, 27.85), (22.6, 27.85), (22.6, 24.4), (23.5, 24.4), (23.5, 29.6), (20.3, 29.6), (20.3, 30.95), (18.3, 30.95)]),          # fuse -> bead of the converter
+    ("VBUS_F", "F", [(20.95, 23.1), (23.0, 23.1), (23.0, 24.3), (23.75, 24.3), (23.75, 25.7), (22.45, 25.7), (22.45, 24.45), (20.95, 24.45)]),
+    ("VIN_RAD", "F", [(21.0, 20.0), (23.05, 20.0), (23.05, 21.05), (25.2, 21.05), (25.2, 20.65), (28.35, 20.65), (28.35, 22.95), (26.65, 22.95), (26.65, 23.5), (25.6, 23.5), (25.6, 23.85), (23.3, 23.85), (23.3, 22.1), (21.0, 22.1)]),     # under the bead and under the first input capacitor
+    ("VIN_RAD", "B", [(25.95, 22.1), (28.75, 22.1), (28.75, 23.75), (25.95, 23.75)]),                                                             # -> second input capacitor
+    ("REG_SW", "F", [(32.05, 19.3), (37.9, 19.3), (37.9, 23.5), (35.45, 23.5), (35.45, 20.3), (32.05, 20.3)]),                                    # switch node, kept small
+    ("VRAD", "F", [(33.0, 15.38), (36.4, 15.38), (36.4, 16.3), (44.05, 16.3), (44.05, 23.65), (41.2, 23.65), (41.2, 18.7), (35.7, 18.7), (35.7, 17.55), (33.8, 17.55), (33.8, 16.7), (33.3, 16.2), (33.3, 15.72), (33.0, 15.72)]),
+    ("RAD_SW", "F", [(30.8, 15.9), (30.45, 15.9), (30.45, 14.7), (28.6, 14.7), (28.6, 15.4), (28.3, 15.4), (28.3, 17.5), (30.45, 17.5), (30.45, 16.2), (30.8, 16.2)]),               # out of the eFuse ...
+    ("RAD_SW", "B", [(28.6, 14.85), (29.6, 14.85), (29.6, 13.8), (30.7, 13.8), (30.7, 14.85), (31.45, 14.85), (31.45, 17.55), (28.3, 17.55), (28.3, 15.4), (28.6, 15.4)]),       # ... to its capacitor, diode and bead
+    ("RAD_OUT", "B", [(25.2, 15.4), (27.3, 15.4), (27.3, 17.0), (25.75, 18.55), (25.75, 29.6), (23.9, 29.6), (23.9, 18.3), (25.2, 17.0)]),             # bead -> terminal
     ("+3V3", "P", [(7.3, 14.2), (24.0, 14.2), (26.7, 11.5), (26.7, 5.9), (31.3, 5.9), (31.3, 11.3), (39.0, 11.3), (39.0, 13.6), (27.6, 13.6), (25.0, 16.2), (10.2, 16.2), (10.2, 19.8), (7.3, 19.8)]),
 ]
 assert {p["ref"] for p in P} == set(PLACE), {p["ref"] for p in P} ^ set(PLACE)

@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Brionix OmniPTT rev 7 (same circuit as rev 6): RF attenuation of the filters in the radio lines and in the radio supply, and the audio-band
+"""Brionix OmniPTT rev 8 (same circuit as rev 6 and 7): RF attenuation of the filters in the radio lines and in the radio supply, and the audio-band
 response of both audio paths.  Runs ngspice (AC analysis)."""
 import subprocess, re, math
 def ac(netlist, node, freqs):

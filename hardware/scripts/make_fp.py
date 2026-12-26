@@ -17,6 +17,8 @@ ep.SetLocalSolderPasteMarginRatio(-0.1)                         # a little less 
 f.Add(ep)
 f.SetFPID(pcbnew.LIB_ID("omniptt", NAME)); f.SetDescription("ESSOP-10 with exposed pad, 3.9 x 4.9 mm, pitch 1 mm (WCH CH224A)")
 ms = f.Models(); m = ms.pop(); m.m_Filename = "${KICAD6_3DMODEL_DIR}/Package_SO.3dshapes/" + NAME + ".wrl"; ms.push_back(m)   # the model with the pad (in KiCad 8 and later)
+for g in f.GraphicalItems():                                   # the library draws the outline 0.12 mm wide; JLCPCB prints 0.15 mm and up
+    if g.GetLayer() == pcbnew.F_SilkS and g.GetClass() == "MGRAPHIC" and g.GetWidth() < MM(0.15): g.SetWidth(MM(0.15))
 pcbnew.FootprintSave(dst, f)
 print("footprint written:", os.path.join(dst, NAME + ".kicad_mod"))
 
@@ -54,7 +56,7 @@ for num, sx, sy in (("2", -1, -1), ("3", -1, 1), ("8", 1, 1), ("9", 1, -1)):
 b += pad("5", -0.25, 0, 0.3, 2.4, extra=" (solder_paste_margin_ratio -0.08)")
 b += pad("6", 0.25, 0, 0.3, 2.4, extra=" (solder_paste_margin_ratio -0.08)")
 b += rect("F.Fab", -1, -1, 1, 1, 0.1) + rect("F.CrtYd", -1.45, -1.45, 1.45, 1.45)
-b += line("F.SilkS", -1.5, -1.25, -1.5, -1.6, 0.12) + line("F.SilkS", -1.5, -1.6, -1.15, -1.6, 0.12)        # pin 1 corner
+b += line("F.SilkS", -1.5, -1.25, -1.5, -1.6, 0.15) + line("F.SilkS", -1.5, -1.6, -1.15, -1.6, 0.15)        # pin 1 corner
 b += '  (fp_text user "${REFERENCE}" (at 0 0) (layer "F.Fab") (effects (font (size 0.6 0.6) (thickness 0.09))))\n'       # for the assembly drawing
 write(n, b + ")\n")
 
@@ -67,7 +69,7 @@ write(n, b + ")\n")
 n = "K1_Plug_Lands_AIOC"
 F = '"F.Cu" "F.Mask"'; B = '"B.Cu" "B.Mask"'
 b = head(n, "Solder lands for a 2.5 mm and a 3.5 mm jack plug on the board edge (K1 / Kenwood two-pin), geometry of the AIOC", (-9, 9.5))
-b += pad("1", -2.15, 2.25, 3.7, 4.0, F) + pad("2", -2.65, 5.75, 4.7, 2.0, F) + pad("4", -2.15, 14.0, 3.7, 4.0, F) + pad("5", -2.65, 17.475, 4.7, 1.95, F)
+b += pad("1", -2.2, 2.25, 3.6, 4.0, F) + pad("2", -2.7, 5.75, 4.6, 2.0, F) + pad("4", -2.2, 14.0, 3.6, 4.0, F) + pad("5", -2.7, 17.425, 4.6, 1.85, F)      # they end 0.4 mm before the edges
 b += pad("3", -4.25, 2.75, 5.5, 5.5, B) + pad("6", -4.25, 14.5, 5.5, 5.5, B)
 b += rect("F.Fab", -7.0, 0, 0, 18.5, 0.1) + rect("F.CrtYd", -5.15, -0.1, 0, 18.85)
 write(n, b + ")\n")

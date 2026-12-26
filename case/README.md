@@ -1,4 +1,4 @@
-# Case for the OmniPTT (revision 7 board)
+# Case for the OmniPTT (revision 7 and 8 boards)
 
 A tray and a lid that follow the outline of the board, held together by two screws that also clamp the board.
 Both parts print without supports.
@@ -59,8 +59,8 @@ Roughly 25 minutes of printing and 10 g of filament: an estimate, not a slicer r
 ## What was checked
 
 - `omniptt_case.py` builds the case from the same numbers as the board (outline, holes, positions and heights of the
-  module, USB-C socket, terminal, the two inductors, expansion sockets, lights and button, the parts on the back and the
-  solder joints that stick out there) and intersects tray and lid with those parts: no overlap anywhere, and tray and lid
+  module, USB-C socket, terminal, the two inductors, expansion sockets, lights and button, every part on the back by its own outline (`board_parts.py`, written from the board file by
+  `hardware/scripts/case_parts.py`) and the solder joints that stick out there) and intersects tray and lid with those parts: no overlap anywhere, and tray and lid
   do not overlap each other.
 - All four parts are closed solids; both 3MF files contain two objects lying on the plate.
 - Looked at in renders with the board inside, from above, from the radio side and opened.

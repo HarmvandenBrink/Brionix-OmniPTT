@@ -5,7 +5,7 @@ from shapely.geometry import Polygon, LineString, Point, box as sbox
 from shapely.ops import unary_union
 mm = pcbnew.ToMM; MM = pcbnew.FromMM
 LAY = {pcbnew.F_Cu: 1, pcbnew.In2_Cu: 2, pcbnew.B_Cu: 4}; BACK = {0: pcbnew.F_Cu, 1: pcbnew.In2_Cu, 2: pcbnew.B_Cu}
-CLR, VIA, DRILL, HOLE2HOLE, EDGE, GRID = 0.155, 0.5, 0.3, 0.25, 0.3, 0.05
+CLR, VIA, DRILL, HOLE2HOLE, EDGE, GRID = 0.155, 0.5, 0.3, 0.25, 0.4, 0.05
 WIDTHS = [0.15, 0.2, 0.25, 0.3, 0.4, 0.5]
 class Router:
     def __init__(self, board, outline, bbox):

@@ -15,3 +15,4 @@ $PY "$S/build_sch.py" "$N.kicad_sch" omniptt.kicad_sym
 kicad-cli sch export netlist --format kicadsexpr -o "$W/$N.net" "$N.kicad_sch" > /dev/null
 $PY "$S/cmp_net.py" "$W/$N.net" "$N.kicad_pcb"
 $PY "$S/make_production.py" "$N.kicad_pcb" production
+$PY "$S/case_parts.py" "$N.kicad_pcb" ../case/board_parts.py

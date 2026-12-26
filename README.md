@@ -37,12 +37,15 @@ of. [NOTICE.md](NOTICE.md) has the origin, the credits and the licences.
 | Network | 2.4 GHz Wi-Fi; found as `https://omniptt.local` |
 | Updates | Firmware upload from the settings page, with automatic return to the previous version if the new one does not come up |
 | Expansion | Two small sockets for later additions: I2C in the pin order of Qwiic and STEMMA QT boards, and a serial port (for a GPS receiver, for example). The firmware does not use them yet |
-| Board | 44.1 × 32 mm (50.4 × 32 mm with the module's antenna, which hangs over the edge), four layers, 1.2 mm, 127 parts on both sides, two M2.5 holes |
+| Board | 44.1 × 32 mm (50.4 × 32 mm with the module's antenna, which hangs over the edge), four layers, 1.2 mm, 127 parts on both sides and four test pads, two M2.5 holes |
 | Case | Printable, 54 × 36 × 12 mm, see [`case`](case) |
 
-**Revision 7 or 6.** This is revision 7, the small one. Revision 6 has the same circuit on a board of 52.7 × 47 mm with all
+**Revision 8, 7 or 6.** This is revision 8, the small one: revision 7 after a review of its layout, with the same circuit,
+the same parts and the same outline (what changed and what did not: section 16 of the
+[design calculations](doc/design-calculations.md)). Revision 6 has the same circuit on a board of 52.7 × 47 mm with all
 parts on the front and two layers: $38 cheaper per order, cooler, and easier to measure and to change, which counts for a
-first board. The firmware is the same for both. Revision 6 is in the history of this repository, as commit `72ae7c2`.
+first board. The firmware is the same for all three. Revisions 6 and 7 are in the history of this repository, as commits
+`72ae7c2` and `5bb5a4e`.
 
 ## How it works
 
@@ -183,7 +186,7 @@ the order of soldering:
 1. Cut the sleeve lugs of both plugs so that they will end about 6 mm from the board edge: that keeps them on their
    lands, and the one of the 3.5 mm plug short of pin 8.
 2. Solder the tip and ring lugs of both plugs on the front, while the terminal is not yet in the way. Keep the solder on the
-   lands: 0.8 mm beside the TXD land is a contact of the coil L2, and that carries the radio's supply voltage.
+   lands: 1.5 mm beside the TXD land is a contact of the coil L2, and that carries the radio's supply voltage.
 3. Solder the terminal.
 4. Solder the two sleeve lugs on the back last: done earlier, the solder on the 3.5 mm plug's land can close the hole
    of pin 8.
@@ -213,6 +216,10 @@ sensor BH1750, for example) cannot join. The two signal pins of J4 can also be u
 inputs. This firmware does not use the sockets yet.
 
 **Button BOOT**: hold while plugging in USB to force flashing mode. Hold for 5 seconds while running to erase all settings.
+
+**Test pads.** Four bare round pads of 1 mm on the front, without a name printed beside them (they are named on the
+[assembly drawing](doc/img/board-assembly.png)): TP1 ground and TP2 3.3 V below the I2C socket, TP3 the output of the radio's
+converter between the capacitors C41 and C105, TP4 the USB voltage behind the fuse, left of the bead FB3.
 
 **Lights** (along the top edge)
 
@@ -409,18 +416,19 @@ and [the notes of the Ferrite firmware](https://github.com/FerriteFW/docs/blob/m
 | Checked | Result |
 |---|---|
 | Board against KiCad design rules | No unconnected nets, no clearance or short-circuit errors. Remaining reports are inside the USB socket's library footprint and remarks on silkscreen and on courtyards, which overlap because the parts stand closer than KiCad's library foresees (`hardware/drc-report.txt`) |
-| Distances between parts | Measured by script against JLCPCB's page on the smallest distances: all kept, except three parts at the eFuse (0.8 to 1.0 mm instead of 1.0 mm) |
-| Board against schematic | 127 parts, 373 pads: identical. Also compared with revision 6, pad by pad: the same connections, values and order numbers |
+| Distances between parts | Measured by script against JLCPCB's page on the smallest distances: all kept |
+| Board against schematic | 127 parts and four test pads, 377 pads: identical. Also compared with revision 7, pad by pad: the same connections, values and footprints, plus the test pads |
+| Board against JLCPCB's published limits, and its layout | Revision 7 was reviewed by script and by eye: holes, rings, distances of holes, copper, solder mask and print, the room around hand-soldered parts, the loops of both converters, the supply paths and what runs under the coils. Revision 8 is the answer to that list, and the same checks were run on it again; what was left as it was is named in section 16 of the design calculations |
 | Supply, the radio's converter and its voltage setting, eFuse, 3.3 V converter, measurements, audio levels, lights, expansion lines, heat | Calculated from the datasheets, the resistance of the supply paths from the board file; see the design calculations (`doc/sim/calc.py` and `paths.py` repeat the numbers) |
 | RF filters on the radio lines, and the eFuse opening on a short circuit | Simulated (ngspice), see the design calculations |
 | Part numbers and stock | All 43 read in JLCPCB's parts library on 22 December 2026: name, value, class and stock. All were in stock |
-| Order files at JLCPCB | Those of revision 5 were uploaded on 14 December 2026: all part types were matched to the parts meant, and in the placement preview every part with a pin 1 or a polarity lay the right way round on its pads. Those of revision 7 come from the same script, with four layers and parts on the back for the first time, and have **not** been uploaded |
+| Order files at JLCPCB | Those of revision 5 were uploaded on 14 December 2026: all part types were matched to the parts meant, and in the placement preview every part with a pin 1 or a polarity lay the right way round on its pads. Those of revision 8 come from the same script, with four layers and parts on the back for the first time, and have **not** been uploaded: whether the parts on the back lie the right way round is only seen in that preview |
 | Firmware | Compiles without warnings with ESP-IDF 5.5.6 for the ESP32-S3 (binary about 1.1 MB); GCC's static analyzer reports nothing |
 | Firmware web part, certificate, the radio's voltage and supervision, lights, second PTT and programming mode | 163 checks pass on a PC build with a simulated radio, converter, eFuse and codec and seven kinds of charger, including a CHIRP-style download and upload against a simulated UV-5R (`firmware/host_test`) |
 | The pages in a real browser | 40 checks pass in headless Chrome against that PC build, and 28 more for APRS and pictures at the size of a phone |
 | APRS and SSTV | 57 checks pass on a PC against other programs: packets to and from Direwolf, pictures compared with the encoder PySSTV, with noise, lost audio, a wrong clock and a mistuned receiver (`firmware/host_test`) |
 | HTTPS and the certificate | 16 checks pass on an emulated ESP32-S3 (QEMU): only a device with the certificate installed trusts the board, Chrome included; four users at once; a new certificate (`firmware/qemu_test`) |
-| Revision 7 as a real board | **Not built yet**, nor revision 6 with the same circuit. Voltages, currents and heat are calculated, not measured. How much noise the new converter adds to what the radio hears is unknown |
+| Revision 8 as a real board | **Not built yet**, nor revisions 6 and 7 with the same circuit. Voltages, currents and heat are calculated, not measured. How much noise the new converter adds to what the radio hears is unknown |
 | iPhone, RT-950 Pro and its adapter | Not tried. The certificate follows Apple's published requirements; the connection follows the documents named above |
 | Case | Tray and lid intersected with the board and its tall parts by script: no overlap |
 

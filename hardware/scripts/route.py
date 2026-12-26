@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Brionix OmniPTT rev 7: route the board.   usage: route.py <unrouted.kicad_pcb> <routed.kicad_pcb>
+"""Brionix OmniPTT rev 8: route the board.   usage: route.py <unrouted.kicad_pcb> <routed.kicad_pcb>
 What carries current or switches fast is laid by hand below, on top of the copper areas of design.py: the way from the USB socket through the fuse, the vias of the
 radio supply, both converters and the current limit.  Everything else is the work of the router (router.py, rcore.c), and so are the ground vias next to the pads.
 Then come second ground vias at the power parts and vias that stitch the ground areas together.
@@ -16,35 +16,63 @@ N = lambda n: n if n == "GND" else "/" + n
 def t(net, pts, w, layer=TOP): r.track(N(net), [(OX + x, OY + y) for x, y in pts], w, layer)
 def via(net, x, y): r.via(N(net), OX + x, OY + y)
 # ---------------------------------------------------------------- laid by hand
-# USB socket: the two pairs of supply pads go down to vias (past the socket's locating pegs, which leave 0.38 mm), are joined on the inner layer and come up at the fuse
-for x, s in ((15.2, 1), (19.9, -1)):
-    t("VBUS_USB", [(x, 26.0), (x, 26.42), (x + 0.27 * s, 26.98), (x + 0.5 * s, 27.2)], 0.35); t("VBUS_USB", [(x + 0.5 * s, 27.2), (x + 0.5 * s, 27.8)], 0.5)
-    via("VBUS_USB", x + 0.5 * s, 27.2); via("VBUS_USB", x + 0.5 * s, 27.8)
+IN2 = pcbnew.In2_Cu
+# USB socket: the two pairs of supply pads go up to vias behind the socket, three and two.  Nothing of this net lies under the socket on the front; the areas of design.py
+# join the two groups on the inner layer and carry the current on the back to the fuse
+t("VBUS_USB", [(15.15, 25.8), (15.15, 24.85)], 0.5); t("VBUS_USB", [(14.6, 24.85), (15.15, 24.85), (15.7, 24.6)], 0.5)
+for x, y in ((14.6, 24.85), (15.15, 24.85), (15.7, 24.6)): via("VBUS_USB", x, y)
+t("VBUS_USB", [(19.95, 25.8), (19.95, 24.85), (20.5, 24.85)], 0.5)
+for x in (19.95, 20.5): via("VBUS_USB", x, 24.85)
 # from layer to layer in the areas of the radio supply
-for x in (22.7, 23.35):
+for x in (22.75, 23.4):
     for y in (24.75, 25.35): via("VBUS_F", x, y)
-for y in (22.05, 22.6): via("VIN_RAD", 26.7, y)
-for x in (28.9, 29.5, 30.1): via("RAD_SW", x, 15.15)
+for y in (22.45, 23.05): via("VIN_RAD", 26.2, y)
+for x, y in ((28.9, 15.12), (29.5, 15.12), (30.1, 15.12), (28.6, 15.9), (28.6, 16.55), (28.6, 17.2)): via("RAD_SW", x, y)
 via("RAD_OUT", 24.5, 24.9); t("RAD_OUT", [(24.5, 24.9), (25.3, 24.9)], 0.5)
 via("GND", 21.5, 8.25); via("GND", 21.5, 8.95)                                                                # in the ground pad of the codec
-# converter of the radio supply: boot capacitor and internal supply
-t("REG_BOOT", [(33.825, 21.165), (35.475, 21.305)], 0.3); t("REG_VCC", [(33.825, 22.435), (35.475, 22.5)], 0.3)
-# current limit of the eFuse: the resistor stands below its pin; a via takes the line to the filter on the back
-t("ILM", [(32.125, 17.0), (32.125, 17.6), (32.525, 18.1)], 0.2); t("ILM", [(32.7, 18.0), (33.2, 17.5), (33.3, 17.5)], 0.2); via("ILM", 33.3, 17.5)
+for y in (14.2, 15.0, 15.8): via("GND", 45.15, y)                                                                # in the land of the 2.5 mm plug's sleeve: the radio's audio ground
+# audio to the radio's microphone input: from the codec's coupling capacitor along the row of capacitors, between the pads of the output bead and through the
+# board; on the inner layer it passes the radio converter under that chip's ground pad, between its two rows of cooling vias, and comes up at the divider in the
+# row under the terminal.  At line level until there, and not under a coil, a switch node or an input capacitor
+t("TXA", [(22.4, 13.6), (22.4, 14.2), (22.7, 14.5), (26.9, 14.5), (27.8, 15.4), (27.8, 17.9)], 0.2, BOT); via("TXA", 27.8, 17.9)
+t("TXA", [(27.8, 17.9), (28.2, 18.3), (29.875, 18.3), (30.175, 18.6), (30.175, 24.8), (28.75, 26.225), (28.75, 27.05)], 0.2, IN2); via("TXA", 28.75, 27.05)
+t("TXA", [(28.75, 27.05), (28.75, 25.7)], 0.2, BOT)
+# current measurement: from its filter capacitor at the module's pin through the board and along the back to the resistor at the eFuse, south of the audio line's via
+t("ISENSE", [(27.0, 16.6), (27.0, 18.1)], 0.2); via("ISENSE", 27.0, 18.1); t("ISENSE", [(27.0, 18.1), (27.35, 18.45), (29.7, 18.45)], 0.2, BOT)
+# the radio's loudspeaker line: from its land under the last output capacitor through the board, then on the inner layer between the coil and the plug lands down to
+# the terminal; the filter beside the land hangs on the via.  Not under the coil and not under the switch node
+t("K_SPK", [(46.6, 16.6), (45.2, 16.6), (44.5, 15.9), (42.55, 15.85)], 0.2); via("K_SPK", 42.55, 15.85)
+t("K_SPK", [(42.55, 15.85), (43.3, 16.6), (44.2, 17.5), (44.2, 26.3), (43.45, 27.05), (36.1, 27.05), (35.7, 27.7)], 0.2, IN2)
+# supply of the 3.3 V converter, last part: from the divider of the USB voltage up the back, through the board beside the codec, 0.8 mm wide on the inner layer
+# (under the codec's ground pad) and on the front past the test pad to the bead
+t("VBUS_F", [(15.95, 14.05), (17.6, 12.4), (17.6, 11.25), (18.95, 9.9)], 0.5, BOT); via("VBUS_F", 18.95, 9.9)
+t("VBUS_F", [(18.95, 9.9), (18.95, 9.55), (23.0, 5.5), (26.65, 5.5), (26.85, 5.3)], 0.8, IN2); via("VBUS_F", 26.85, 5.3)
+t("VBUS_F", [(26.85, 5.3), (27.5, 4.65), (29.6, 4.65)], 0.5)
+# converter of the radio supply: ground vias right at its ground pin (the second input capacitor has its ground end under them on the back), boot capacitor and internal supply
+for x in (26.75, 27.4, 28.05): via("GND", x, 19.05); t("GND", [(x, 19.05), (x, 19.9)], 0.4); t("GND", [(x, 19.05), (x, 19.9)], 0.4, BOT)
+t("REG_BOOT", [(32.875, 21.165), (34.525, 21.305)], 0.3); t("REG_VCC", [(32.875, 22.435), (34.525, 22.5)], 0.3)
+# current limit of the eFuse: the resistor stands below its pin; a via takes the line to the filter on the back.  A ground via right at the eFuse's ground pin
+t("ILM", [(32.125, 16.7), (32.125, 17.1), (32.5, 17.5), (32.5, 18.0)], 0.2); t("ILM", [(32.7, 18.0), (33.2, 17.5), (33.3, 17.5)], 0.2); via("ILM", 33.3, 17.5)
+via("GND", 31.675, 17.45); t("GND", [(31.675, 16.8), (31.675, 17.45)], 0.25)
 via("GND", 35.05, 18.35); t("GND", [(34.2, 18.35), (35.05, 18.35)], 0.4)
 # 3.3 V converter (arrangement of rev 2): input capacitors, switch node and boot capacitor as short as the parts allow, feedback away from the switch node
 t("VIN_BUCK", [(37.9, 6.2), (37.9, 4.45)], 0.5); t("VIN_BUCK", [(38.037, 8.75), (38.037, 6.25)], 0.4)
 t("GND", [(35.9, 6.2), (35.9, 4.45)], 0.5); t("GND", [(35.763, 7.8), (35.763, 6.2)], 0.4)
-t("BUCK_SW", [(35.763, 8.75), (34.05, 8.75)], 0.5); t("BUCK_SW", [(35.425, 12.275), (34.05, 12.275), (34.05, 10.25)], 0.3); t("BUCK_BST", [(35.763, 9.7), (35.763, 10.1), (35.5, 10.5)], 0.3)
+t("BUCK_SW", [(35.763, 8.75), (33.85, 8.75)], 0.5); t("BUCK_SW", [(35.425, 12.375), (33.85, 12.375), (33.85, 10.25)], 0.3); t("BUCK_BST", [(35.763, 9.7), (35.763, 10.1), (35.5, 10.6)], 0.3)
 t("BUCK_FB", [(38.037, 9.7), (38.04, 10.8)], 0.25); t("BUCK_FB", [(36.8, 10.85), (38.04, 10.8)], 0.25); t("BUCK_FB", [(38.04, 10.8), (38.4, 11.15), (38.7, 11.6), (39.1, 12.3), (39.35, 12.45)], 0.2)
-t("+3V3", [(30.35, 7.65), (28.75, 7.65)], 0.6); t("+3V3", [(30.35, 9.85), (28.75, 9.85)], 0.6); via("+3V3", 28.75, 8.75); t("+3V3", [(28.75, 7.65), (28.75, 9.85)], 0.5)
-for x in (30.0, 30.7):                                                                                        # from the coil down to the 3.3 V area
+t("+3V3", [(30.15, 7.65), (28.75, 7.65)], 0.6); t("+3V3", [(30.15, 9.85), (28.75, 9.85)], 0.6); via("+3V3", 28.75, 8.75); t("+3V3", [(28.75, 7.65), (28.75, 9.85)], 0.5)
+for x in (29.8, 30.5):                                                                                        # from the coil down to the 3.3 V area
     for y, y1 in ((6.35, 7.0), (11.15, 10.5)): via("+3V3", x, y); t("+3V3", [(x, y), (x, y1)], 0.5)
-# no tracks on the back where the ribs of the case touch the board, none on either side under the posts at the screws, and none on the top layer under the two coils
+# no tracks on the back where the ribs of the case touch the board, none on either side under the posts at the screws, none on the top layer under the two coils and
+# none on the inner layer under either coil (under the left half of the 3.3 V coil lies the 3.3 V area); under the shell of the USB socket the top layer carries ground only
 rect = lambda x0, y0, x1, y1: [(OX + x0, OY + y0), (OX + x1, OY + y0), (OX + x1, OY + y1), (OX + x0, OY + y1)]
 for z in ((6.3, 0, 45.4, 0.95), (6.3, 0, 7.25, 26.0), (44.5, 5.8, 45.4, 9.5), (23.9, 31.05, 48.5, 32), (46.3, 20.7, 48.9, 23.1)): r.keepouts.append((4, rect(*z), 0, -10))
 for x, y in D.HOLES: r.keepouts.append((7, [(OX + x + 2.8 * math.cos(k * math.pi / 8), OY + y + 2.8 * math.sin(k * math.pi / 8)) for k in range(16)], 0, -10))
-for z in ((36.9, 18.5, 44.1, 25.1), (29.7, 6.2, 34.7, 11.3)): r.keepouts.append((1, rect(*z), 0, -10))
+for z in ((36.2, 18.5, 43.4, 25.1), (29.5, 6.2, 34.5, 11.3)): r.keepouts.append((1, rect(*z), 0, -10))
+r.keepouts.append((2, rect(36.15, 18.35, 43.25, 25.05), 0, -10))
+r.keepouts.append((2, rect(31.3, 6.2, 34.5, 11.3), 0, -10))
+r.keepouts.append((4, rect(29.5, 9.85, 34.5, 11.3), 0, -10))                           # on the back the lower third under the 3.3 V coil stays free as well; the PTT stage stands under the rest
+r.keepouts.append((1, rect(13.8, 27.15, 21.3, 32.0)))                               # from the locating pegs forward; the bridge between the two D- pads lies behind them, as on the AIOC
 
 # ---------------------------------------------------------------- the router
 WIDTH = {"VIN_BUCK": 0.5, "VBUS_USB": 0.5, "RAD_SW": 0.5, "RAD_OUT": 0.5, "+3V3": 0.3, "+3V3A": 0.3, "GND": 0.3, "VBUS_F": 0.3}
@@ -54,7 +82,7 @@ def width(net, ref, pad):
     return 0.2 if ref in ("U5", "U9", "J1") else w                              # fine-pitch pads
 r.viapads |= {("J5", "3"), ("U7", "11"), ("U5", "21"), ("U10", "9"), ("U1", "41")}      # vias allowed: the plug's ground land and the pads under the chips
 area = [i for i in r.items() if i["ref"] == "area" and i["net"] == "/+3V3"][0]
-r.order = 2                                                                      # of seven orders tried, this one gave the fewest corners and nearly the shortest tracks
+r.order = 0                                                                      # of the seven orders, this one gave the shortest tracks and the fewest vias (rev 8; rev 7 used order 2)
 if r.run(width, {"GND": None, "/+3V3": area}): sys.exit("the router did not finish")
 
 # ---------------------------------------------------------------- more ground vias: where they may stand
@@ -62,7 +90,7 @@ items = [i for i in r.items()]; edge = LineString([(OX + x, OY + y) for x, y in 
 board = Polygon([(OX + x, OY + y) for x, y in D.OUTLINE]); placed = []
 def free(x, y, gap=0.2, net="GND"):
     p = Point(x, y)
-    if not board.contains(p) or edge.distance(p) < 0.3 + R: return False
+    if not board.contains(p) or edge.distance(p) < 0.4 + R: return False
     for i in items:
         b0 = i["sh"].bounds
         if x < b0[0] - 1 or x > b0[2] + 1 or y < b0[1] - 1 or y > b0[3] + 1: continue
@@ -102,7 +130,7 @@ for ref, net in SECOND:
             _, px, py, start = best; add(px, py, net); second.append(ref); lay = TOP if q["lay"] == 1 else BOT
             r.track(net, [start, (px, py)], 0.4, lay); items.append(dict(net=net, lay=q["lay"], sh=LineString([start, (px, py)]).buffer(0.2), ref="track", pad="", hole=None, npth=False, smd=False, through=False))
 text = [box(OX + x - w, OY + y - h, OX + x + w, OY + y + h) for x, y, w, h in [(x, y, *((0.45 * s * f * len(q) + 0.2, 0.5 * s + 0.35) if not a else (0.5 * s + 0.35, 0.45 * s * f * len(q) + 0.2))) for _, q, x, y, s, a, f in D.TEXT]]
-for y in (14.2, 15.0, 15.8): add(OX + 45.15, OY + y)                             # the land of the 2.5 mm plug's sleeve: the radio's audio ground
+add(OX + 20.85, OY + 30.5)                                                       # ground beside the socket's shell tab, between the fuse's output and the edge
 # stitching: along the edges and over the board, wherever the ground areas of all layers can be joined
 nsec = len(placed)
 cand = []; P = [(OX + x, OY + y) for x, y in D.OUTLINE]; inner = board.buffer(-0.7).exterior

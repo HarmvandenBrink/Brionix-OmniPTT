@@ -1,11 +1,12 @@
 # What it costs to order the boards
 
-Revision 7, ordered from JLCPCB with the parts placed and soldered on both sides (PCBA). Calculated on 22 December 2026 by
+Revision 8, ordered from JLCPCB with the parts placed and soldered on both sides (PCBA). It has the parts of revision 7,
+for which this was calculated on 22 December 2026 by
 [`cost.py`](cost.py) from the assembly parts list in `hardware/production`, with the prices and the stock that JLCPCB's
 own parts pages showed that day. Amounts are in US dollars as JLCPCB quotes them, and in euro at the ECB rate of
 7 December 2026 (1 euro = 1.0865 dollar).
 
-The calculation is the price list applied to the design. Revision 7 has not been uploaded for a quote. For revision 5 the
+The calculation is the price list applied to the design. Neither revision 7 nor 8 has been uploaded for a quote. For revision 5 the
 same calculation gave $151 to $175 and **JLCPCB's quote of 14 December 2026 was $169.23 for five assembled boards**; it is
 set beside that calculation below. A quote can differ through stock, the board options and vouchers.
 

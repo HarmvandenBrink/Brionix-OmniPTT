@@ -1,4 +1,4 @@
-# Brionix OmniPTT rev 7: design calculations
+# Brionix OmniPTT rev 8: design calculations
 
 What was calculated or simulated for the board, with the numbers. Nothing here has been measured: the board has not been
 built. Part numbers refer to the [schematic](brionix-omniptt-schematic.pdf).
@@ -38,6 +38,9 @@ Revision 6 put a converter between the USB-C supply and the radio, so that the r
 Revision 7 has the circuit of revision 6, part for part, on a board of 58 % of its area: four layers, parts on both sides
 (section 15). What follows for rev 6 therefore holds for rev 7 too. Different are the resistance of the copper (section
 3.3) and above all the heat (section 9).
+
+Revision 8 is revision 7 after a review of its layout (section 16): the same circuit again, on the same outline. The
+numbers below that come from the board file (section 3.3) are those of revision 8.
 
 Redoing the calculations for rev 3 changed the design in six places; they are marked **changed** below and listed in
 section 11.
@@ -211,19 +214,20 @@ small enough not to expect trouble. The firmware does not judge a low voltage, t
 
 | Path behind the converter | Resistance | Drop at 3 A |
 |---|---|---|
-| Copper area from the output capacitors to the eFuse | 2.3 mΩ | 0.01 V |
+| Copper area from the output capacitors to the eFuse | 2.1 mΩ | 0.01 V |
 | eFuse | 28 mΩ (45 mΩ at most) | 0.08 V (0.14 V) |
-| Through the board to the bead on the back | 1.7 mΩ | 0.01 V |
+| Through the board to the bead on the back | 1.2 mΩ | less than 0.01 V |
 | Bead FB10 | 20 mΩ | 0.06 V |
-| Copper area to the terminal | 2.9 mΩ | 0.01 V |
-| Ground return | 0.6 mΩ | less than 0.01 V |
+| Copper area to the terminal | 3.3 mΩ | 0.01 V |
+| Ground return | 0.7 mΩ | less than 0.01 V |
 | Screw terminal, two contacts | 10 mΩ (assumed) | 0.03 V |
-| **Output capacitors to the terminal** | 66 mΩ | **0.20 V** (rev 6: 0.22 V) |
+| **Output capacitors to the terminal** | 65 mΩ | **0.20 V** (rev 6: 0.22 V) |
 
-The copper was worked out from the finished board file (`paths.py`, at 60 °C). The same script gives 1.7 mΩ from the USB-C
-socket to the fuse, 3.2 mΩ from there to the converter's bead, 1.2 mΩ to the converter, 1.0 mΩ to the coil and 0.4 mΩ to the
-output capacitors. The current is most crowded where it leaves the eFuse's two narrow pads and the USB-C socket's four
-supply pads: over less than a millimetre as dense as in a track 0.4 to 0.5 mm wide.
+The copper was worked out from the finished board file (`paths.py`, at 60 °C). The same script gives 3.4 mΩ from the USB-C
+socket to the fuse (1.7 mΩ on rev 7: the current now passes behind the socket and not under it, section 16), 3.8 mΩ from
+there to the converter's bead, 1.3 mΩ to the converter, 1.1 mΩ to the coil and 0.4 mΩ to the output capacitors. The current
+is most crowded where it leaves the eFuse's two narrow pads and where it passes the USB-C socket's locating peg on the
+back: over about a millimetre as dense as in a track 0.4 to 0.6 mm wide.
 
 What is lost ahead of the converter (cable, socket, fuse, bead: 0.32 Ω as an upper limit) does not reach the radio; it only
 takes room from the converter (section 2.1).
@@ -627,3 +631,52 @@ boards pad by pad and found no difference. What changed is where everything stan
 | Ground pads of the small parts | In the ground area as a whole | Tied to it by spokes, except C51, C57, C81, C102, C104 and R26 | Both ends of a part melt at the same time, and it can be changed with an iron. The six stand where a spoke would be in the way of the current or had no room |
 
 The firmware stays at 0.7.0: it takes rev 7 for rev 6, which is right, because the pins are the same.
+
+## 16. What revision 8 changed on the board
+
+Revision 7 was reviewed before anything was ordered: against the limits JLCPCB publishes for boards and for assembly, and
+for its layout around the two converters, along the supply paths and around the parts that are soldered by hand.
+Revision 8 answers that list. The circuit did not change: the same 127 parts with the same values, order numbers and
+connections (a script compared both boards pad by pad), the same outline, holes and connectors. Four test pads were added.
+
+| What | Rev 7 | Rev 8 | Why |
+|---|---|---|---|
+| USB supply at the socket | Four through-connections and 2.4 mm of track under the socket's metal shell; two of them carried the current to the fuse | Five through-connections behind the socket (three and two), none under it. The two pairs of supply pads are joined on the inner layer, three connections carry the current to the back, and the back takes it past the socket's locating peg to the fuse | Up to 20 V, ahead of the fuse, lay under the shell with only the solder mask in between |
+| ESD diodes U6, fuse F1 | Under the socket's pads | 1.35 mm and 0.9 mm nearer the edge | Room on the back for those connections and for the data lines |
+| Coil L2 and capacitor C107 to the TXD land | 0.8 mm and 1.05 mm | 1.5 mm each: the radio's converter moved 0.95 mm to the left, its coil 0.7 mm, the three output capacitors 0.6 mm | They carry the radio's supply voltage, and the land beside them is soldered by hand |
+| Coils to their small neighbours | 0.2 to 0.25 mm | L2 to C103 and C104 0.5 mm, L1 to C52 0.4 mm | Room to change a part |
+| eFuse to R50, R53 and C80 | 0.8 to 1.0 mm | 1.0 mm | JLCPCB's distance around a package without leads |
+| Through-connections in the radio's supply | Two to the fuse, three behind the eFuse | Three (of five) to the fuse, six behind the eFuse | Less current per connection |
+| Input capacitors of the radio's converter | C100 on the back, its ground end 4.4 mm from the ground pin; C101's ground end 3.1 mm | C100 under the supply pins with its ground end under the ground pin, and three ground connections at that pin; C101 turned, 1.65 mm | Smaller loops for the input current |
+| Ground at the eFuse | Nearest ground connection 1.8 mm from its ground pin | One at the pin | The diode and the capacitor at the output close their loop through it |
+| Audio to the radio's microphone | Divider and coupling capacitor beside the 3.3 V converter, the filter at the far end, 5 mm of the line on the inner layer under the coil L2 | Divider, capacitor and filter in one row under the terminal, on the back. The line from the codec is laid by hand and stays at line level until that row; it passes the radio's converter under that chip's ground pad, between its two rows of cooling connections | Not under a coil, a switch node or an input capacitor |
+| The radio's loudspeaker line | Its filter at the far end, 4 mm of the line under the coil L2 | The filter beside its land; to the terminal on the inner layer between the coil and the plug lands; behind the filter around the 3.3 V coil | The same |
+| Second inner layer under the coils | Three tracks under L2 | No track under either coil; on the back the lower third under L1 is kept free too | The same |
+| Supply line of the 3.3 V converter | 0.5 mm wide on the inner layer | 0.8 mm there | Lower resistance. It still passes under the codec's ground pad (see below) |
+| PWM filter resistor R82 | At the converter | At the module, beside the voltage measurement | It had to make room for C100 |
+| Printed text | 0.8 mm high; names of the lights 0.04 mm from the lights' outlines | 1.0 mm high with strokes of 0.16 mm, outlines 0.15 mm wide. Nothing is printed on a pad, within 0.15 mm of one or at the board edge; the lights have no outline any more; "2.5 mm" and "3.5 mm" became one line "2.5/3.5" between the two pairs of lands | JLCPCB's smallest legible print |
+| Names of the terminal's contacts on the back | Above the pins | Below the pins | The microphone row stands above them, 1.5 mm from the pins that are soldered by hand |
+| Copper to the board edge | 0.3 mm | 0.4 mm everywhere (the shell tabs of the USB-C socket, as before, 0.33 mm); the plug lands end 0.4 mm before the edge | Enough for a V-scored panel too |
+| Light resistor R16 | 0.2 mm from the screw boss of the case | Turned, 1.0 mm | The case |
+| Fit check of the case | Against one block for all parts on the back | Against the outline of every part on the back, written from the board file | The block was cut out at the bosses, so it could not see a part there |
+| Test pads | None | TP1 ground, TP2 3.3 V, TP3 output of the radio's converter, TP4 USB voltage behind the fuse | Measuring on the first board |
+| Tracks | 642 mm, 207 through-connections | 696 mm, 211 | The two audio lines take a longer way round on purpose (together 26 mm more) |
+
+Left as it was, and why:
+
+- **Which way round the parts on the back lie in the placement file.** The rule is taken from two programs others use; only
+  JLCPCB's placement preview can show that it is right. Look at every part with a pin 1 or a polarity there before ordering.
+- **The 3.3 V converter's supply line under the codec.** A line of its own past the radio's converter was laid twice and
+  taken out again: it cut the inner layer in two, and eight other lines needed detours of 8 to 45 mm. The line carries
+  0.4 A at most and loses less than 20 mV; under the codec it lies between the ground layer and the codec's own ground pad.
+- **The bridge between the two D- pads at the USB-C socket**, 1 mm of track at the pad row behind the shell. Without it
+  the data lines need five through-connections instead of two. The AIOC has the same bridge in the same place.
+- **The USB-C socket's front slots, 0.5 mm from the board edge.** The socket has to reach through the wall of the case;
+  the AIOC has the same socket 0.58 mm from its edge.
+- **Fuse F1, 3 A fast**, with up to 2.7 A through it at 12.5 V and 3 A out (section 3.5). Not a question of layout.
+- **C101 and D11 have no ground connection of their own right at their ground pads** (1.9 and 1.4 mm to the nearest): the
+  copper of the radio output lies behind the one, the eFuse's input in front of the other.
+- **Push-to-talk and data lines under the coils.** Their filters stand on the back under L2, the PTT stage under L1, as
+  before; these lines switch between 0 and 3.3 V and carry no audio.
+
+The firmware stays at 0.7.0: for it, revision 8 is revision 6.

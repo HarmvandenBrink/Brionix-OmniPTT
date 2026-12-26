@@ -5,7 +5,7 @@ Runs the firmware's web module on a PC, without hardware.
 `web.c`, `settings.c`, `tls.c`, `supply.c`, `guard.c`, `leds.c` and `prog.c` are built unchanged for ESP-IDF's "linux" target, together with
 `main/host_main.c`, which stands in for the radio and the codec: it delivers 50 frames of "received audio" per second,
 counts the transmit audio it is given, and prints a line for every change of the two PTT outputs, power and the lights. The
-radio's supply is simulated as on board revision 6 and 7: a charger that follows a request after 0.1 s, the USB-C controller
+radio's supply is simulated as on board revision 6, 7 and 8: a charger that follows a request after 0.1 s, the USB-C controller
 with its registers, and the converter as its feedback resistors, filter and capacitors make it behave. Lines on standard
 input change what it does: `charger 0` to `charger 6` (from a computer port to 140 W with 28 V; the list is in
 `host_main.c`), `pd 1` (the controller ignores the first request), `pd 2` (its list is garbled), `pd 3` (it does not

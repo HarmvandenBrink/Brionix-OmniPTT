@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Brionix OmniPTT rev 7: printable case (tray and lid), made with CadQuery.
+"""Brionix OmniPTT rev 8: printable case (tray and lid), made with CadQuery.
 
     pip install cadquery trimesh
     python3 omniptt_case.py            writes STEP, STL and 3MF files next to this script and checks the fit
@@ -23,22 +23,24 @@ BOARD = [(6.3, 0), (W - 5, 0), (W - 5, 9.5), (W - 2.75, 11.75), (W, 11.75), (W, 
 PCB_T = 1.2
 HOLES = [(9.25, H - 2.95), (42.45, 2.95)]          # M2.5 mounting holes in opposite corners
 HOLE_D = [(5.0, 5.5, 2.8), (5.0, 5.5, 2.8)]        # per hole: post under the lid, boss in the tray, radius of the countersink
-SOCKETS = [(10.05, 22.63), (17.25, 22.63)]         # centres of the two expansion sockets J3 (I2C) and J4 (serial); bodies 6.3 x 3.15 mm, 4.4 mm high
+SOCKETS = [(10.1, 22.63), (17.25, 22.63)]          # centres of the two expansion sockets J3 (I2C) and J4 (serial); bodies 6.3 x 3.15 mm, 4.4 mm high
 SOCK_W, SOCK_L = 6.3, 3.15
 MODULE_H = 3.25                                    # the module at its tallest (3.1 +/- 0.15 mm)
 HOLD, HOLD_GAP = (9.5, 14.5, 3.0, 6.5), 0.3        # pad under the lid above the module's shield and the air between them: this corner has no screw
 LEDS = [(27.45 + 2.7 * i, 1.35, n) for i, n in enumerate(("WIFI", "RAD", "RX", "TX", "PWR"))]
-BOOT = (42.9, 7.85)
+BOOT = (42.8, 7.85)
 USB_X, USB_W, USB_H = 17.55, 8.94, 3.16            # receptacle: centre, width, height above the board; its face is 1.3 mm outside the edge
 TERM_X0, TERM_X1, TERM_Y0, TERM_H = 23.45, 44.55, H - 6.4, 8.45      # screw terminal (8 contacts): body in x, its inner edge in y, height
 TERM_PINS = [(25.1 + 2.54 * i, n) for i, n in enumerate(("V+", "GND", "GND", "TXD", "SPK", "MIC", "PT2", "PTT"))]
 # parts as boxes for the fit check: (name, x0, x1, y0, y1, height above the board; negative = below the board)
 PARTS = [("module", 0.0, 25.5, 0.9, 18.9, 3.25), ("USB-C receptacle", USB_X - 4.5, USB_X + 4.5, H - 6.1, H + 1.3, 3.3), ("screw terminal", TERM_X0, TERM_X1, TERM_Y0, H - 0.2, 8.6),
-         ("inductor of the 3.3 V converter", 29.6, 34.8, 6.15, 11.35, 4.2), ("inductor of the radio's converter", 36.8, 44.0, 18.3, 25.1, 3.1),
+         ("inductor of the 3.3 V converter", 29.4, 34.6, 6.15, 11.35, 4.2), ("inductor of the radio's converter", 36.1, 43.3, 18.3, 25.1, 3.1),
          ("expansion sockets", 6.9, 20.4, 20.9, 24.3, 4.6), ("small parts", 6.6, 45.1, 0.3, H - 0.3, 2.0), ("small parts, lower right", 45.1, 50.1, 12.1, H - 0.3, 2.0),
-         ("parts on the back", 7.45, 43.1, 1.15, 26.0, -1.9), ("fuse on the back", 15.0, 19.6, 27.9, 30.2, -1.9),
          ("terminal pins", 24.0, 43.98, H - 4.4, H - 2.2, -2.4), ("USB shell pins", USB_X - 4.9, USB_X + 4.9, H - 6.6, H - 0.2, -1.0),
          ("plug lands, back", 43.3, 50.3, 13.0, 18.9, -1.3), ("plug lands, back", 43.3, 50.3, 24.8, 30.7, -1.3)]
+# every part on the back as its own box, 1.9 mm high (the tallest are the 1206 capacitors with 1.8 mm): board_parts.py is written from the board file
+from board_parts import BACK
+PARTS += [("back: " + n, x0, x1, y0, y1, -1.9) for n, x0, x1, y0, y1 in BACK]
 # ribs and posts under the board, where nothing stands: x0, x1, y0, y1.  Those under an edge grow out of the wall
 RIBS = [(6.35, 7.15, 2.0, 25.5), (8.0, 38.5, -0.5, 1.0), (44.45, 45.9, 6.3, 9.0), (24.0, 48.0, H - 0.95, H + 0.5), (46.2, 49.0, 20.6, 23.2)]
 
@@ -130,8 +132,6 @@ def parts():
         if name == "small parts":                                  # nothing stands at the mounting holes, and the lights are only 0.6 mm high
             for (x, y), d in zip(HOLES, HOLE_D): p = p.cut(cyl(x, y, d[0] + 0.6, 0, 30))
             p = p.cut(box(LEDS[0][0] - 2.2, LEDS[-1][0] + 2.2, 0, 2.6, ZPT + 0.8, 30))
-        if name == "parts on the back":                            # nor on the back
-            for (x, y), d in zip(HOLES, HOLE_D): p = p.cut(cyl(x, y, d[1] + 0.2, 0, 30))
         out.append((name, p))
     pts = [(x, -y) for x, y in BOARD]
     out.append(("board", cq.Workplane("XY").polyline(pts).close().extrude(PCB_T).translate((0, 0, ZPB))))
@@ -170,7 +170,9 @@ if __name__ == "__main__":
     ok = True
     vol = lambda a, b: (a.intersect(b).val().Volume() if a.intersect(b).vals() else 0.0)
     for cname, c in (("tray", T), ("tray, closed side", T2), ("lid", L), ("lid, closed side", L2)):
-        for pname, p in parts():
+        ps = parts(); back = [p for n, p in ps if n.startswith("back: ")]; allback = back[0]
+        for p in back[1:]: allback = allback.union(p)                # the parts on the back in one piece first; one by one only if that piece touches
+        for pname, p in [(n, p) for n, p in ps if not n.startswith("back: ")] + ([("parts on the back", allback)] if vol(c, allback) <= 0.01 else [(n, p) for n, p in ps if n.startswith("back: ")]):
             v = vol(c, p)
             if v > 0.01: ok = False; print("COLLISION  %s with %s: %.2f mm3" % (cname, pname, v))
     for a, b, n in ((T, L, "tray with lid"), (T2, L2, "tray with lid, closed side")):

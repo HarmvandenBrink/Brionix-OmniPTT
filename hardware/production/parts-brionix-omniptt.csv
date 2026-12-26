@@ -117,6 +117,10 @@ R85,100K,R_0603_1608Metric,C25803,
 R86,10K,R_0603_1608Metric,C25804,
 R87,56K,R_0603_1608Metric,C23206,"voltage the PD sink asks for without the firmware: 6.8K 9 V, 24K 12 V, 56K 15 V, 120K 20 V"
 SW2,B3U-1000P (BOOT),SW_SPST_B3U-1000P,C231329,
+TP1,GND,TestPoint_Pad_D1.0mm,,"test pad for ground, no part"
+TP2,3V3,TestPoint_Pad_D1.0mm,,"test pad for 3.3 V, no part"
+TP3,VRAD,TestPoint_Pad_D1.0mm,,"test pad for output of the radio converter, before the eFuse, no part"
+TP4,VBUS_F,TestPoint_Pad_D1.0mm,,"test pad for USB voltage behind the fuse, no part"
 U1,ESP32-S3-WROOM-1-N16R8,ESP32-S3-WROOM-1,C2913202,
 U4,AP63200WU-7,TSOT-23-6,C2071868,"adjustable version, 500 kHz (the fixed 3.3 V version AP63203WU-7 of rev 3 was not in stock at JLCPCB); output set by R60 and R61"
 U5,ES8311,QFN-20-1EP_3x3mm_P0.4mm_EP1.65x1.65mm,C962342,

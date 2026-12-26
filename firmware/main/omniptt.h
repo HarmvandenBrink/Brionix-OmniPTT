@@ -7,8 +7,8 @@
 
 #define FW_VERSION      "0.7.0"
 
-/* ---- board: Brionix OmniPTT rev 6 and 7, which have the same circuit and the same pins (see hardware/scripts/design.py): what is said about rev 6 in
-   these files holds for rev 7 too.  Rev 5 is recognised and works as well: there the radio gets the charger's 12 V ---- */
+/* ---- board: Brionix OmniPTT rev 6, 7 and 8, which have the same circuit and the same pins (see hardware/scripts/design.py): what is said about rev 6 in
+   these files holds for rev 7 and 8 too.  Rev 5 is recognised and works as well: there the radio gets the charger's 12 V ---- */
 #define PIN_BOOT        0      /* button to ground */
 #define PIN_USB_VSENSE  2      /* rev 6: ADC1 channel 1: USB-C supply voltage / 11 */
 #define PIN_ISENSE      3      /* ADC1 channel 2: current monitor of the eFuse, 0.182 V per A (182 uA per A into 1 kOhm; rev 5: 0.218 V, 1.2 kOhm) */
